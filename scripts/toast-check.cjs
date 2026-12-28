@@ -5,7 +5,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mgn-')); app.setPath('userDat
 require('electron').globalShortcut.register = () => false;
 fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, bar: 3, morningCheckin: false, knowsName: true, persistNotice: false, offlineMode: true, quietStart: '', quietEnd: '', dailyReminder: false, launchAtLogin: false }));
 const WIN = process.platform === 'win32'; const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0; const ok = (what, yes) => { console.log(`${yes ? 'ok  ' : 'BAD '} ${what}`); if (!yes) bad++; };
-const shown = []; const show = Notification.prototype.show; Notification.prototype.show = function () { shown.push(this); if (String(this.id || '').length > 64) ok('Windows allows 64 characters for the id', false); this.on('failed', (_e, err) => ok(`Windows takes the notification (${err})`, false)); return show.call(this); };
+const shown = []; const events = new Set(); const show = Notification.prototype.show; Notification.prototype.show = function () { shown.push(this); this.on('show', () => events.add(`${this.title} show`)); if (String(this.id || '').length > 64) ok('Windows allows 64 characters for the id', false); this.on('failed', (_e, err) => ok(`Windows takes the notification (${err})`, false)); return show.call(this); };
 if (!WIN) Notification.isSupported = () => true; // a build machine without a desktop
 const { REAL } = require('../src/main/core/identity.js'); const { toId } = require('../src/main/life/toasts.js');
 setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, WIN ? 110000 : 40000);
@@ -27,7 +27,11 @@ async function go(win) {
   if (WIN) {
     ok(`Windows knows how to find Forty again (${app.toastActivatorCLSID})`, /[0-9A-F-]{36}/i.test(app.toastActivatorCLSID));
     ok('and which program to start', /electron/i.test(await ps(['-Command', `(Get-ItemProperty 'HKCU:\\Software\\Classes\\CLSID\\${app.toastActivatorCLSID}\\LocalServer32').'(default)'`])));
-    ok('Windows kept the notification', (await Notification.getHistory()).length > 0); // from now on it's in the notification centre
+    // Windows says itself what it did with it. A plain one, as Forty always showed, is the comparison: a build machine may keep none at all.
+    const plain = new Notification({ id: 'plain', title: 'Plain', body: 'Without buttons' }); plain.show(); await wait(2500);
+    const kept = (await Notification.getHistory()).map((x) => x.id); const ours = kept.includes(toId('nag', a.key)); const wpn = await ps(['-Command', `$null=[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]; "setting: " + [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('${REAL.id}').Setting; Get-Service Wpn* | ForEach-Object { $_.Name + ' ' + $_.Status }; "session " + (Get-Process -Id $PID).SessionId + ", explorer: " + @(Get-Process explorer -ErrorAction SilentlyContinue).Count`]).catch((err) => err.message.slice(0, 300));
+    console.log(`note: kept ${JSON.stringify(kept)}; shown: ${JSON.stringify([...events])}; ${wpn.replace(/\s*\r?\n/g, '; ')}`);
+    ok('Windows took it', events.has('Water the plants show')); ok('and treats it like a plain one', ours === kept.includes('plain'));
   }
   await press(a.n, a.key, 'Done'); ok('Done ticks the plan', Boolean((await plan(a.id))?.doneAt));
   const b = await remind('Call the bank', 'nudge'); await press(b.n, b.key, 'Not today'); const moved = await plan(b.id); ok('Not today moves it to tomorrow', moved && moved.on > day);
