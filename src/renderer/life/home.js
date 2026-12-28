@@ -1,4 +1,6 @@
 // Life's Home: where things stand, in one look. Today is for doing; this is for seeing.
+import { backCard } from './back.js';
+import { morningPill, reviewPill } from './due.js';
 import { h, plural } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { ring, segmented, checkCircle, iconButton, pill, nothing, goTo } from '../ui/kit.js';
@@ -114,10 +116,7 @@ async function offerNew() {
 }
 
 const hour = () => new Date().getHours();
-/** Until it's done, the morning check-in stays one click away. */
-function morningPill() { const b = pill('Morning check-in', () => { location.hash = '#/life/morning'; }, { cls: hour() < 12 ? 'now' : '' }); b.hidden = true; life.morningDue().then((on) => { b.hidden = !on; }).catch(() => {}); return b; }
 
-function reviewPill() { const b = pill('Weekly review', () => { location.hash = '#/life/review'; }, { cls: 'now' }); b.hidden = true; return b; }
 
 export async function renderHome(view) {
   await offerNew().catch(() => {});
@@ -132,7 +131,7 @@ export async function renderHome(view) {
     if (!d) { title.replaceChildren(pageHead(day, say, bar)); glass = floatGlass(bar); }
     const h1 = title.querySelector('h1'); if (h1.textContent !== day) h1.textContent = day; // past midnight
     const line = [say, whatChanged(next.history.days, next.date).text].filter(Boolean).join(' '); const sub = title.querySelector('.top p'); if (sub.textContent !== line) sub.textContent = line;
-    const ask = JSON.stringify(next.newYear); if (ask !== asked) { asked = ask; asks.replaceChildren(...[newYearCard(next.newYear)].filter(Boolean)); }
+    const ask = JSON.stringify([next.back, next.newYear]); if (ask !== asked) { asked = ask; asks.replaceChildren(...[backCard(next.back), newYearCard(next.newYear)].filter(Boolean)); }
     review.hidden = !next.review; d = next; board.update(d);
   }
   try { await draw(); } catch (err) { page.replaceChildren(h('h1', {}, 'Home'), h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, '')), med.el); } // medicine still works without life.db's other parts

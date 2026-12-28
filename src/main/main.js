@@ -34,6 +34,7 @@ const { registerLifeIpc, registerSpaceIpc } = require('./life/ipc');
 const { Calendars } = require('./life/calendars');
 const { LifeSpace } = require('./life/space');
 const { createCapture } = require('./life/capture-window');
+const { Toasts } = require('./life/toasts');
 const { AlarmService } = require('./core/alarms/service');
 const { createAlarmWindows } = require('./core/alarms/window');
 const { PhoneBackup, phoneDoses } = require('./core/alarms/phone');
@@ -44,7 +45,8 @@ const { localDateKey } = require('../shared/rng.js');
 
 const ASSETS = path.join(__dirname, '..', '..', 'assets');
 // Started by Windows at login: come up minimized on the taskbar (or hidden in the tray), not in your face.
-let START_HIDDEN = process.argv.includes('--hidden');
+const FROM_TOAST = process.argv.includes('-Embedding'); // Windows started us because you pressed a button on a notification
+let START_HIDDEN = process.argv.includes('--hidden') || FROM_TOAST;
 const IDLE_INSTALL_SEC = 10 * 60; // install a downloaded update after 10 idle minutes
 let installingUpdate = false;
 
@@ -98,6 +100,7 @@ let helpers = null;
 let phone = null;
 let space = null; // everything in Life except medicine; null if life.db couldn't be opened
 let capture = null;
+let toasts = null; // Life's reminders, with buttons
 
 const dateKey = (ms = Date.now()) => localDateKey(ms);
 
@@ -222,6 +225,12 @@ function showWindow() {
   if (win.isMinimized()) win.restore();
   win.show();
   win.focus();
+}
+
+/** Forty in front of you, on one page. Right after a start the page has to load first. */
+function openAt(hash) {
+  showWindow();
+  if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => setTimeout(() => broadcast('navigate', hash), 300)); else broadcast('navigate', hash);
 }
 
 function applyTheme(themeName) {
@@ -382,9 +391,10 @@ function tickLife() {
   const s = store.get();
   try {
     for (const n of space.tick({ quietStart: s.quietStart, quietEnd: s.quietEnd })) {
-      notify({ title: n.title, body: n.body, silent: true }, () => { showWindow(); broadcast('navigate', '#/life/today'); });
+      toasts.remind(n);
       broadcast('life:nag', { sound: s.reminderSound === 'none' ? 'chime' : s.reminderSound, volume: n.volume });
     }
+    toasts.keep(space.waiting().map((n) => n.key));
   } catch (err) { console.error('life reminders:', err.message); }
 }
 
@@ -423,6 +433,12 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
     const set = store.get(); broadcast('life:nag', { sound: set.reminderSound === 'none' ? 'chime' : set.reminderSound, volume: set.reminderVolume });
   } }) : null;
   if (space) {
+    toasts = new Toasts({
+      direct: isWindows, open: openAt,
+      make: (opts) => (Notification.isSupported() ? new Notification(opts) : null),
+      answer: (key, what) => { const r = space.answerNag(key, what); alarms?.check(); return r; },
+      takeBack: (n) => { try { const done = space.plans.undo(n); space.touch(); alarms?.check(); return Boolean(done); } catch { return false; } },
+    });
     const file = path.join(dir, 'calendar.json');
     space.calendars = new Calendars({ secrets, load: () => readJson(file, null), save: (d) => writeJson(file, d), fetch: (url, opts) => session.fromPartition('mind-gym-net').fetch(url, opts), changed: () => broadcast('life:changed'),
       allowed: () => (DEMO ? 'Not in the demo.' : store.get().offlineMode ? 'Offline mode is on in Settings.' : !net.isOnline() ? 'There’s no internet right now.' : null) });
@@ -529,7 +545,7 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
   helpers.volume.restore().catch(() => {}); // if we were closed while it was raised
 }
 
-app.on('second-instance', (_e, argv) => { if (argv.includes('--hidden')) alarms?.check(); else showWindow(); }); // --hidden: the wake task
+app.on('second-instance', (_e, argv) => { if (argv.includes('--hidden') || argv.includes('-Embedding')) alarms?.check(); else showWindow(); }); // --hidden: the wake task
 
 app.whenReady().then(() => {
   const dir = app.getPath('userData'); // %APPDATA%/Mind Gym
@@ -635,7 +651,7 @@ app.whenReady().then(() => {
   registerCoreIpc({
     ...deps, dir, backups, storageIssues,
     life: { get: () => life, error: () => lifeError, exportLife: () => exportLife(life.db), importLife },
-    relaunch: () => { quitting = true; app.relaunch({ args: process.argv.slice(1).filter((a) => a !== '--hidden') }); app.quit(); },
+    relaunch: () => { quitting = true; app.relaunch({ args: process.argv.slice(1).filter((a) => a !== '--hidden' && a !== '-Embedding') }); app.quit(); },
   });
   registerGymIpc(deps);
   startAlarms(dir, deps);
@@ -648,6 +664,8 @@ app.whenReady().then(() => {
   applyLoginItem(s.launchAtLogin);
   reminderTimer = setInterval(tickReminders, 30 * 1000);
   win.webContents.once('did-finish-load', () => setTimeout(tickReminders, 1500));
+  // Every press on a button, also on a notification from before a restart, and the one that started us.
+  if (process.platform === 'win32' && toasts) Notification.handleActivation(({ type, arguments: args }) => { if (type === 'action') toasts.press(args); else if (type === 'click') showWindow(); });
   updater.start();
 });
 

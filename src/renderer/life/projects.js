@@ -4,6 +4,7 @@ import { sheet, checkCircle, iconButton, pill, ring, nothing } from '../ui/kit.j
 import { icon } from '../ui/icons.js';
 import { barsChart } from '../ui/charts.js';
 import { pageHead } from '../ui/board.js';
+import { goalTabs } from './goal-tabs.js';
 import { shelf } from '../ui/pages.js';
 import { act, field, undoToast, nice, howLong, reason, aboutRow } from './forms.js';
 import { inDays } from './dates.js';
@@ -32,7 +33,7 @@ const card = (p, today) => h('a', { class: `lg-card project-card ${p.doneAt ? 'o
 export async function renderProjects(view) {
   let gone = false; let sig = ''; let d = null; const make = act(async () => { const id = await projectForm(null, d.goals); if (id) location.hash = `#/life/projects/${id}`; });
   const box = shelf({ minW: 300, height: 210, gap: 16, label: 'Projects' }); const none = h('section', { class: 'lg-card project-none' }, nothing('Something with more than one step? Keep its tasks, notes, map and time together.', h('button', { class: 'btn primary', type: 'button', onclick: make }, 'Start a project')));
-  view.append(h('div', { class: 'life projects fills' }, pageHead('Projects', 'One place for everything about one thing.', pill('New project', make, { ic: 'plus' })), box.el, none));
+  view.append(h('div', { class: 'life projects fills' }, pageHead('Projects', 'One place for everything about one thing.', goalTabs('projects'), pill('New project', make, { ic: 'plus' })), box.el, none));
   async function draw() { const next = await life.projects(); if (gone) return; const now = JSON.stringify(next); if (now === sig) return; sig = now; d = next; none.hidden = d.projects.length > 0; box.el.hidden = !d.projects.length; box.show(d.projects, (p) => card(p, d.today), { keep: true }); }
   await draw(); const off = window.api.onLifeChanged(() => draw().catch(() => {}));
   return () => { gone = true; off(); box.stop(); };

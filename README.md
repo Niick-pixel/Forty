@@ -189,6 +189,7 @@ Other scripts:
 | `npm run alarm:demo` | Shows the real alarm window with everything squeezed into 60 seconds |
 | `npm run smoke` | Opens every page and saves screenshots in `smoke/` |
 | `npm run life:check`, `alarm:check` | Use Life, Gym and the alarm in the real app and check what happens |
+| `npm run toast:check` | Press the buttons on a reminder and check what they do (on Windows, through Windows itself) |
 | `npm run a11y:check`, `perf:check` | Accessibility on every page; startup time and idle use |
 | `npm run play:check` | Plays every game with random clicks and keys and looks for errors |
 | `npm run fit:check` | Opens every page and game at two window sizes and checks that nothing scrolls |

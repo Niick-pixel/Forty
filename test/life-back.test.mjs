@@ -1,0 +1,111 @@
+// 3.0: answering a reminder from Windows, coming back after days away, and the shorter bar.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import lifeDb from '../src/main/life/db.js';
+import spaceModule from '../src/main/life/space.js';
+import medsModule from '../src/main/life/meds.js';
+import toastsModule from '../src/main/life/toasts.js';
+import storeModule from '../src/main/core/store.js';
+import { nagButtons } from '../src/shared/nag-words.js';
+import { shortNav, cleanNav, SHORT } from '../src/shared/look.js';
+import { resumePath } from '../src/shared/routes.js';
+
+const D = (d) => `2026-06-${String(d).padStart(2, '0')}`; const T = (d, h, m = 0) => new Date(2026, 5, d, h, m).getTime();
+function space(t, start) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-back-')); const life = new lifeDb.LifeDb(dir); t.after(() => life.close());
+  const clock = { t: start }; const now = () => clock.t; const meds = new medsModule.Meds({ getLife: () => life, dir, now });
+  return Object.assign(new spaceModule.LifeSpace({ life, meds, now }), { clock });
+}
+/** Stands in for Electron's Notification. */
+function desk(s, over = {}) {
+  const all = []; const opened = []; const clock = { t: 0 };
+  const make = (opts) => { const n = { opts, on: (e, f) => { n[e] = f; }, show() { n.shown = true; }, close() { n.closed = true; } }; all.push(n); return n; };
+  const toasts = new toastsModule.Toasts({ make, open: (h) => opened.push(h), direct: true, now: () => clock.t, answer: (k, w) => s.answerNag(k, w), takeBack: (n) => { try { return Boolean(s.plans.undo(n)); } catch { return false; } }, ...over });
+  const press = (n, word) => { clock.t += 5000; return toasts.press(`type=action&action=${n.opts.actions.findIndex((a) => a.text === word)}&tag=${n.opts.id}`); };
+  return { all, opened, toasts, press, last: () => all.at(-1), clock };
+}
+
+test('Done, In 30 minutes and Not today, on a plan', (t) => {
+  const s = space(t, T(10, 9)); const k = desk(s); const mk = (title) => s.addPlan({ title, date: D(10), time: '09:00', annoy: 'nag' });
+  const a = mk('Call Sam'); s.tick({}).forEach((n) => k.toasts.remind(n));
+  assert.deepEqual(k.last().opts.actions.map((x) => x.text), ['Done', 'In 30 minutes', 'Not today']);
+  assert.equal(k.last().opts.timeoutType, 'never', 'a nagging one waits for you');
+  assert.ok(!Buffer.from(k.last().opts.id, 'base64url').toString().includes('Sam'), 'no title in what Windows keeps');
+  k.press(k.last(), 'Done'); assert.ok(s.plans.between(D(10), D(10)).find((p) => p.id === a).doneAt);
+  const b = mk('Post office'); const [n] = s.tick({}); k.toasts.remind(n); const old = k.last();
+  k.press(old, 'In 30 minutes'); s.clock.t = T(10, 9, 29); assert.equal(s.tick({}).length, 0); s.clock.t = T(10, 9, 31); assert.equal(s.tick({}).length, 1);
+  k.press(old, 'Not today'); assert.equal(s.plans.between(D(11), D(11))[0].id, b); assert.equal(k.last().opts.title, 'Moved to tomorrow: Post office');
+  k.press(k.last(), 'Undo'); assert.equal(s.plans.between(D(10), D(10)).filter((p) => p.id === b).length, 1); assert.match(k.last().opts.title, /back where it was/);
+  s.removePlan(b, D(10), 'all'); k.press(old, 'Done'); assert.match(k.last().opts.title, /already over/);
+});
+
+test('Not today skips one day of a repeating plan, and a habit isn’t ticked', (t) => {
+  const s = space(t, T(10, 9)); const p = s.addPlan({ title: 'Stretch', date: D(8), time: '09:00', annoy: 'nudge', rule: { freq: 'daily' } });
+  const h = s.addHabit({ name: 'Read', annoy: 'nag', remindAt: '09:00' });
+  const [x, y] = ['plan', 'habit'].map((kind) => s.tick.call(s, {}).concat(s.waiting()).find((n) => n.done[0] === kind));
+  assert.match(s.answerNag(x.key, 'no').say, /^Skipped today/);
+  assert.deepEqual([9, 10, 11].map((d) => s.plans.between(D(d), D(d)).some((q) => q.id === p)), [true, false, true]);
+  s.answerNag(y.key, 'no'); s.clock.t = T(10, 20); assert.equal(s.tick({}).filter((n) => n.done[0] === 'habit').length, 0);
+  assert.equal(s.day.habits(D(10)).find((q) => q.id === h).done, false);
+  s.clock.t = T(11, 9, 1); assert.equal(s.tick({}).filter((n) => n.done[0] === 'habit').length, 1, 'tomorrow it asks again');
+});
+
+test('one press counts once, an old one changes nothing, and what’s done leaves the screen', (t) => {
+  const s = space(t, T(10, 15)); const k = desk(s); s.setMe({ waterLevel: 'nag' });
+  k.toasts.remind(s.tick({})[0]); const n = k.last(); const args = `type=action&action=0&tag=${n.opts.id}`;
+  k.toasts.press(args); k.toasts.press(args); assert.equal(s.day.metric(D(10), 'water'), 1);
+  s.clock.t = T(11, 15); k.clock.t += 9e6; k.toasts.press(args); assert.equal(s.day.metric(D(11), 'water'), null, 'yesterday’s button isn’t today’s glass');
+  const w = s.tick({})[0]; k.toasts.remind(w); const m = k.last(); k.toasts.keep(s.waiting().map((x) => x.key)); assert.ok(!m.closed);
+  s.day.setMetric(D(11), 'water', 8); k.toasts.keep(s.waiting().map((x) => x.key)); assert.ok(m.closed);
+  for (const odd of ['', 'type=click&tag=x', 'type=action&action=9&tag=' + m.opts.id, 'type=action&action=0&tag=%%%', null]) assert.equal(k.toasts.press(odd), false);
+});
+
+test('Plan it and Start open their page; medicine has no buttons', (t) => {
+  const s = space(t, T(10, 21, 5)); s.addPlan({ title: 'Walk', date: D(10) }); const c = s.tick({}).find((n) => n.done[0] === 'close');
+  assert.equal(s.answerNag(c.key, 'done').go, '#/life/today?ask=tomorrow'); assert.equal(resumePath('/life/today?ask=tomorrow'), '/life/today');
+  assert.deepEqual(nagButtons('medicine'), []); assert.deepEqual(nagButtons('dose'), []);
+});
+
+function away(t) { // used daily until the 3rd, back on the 10th at 15:00
+  const s = space(t, T(1, 9)); const h = s.day.addHabit({ name: 'Stretch' }); const ids = {};
+  for (let d = 1; d <= 3; d++) { s.clock.t = T(d, 9); s.day.setHabit(h, D(d), true); }
+  for (const [title, d, time] of [['Old one', 2, null], ['Call Sam', 4, '09:00'], ['Post office', 5, '18:00'], ['Tidy up', 6, null], ['Bank', 8, null]]) ids[title] = s.addPlan({ title, date: D(d), time, ...(time === '09:00' && { annoy: 'never' }) });
+  s.addPlan({ title: 'Gym', date: D(1), rule: { freq: 'daily' } }); s.clock.t = T(10, 15); return { s, h, ids };
+}
+
+test('back after days away: up to three come along, the rest stays where it was', (t) => {
+  const { s, h, ids } = away(t); const b = s.today().back;
+  assert.deepEqual([b.days, b.open.map((p) => p.title), b.runs], [6, ['Bank', 'Tidy up', 'Post office', 'Call Sam', 'Old one'], ['Stretch']]);
+  assert.equal(s.today().forgotten, null, 'one card at a time');
+  assert.deepEqual(s.back.answer({ keep: [ids.Bank, ids['Call Sam'], ids['Post office'], ids['Tidy up']], off: true }), { kept: 3, rest: 2 });
+  const now = s.plans.between(D(10), D(10)); const of = (x) => now.find((p) => p.title === x);
+  assert.deepEqual([of('Post office').time, of('Post office').postponed, of('Bank').time], ['18:00', 0, null]);
+  assert.equal(s.today().back, null); assert.deepEqual(s.today().left, []); assert.deepEqual(s.morning.page().left, []);
+  assert.equal(s.plans.between(D(4), D(4)).filter((p) => p.title === 'Call Sam').length, 1, 'let go isn’t deleted');
+  s.day.setHabit(h, D(10), true); assert.equal(s.day.habits(D(10))[0].run.n, 4); s.day.setHabit(h, D(10), false);
+  s.back.undo(); assert.equal(s.today().back.open.length, 5); assert.equal(s.day.daysOff().length, 0);
+});
+
+test('an alarm whose hour has passed comes along without it, so nothing rings', (t) => {
+  const { s, ids } = away(t); s.back.answer({ keep: [ids['Call Sam']] }); const p = s.plans.between(D(10), D(10)).find((x) => x.id === ids['Call Sam']);
+  assert.deepEqual([p.time, p.annoy], [null, 'quiet']);
+});
+
+test('it stays quiet when you were only away for two days, are new, or already answered', (t) => {
+  const { s } = away(t); s.clock.t = T(6, 9); assert.equal(s.today().back, null); s.clock.t = T(10, 15); s.back.answer({}); s.clock.t = T(12, 9); assert.equal(s.today().back, null);
+  assert.equal(space(t, T(10, 9)).today().back, null);
+});
+
+test('four pages, once, and exactly what you had comes back', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-bar-')); const file = path.join(dir, 'settings.json'); const on = (st) => st.get().nav.life.filter((n) => !n.off).map((n) => n.id);
+  const mine = cleanNav({ life: ['today', 'home', 'meds', 'plan', 'focus', 'year', 'notes', 'me'].map((id) => ({ id })).concat({ id: 'projects', off: true }) });
+  fs.writeFileSync(file, JSON.stringify({ welcomed: true, nav: mine, openOn: 'home', theme: 'day' }));
+  let st = new storeModule.Store(dir); assert.deepEqual(on(st), SHORT); assert.deepEqual([st.get().openOn, st.get().barNote, st.get().theme], ['today', true, 'day']);
+  assert.deepEqual(st.get().nav.gym, mine.gym); const { barBefore } = st.get(); st.set({ ...barBefore, barBefore: null, barNote: false });
+  st = new storeModule.Store(dir); assert.deepEqual(st.get().nav, mine); assert.equal(st.get().openOn, 'home');
+  const few = shortNav({ life: [{ id: 'today' }] }); fs.writeFileSync(file, JSON.stringify({ welcomed: true, nav: few, openOn: 'home' })); st = new storeModule.Store(dir); assert.deepEqual([st.get().nav, st.get().openOn, st.get().barNote], [few, 'home', false]);
+  assert.deepEqual(on(new storeModule.Store(null)), SHORT);
+});

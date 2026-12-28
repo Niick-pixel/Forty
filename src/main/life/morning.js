@@ -19,7 +19,7 @@ function freeSlot(busy, from, to, min) {
 }
 
 class Morning {
-  constructor(life, { plans, day, me, meds = null, now = Date.now }) { Object.assign(this, { life, plans, day, me, meds, now }); }
+  constructor(life, { plans, day, me, left, meds = null, now = Date.now }) { Object.assign(this, { life, plans, day, me, meds, now, left: left || ((d) => plans.between(addDays(d, -7), addDays(d, -1)).filter((p) => !p.doneAt && !p.repeats)) }); }
 
   #get() { return { done: null, own: [], hidden: [], uses: {}, ...this.life.getSetting('morning', {}) }; }
 
@@ -53,7 +53,7 @@ class Morning {
 
   page() {
     const d = this.day.today(); const list = this.day.list(d).filter((x) => !x.done_at && !x.sent_to); const y = this.day.year(Number(d.slice(0, 4)));
-    const left = this.plans.between(addDays(d, -7), addDays(d, -1)).filter((p) => !p.doneAt && !p.repeats);
+    const left = this.left(d);
     const top = this.day.topThree(d); const had = new Set(top.map((t) => t.text.toLowerCase()));
     const ideas = [...this.day.topThree(addDays(d, -1)).filter((t) => t.text && !t.doneAt).map((t) => ({ text: t.text, from: 'yesterday' })), ...y.goals.filter((g) => !g.done_at && g.next_action).map((g) => ({ text: g.next_action, from: 'your goals' })), ...list.map((x) => ({ text: x.text, from: 'The List' }))]
       .filter((x) => !had.has(x.text.toLowerCase()) && had.add(x.text.toLowerCase())).slice(0, 8);

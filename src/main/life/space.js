@@ -10,6 +10,7 @@ const { Projects } = require('./projects');
 const { Dates } = require('./dates');
 const { Reviews } = require('./reviews');
 const { NewYear } = require('./new-year');
+const { Back } = require('./back');
 const { decide, waterBehind } = require('./nags');
 const { parseLine, parseDump } = require('./capture');
 const { at: momentOf } = require('../core/alarms/schedule');
@@ -36,11 +37,12 @@ class LifeSpace {
     this.maps = new Maps(life, { now });
     this.goals = new Goals(life, this.plans, { now });
     this.focus = new Focus(life, { now, onTime: (s) => { this.changed(); onFocusTime(s); }, complete: (s) => this.#focusDone(s) });
-    this.morning = new Morning(life, { plans: this.plans, day: this.day, me: () => this.me(), now });
+    this.morning = new Morning(life, { plans: this.plans, day: this.day, me: () => this.me(), left: (d) => this.back.left(d, 7), now });
     this.projects = new Projects(life, this.plans, { now, notes: this.notes, maps: this.maps });
     this.dates = new Dates(life, { now });
     this.reviews = new Reviews(life, { plans: this.plans, day: this.day, now, history: (a, b) => this.history(a, b) });
     this.newYear = new NewYear(this);
+    this.back = new Back(this);
     this.calendars = null; // your real calendar, if there is one (see main.js)
     this.version = 0;
   }
@@ -124,13 +126,14 @@ class LifeSpace {
     const hm = `${String(new Date(now).getHours()).padStart(2, '0')}:${String(new Date(now).getMinutes()).padStart(2, '0')}`;
     const metric = (k) => this.day.metric(day, k);
     const week = [...Array(7)].map((_, i) => addDays(day, i - 6));
-    const nums = this.day.metrics(week[0], day);
+    const nums = this.day.metrics(week[0], day); const back = day === this.day.today() ? this.back.page(day) : null; // one card at a time: this one comes first
     return {
+      back, newYear: this.newYear.offer(),
       date: day, me: this.me(), goals: this.day.goals(), layout: this.layout(), tiles: TILES,
-      share: things.length ? things.filter(Boolean).length / things.length : null, things: things.length, offer: this.offer(), off: this.day.offOn(day), forgotten: this.#forgotten(day),
+      share: things.length ? things.filter(Boolean).length / things.length : null, things: things.length, offer: this.offer(), off: this.day.offOn(day), forgotten: back ? null : this.#forgotten(day),
       next: plans.find((p) => !p.doneAt && p.time && p.time >= hm) || null,
-      plans, sent, top, left: this.plans.between(addDays(day, -7), addDays(day, -1)).filter((p) => !p.doneAt && !p.repeats), list: list.filter((x) => !x.sent_to),
-      stuck: [...list.filter((x) => x.postponed >= 3 && !x.done_at).map((x) => ({ kind: 'list', id: x.id, title: x.text, n: x.postponed })), ...plans.filter((p) => p.postponed >= 3 && !p.doneAt).map((p) => ({ kind: 'plan', id: p.id, date: p.date, title: p.title, n: p.postponed }))],
+      plans, sent, top, left: back ? [] : this.back.left(day, 7), list: list.filter((x) => !x.sent_to),
+      stuck: back ? [] : [...list.filter((x) => x.postponed >= 3 && !x.done_at).map((x) => ({ kind: 'list', id: x.id, title: x.text, n: x.postponed })), ...plans.filter((p) => p.postponed >= 3 && !p.doneAt).map((p) => ({ kind: 'plan', id: p.id, date: p.date, title: p.title, n: p.postponed }))],
       water: metric('water') || 0, waterBehind: this.#waterBehind(day), sleep: metric('sleep_min'), move: metric('move_min') || 0, mood: metric('mood'), energy: metric('energy'),
       sleepWeek: week.map((d) => ({ date: d, value: nums.find((x) => x.kind === 'sleep_min' && x.date === d)?.value ?? null })),
       habits, reading: this.day.reading(day), counters: this.day.counters(), line: this.day.line(day), lines: this.day.recentLines(day),
@@ -280,7 +283,7 @@ class LifeSpace {
   }
 
   /** The Home page: today, a year of days, and the goals with their paths. */
-  home() { const d = this.today(); const y = Number(d.date.slice(0, 4)); return { ...d, newYear: this.newYear.offer(), history: this.history(addDays(d.date, -364), d.date), paths: this.goals.shares(y), minutes: this.focus.page().days, memories: this.memories(d.date), projects: this.projects.list(d.date) }; }
+  home() { const d = this.today(); const y = Number(d.date.slice(0, 4)); return { ...d, history: this.history(addDays(d.date, -364), d.date), paths: this.goals.shares(y), minutes: this.focus.page().days, memories: this.memories(d.date), projects: this.projects.list(d.date) }; }
 
   calendar(month) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('That isn’t a month.');
@@ -433,6 +436,30 @@ class LifeSpace {
     const log = this.life.getSetting('nags', {});
     log[str(key, 120)] = { ...(log[key] || { n: 0, last: 0 }), snoozed: this.now() + Math.min(240, Math.max(5, Number(minutes) || 30)) * 60000 };
     this.life.setSetting('nags', log); this.touch();
+  }
+
+  /** Not today: quiet until tomorrow, and it isn't ticked. */
+  hushNag(key) {
+    const log = this.life.getSetting('nags', {}); log[key] = { ...(log[key] || { n: 0, last: 0 }), snoozed: momentOf(addDays(this.day.today(), 1), '00:00') };
+    this.life.setSetting('nags', log); this.touch();
+  }
+
+  /** A button on a reminder. what: done, later or no. → { gone } if it's over, or what to say, undo and open. */
+  answerNag(key, what) {
+    const it = this.#items().find((i) => i.key === key); if (!it) return { gone: true };
+    const [kind, a, b] = it.done;
+    if (what === 'later') { this.snoozeNag(key, 30); return {}; }
+    if (what === 'no') {
+      if (kind === 'review') { this.reviews.skip(a); this.touch(); return {}; }
+      if (kind !== 'plan') { this.hushNag(key); return {}; }
+      const p = this.plans.between(this.day.today(), this.day.today()).find((x) => x.id === a && x.date === b); const day = this.day.today();
+      if (p?.repeats) this.plans.remove(a, b, 'one'); else this.plans.postpone(a, b, addDays(day, 1));
+      this.touch(); return { say: p?.repeats ? `Skipped today: ${it.title}` : `Moved to tomorrow: ${it.title}`, undo: this.plans.last() };
+    }
+    if (kind === 'close') return { go: '#/life/today?ask=tomorrow' };
+    if (kind === 'review') return { go: `#/life/review?week=${a}` };
+    if (kind === 'plan') this.plans.setDone(a, b, true); else if (kind === 'habit') this.day.setHabit(a, b, true); else if (kind === 'water') this.day.addMetric(b, 'water', a); else if (kind === 'bed') { this.inBed(); return {}; } else if (kind === 'date') { this.dateSeen(a); return {}; }
+    this.touch(); return {};
   }
 
   /** "Got it" on a date's reminder. */

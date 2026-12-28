@@ -10,7 +10,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forty-fit-'));
 app.setPath('userData', dir); const set = app.setPath.bind(app); app.setPath = (n, p) => (n === 'userData' ? undefined : set(n, p));
 const [W, H] = (process.env.SIZE || '1920x1040').split('x').map(Number); const WHAT = process.env.WHAT || 'pages'; const [PART, OF] = (process.env.PART || '1/1').split('/').map(Number); const { OUT } = process.env;
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, morningCheckin: false, knowsName: true, persistNotice: false, persistVersion: 1, offlineMode: true, checkinCountAsked: true, lastSeenVersion: require('../package.json').version, windowBounds: { x: 0, y: 0, width: W, height: H }, theme: process.env.THEME || 'night', glass: 'off' }));
+fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, bar: 3, morningCheckin: false, knowsName: true, persistNotice: false, persistVersion: 1, offlineMode: true, checkinCountAsked: true, lastSeenVersion: require('../package.json').version, windowBounds: { x: 0, y: 0, width: W, height: H }, theme: process.env.THEME || 'night', glass: 'off' }));
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 // if it stands still, say where: before the window, while it loads, or on which screen
 let at = 'no window yet'; let since = Date.now(); let screens = 0; let page = null; const now = (what) => { at = what; since = Date.now(); };

@@ -1,6 +1,6 @@
 import { book } from '../ui/pages.js';
 import { h, toast, fill, fieldRow } from '../ui/dom.js';
-import { state } from '../state.js';
+import { state, lifeStart } from '../state.js';
 import { playSound, SOUND_NAMES } from '../ui/sounds.js';
 import { segmented, iconButton, slider, pill } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
@@ -14,7 +14,7 @@ import { MODE_LABELS } from '../../shared/difficulty.js';
 
 const THEMES = [['night', 'Night'], ['dusk', 'Dusk'], ['forest', 'Forest'], ['sand', 'Sand'], ['day', 'Day']];
 const SWATCHES = ['#b6a6ff', '#7db7ff', '#4cc9e0', '#5fd6a0', '#a6d35c', '#ffd166', '#ffa552', '#ff7f6b', '#ff8fb8', '#d18cff', '#0f6f8f', '#2f6b4f', '#8a5a00', '#a63d2f', '#6a4c93', '#5b6472'];
-const PAGES = { home: 'Home', today: 'Today', plan: 'Plan', focus: 'Focus', projects: 'Projects', year: 'Year', notes: 'Notes', meds: 'Meds', me: 'Me', train: 'Train', games: 'Games', chess: 'Chess', learn: 'Learn', review: 'Review', stats: 'Stats' };
+const PAGES = { home: 'Home', today: 'Today', plan: 'Plan', focus: 'Focus', projects: 'Projects', year: 'Goals', notes: 'Notes', meds: 'Meds', me: 'Me', train: 'Train', games: 'Games', chess: 'Chess', learn: 'Learn', review: 'Review', stats: 'Stats' };
 // [id, name, what's in it, icon]; the groups are the headings on the left
 const GROUPS = [
   ['Look', [['look', 'Appearance', 'Theme and glass.', 'palette'], ['personal', 'Personalization', 'Colours, background, type, corners, spacing and saved setups.', 'sliders'], ['bar', 'Bar and pages', 'The order of the pages, and which ones you see.', 'panel']]],
@@ -101,7 +101,7 @@ export async function renderSettings(el, params) {
       field('What’s new', null, h('a', { class: 'btn small', href: '#/whats-new' }, 'Open')), field('Attributions and licenses', null, h('a', { class: 'btn small', href: '#/licenses' }, 'Open')))],
   };
 
-  const leave = () => { if (state.cameFrom) location.hash = state.cameFrom; else location.hash = '#/life/home'; };
+  const leave = () => { if (state.cameFrom) location.hash = state.cameFrom; else location.hash = lifeStart(); };
   const all = GROUPS.flatMap(([, xs]) => xs); let at = all.some(([id]) => id === params?.id) ? params.id : 'look';
   const nav = new Map(all.map(([id, name, , ic]) => [id, h('a', { href: `#/settings/${id}` }, icon(ic), name)]));
   const parts = new Map(all.map(([id, name, about]) => [id, h('section', { class: 'set-part', 'aria-label': name }, h('header', { class: 'row' }, h('div', { class: 'grow' }, h('h2', {}, name), h('p', { class: 'muted' }, about)), h('button', { class: 'btn primary', type: 'button', onclick: leave }, 'Done')), content[id])]));
@@ -175,7 +175,7 @@ function barSection(save) {
       const move = (d) => { const l = [...nav[space]]; const [x] = l.splice(i, 1); l.splice(i + d, 0, x); return put(space, l); }; const name = PAGES[n.id];
       return h('div', { class: 'field bar-row' }, h('div', { class: 'row' }, icon(n.id), name), h('div', { class: 'row' }, iconButton('left', `Move ${name} earlier`, () => move(-1), { class: 'icon-btn mini up', disabled: i === 0 }), iconButton('right', `Move ${name} later`, () => move(1), { class: 'icon-btn mini up', disabled: i === nav[space].length - 1 }),
         ALWAYS.includes(n.id) ? h('span', { class: 'label' }, 'Always there') : h('input', { type: 'checkbox', class: 'switch', role: 'switch', 'aria-label': `Show ${name}`, checked: !n.off, onchange: (e) => put(space, nav[space].map((x) => (x.id === n.id ? { ...x, off: !e.target.checked } : x))) })));
-    }), h('p', { class: 'small muted', style: { margin: '10px 0 0' } }, 'A hidden page still opens from search (Ctrl K).'))));
+    }), h('p', { class: 'small muted', style: { margin: '10px 0 0' } }, 'What you switch off moves under More at the end of the bar. Search (Ctrl K) finds it too.'))));
     if (at) [...box.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label') === at)?.focus({ preventScroll: true });
   };
   draw();

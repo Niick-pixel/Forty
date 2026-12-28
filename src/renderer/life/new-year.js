@@ -1,4 +1,5 @@
 // A new year in five short steps. Nothing is saved until the last one, and what you typed waits if you leave.
+import { lifeStart } from '../state.js';
 import { h, fill, plural, toast } from '../ui/dom.js';
 import { segmented, pill, iconButton, checkCircle } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
@@ -62,7 +63,7 @@ export async function renderNewYear(view) {
       h('div', { class: 'actions' }, undecided ? h('span', { class: 'small muted', style: { marginRight: 'auto', alignSelf: 'center' } }, `What you don’t choose stays in ${y - 1}.`) : null, step ? h('button', { class: 'btn', type: 'button', onclick: () => go(-1) }, 'Back') : null, h('button', { class: 'btn primary', type: 'button', onclick: () => go(1) }, step === steps.length - 1 ? 'Finish' : 'Next')));
     (card.querySelector(focus || '.review-body [autofocus]') || card.querySelector('.actions .primary')).focus({ preventScroll: true });
   }
-  view.append(h('div', { class: 'life review fills' }, pageHead(`Your ${y}`, 'About five minutes. Nothing is saved until you finish.', pill('Later', () => { keep(); location.hash = '#/life/home'; })), card));
+  view.append(h('div', { class: 'life review fills' }, pageHead(`Your ${y}`, 'About five minutes. Nothing is saved until you finish.', pill('Later', () => { keep(); location.hash = lifeStart(); })), card));
   paint();
   return () => { gone = true; };
 }

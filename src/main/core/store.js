@@ -2,7 +2,7 @@
 const path = require('path');
 const { readJson, writeJson } = require('./json-file');
 
-const { LOOK, cleanLook, cleanNav, cleanBoards, cleanSetups } = require('../../shared/look.js');
+const { LOOK, cleanLook, cleanNav, cleanBoards, cleanSetups, shortNav, SHORT } = require('../../shared/look.js');
 
 const THEMES = ['night', 'dusk', 'forest', 'sand', 'day'];
 const GLASS = ['auto', 'full', 'balanced', 'off'];
@@ -17,7 +17,7 @@ const DEFAULTS = {
   theme: 'night',
   glass: 'auto', // auto | full | balanced | off
   look: { ...LOOK }, // accents, background, clarity, corners, spacing, size, type
-  nav: cleanNav({}), // the order of each bar, and what's hidden
+  nav: shortNav({}), // the order of each bar, and what's under More
   boards: {}, // where the cards are: { 'life-home': [{ id, w, h }], ... }; Today's is in life.db
   setups: [], // everything above under a name
   sessionMinutes: 10, // Daily Mix length
@@ -55,7 +55,10 @@ const DEFAULTS = {
   // Difficulty (1.1): 'adaptive' follows your ratings; the others keep levels in a band
   difficultyMode: 'adaptive', // adaptive | easy | medium | hard | expert
 
-  openOn: 'home', // home | today | last: the page Forty opens with
+  bar: 3, // 3: the bar of 3.0 (four pages and More) was set up once
+  barBefore: null, // { nav, openOn }: what you had before it, so it can be put back
+  barNote: false, // tell about it once
+  openOn: 'today', // home | today | last: the page Forty opens with
   morningCheckin: true, // Life opens with the morning check-in, once a day
   welcomed: false, // the short tour of 2.0 was finished or skipped
   knowsName: false, // was told once that Mind Gym is now called Forty
@@ -100,6 +103,7 @@ function sanitize(partial) {
       case 'glass': if (GLASS.includes(v)) out[k] = v; break;
       case 'look': out[k] = v; break; // merged with what's there in set()
       case 'nav': out[k] = cleanNav(v); break;
+      case 'barBefore': if (v === null) out[k] = null; else if (v && typeof v === 'object' && v.nav) out[k] = { nav: cleanNav(v.nav), openOn: ['home', 'today', 'last'].includes(v.openOn) ? v.openOn : 'home' }; break;
       case 'boards': out[k] = cleanBoards(v); break;
       case 'setups': out[k] = cleanSetups(v, THEMES); break;
       case 'openOn': if (['home', 'today', 'last'].includes(v)) out[k] = v; break;
@@ -206,8 +210,15 @@ class Store {
       if (!times || !raw.dailyReminder || (times.length === 1 && times[0] === '19:00')) delete saved.reminderTimes;
     }
     const fresh = Object.keys(raw).length === 0;
-    this.data = { ...structuredClone(DEFAULTS), ...(fresh ? firstRun : {}), ...saved, habitDefaults: HABIT_DEFAULTS };
-    if (migrate) writeJson(this.file, this.data);
+    // 3.0: nine pages in Life's bar became four. What you had is kept, and a bar you already made short stays.
+    const shorten = !fresh && (Number(raw.bar) || 0) < 3;
+    if (shorten) {
+      const was = { nav: saved.nav || cleanNav({}), openOn: saved.openOn || 'home' };
+      if (was.nav.life.filter((n) => !n.off).length > SHORT.length + 1) Object.assign(saved, { nav: shortNav(was.nav), openOn: was.openOn === 'home' ? 'today' : was.openOn, barBefore: was, barNote: raw.welcomed === true });
+      else Object.assign(saved, { nav: was.nav, openOn: was.openOn });
+    }
+    this.data = { ...structuredClone(DEFAULTS), ...(fresh ? firstRun : {}), ...saved, habitDefaults: HABIT_DEFAULTS, bar: 3 };
+    if (migrate || shorten) writeJson(this.file, this.data);
   }
 
   get() {
@@ -226,7 +237,7 @@ class Store {
 
   reset() {
     const bounds = this.data.windowBounds;
-    this.data = { ...structuredClone(DEFAULTS), windowBounds: bounds, habitDefaults: HABIT_DEFAULTS };
+    this.data = { ...structuredClone(DEFAULTS), windowBounds: bounds, habitDefaults: HABIT_DEFAULTS, bar: 3 };
     writeJson(this.file, this.data);
     return this.get();
   }

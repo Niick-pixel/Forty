@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.0.0: easier to use
+
+**Answer a reminder where you are.** Reminders for plans and habits now have buttons, right on the Windows notification: *Done*, *In 30 minutes* and *Not today*. You don't have to open Forty.
+
+- *Not today* moves a plan to tomorrow and says so, with *Undo*. A repeating plan skips just this day. A habit stays quiet until tomorrow, and it isn't ticked.
+- A reminder that nags stays on screen until you answer it. Do it in Forty instead, and the notification goes away by itself.
+- The buttons also work later, from the notification centre, and after Forty was closed.
+- **Medicine isn't part of this.** A dose is still answered in its own alarm, with its name and time in front of you.
+
+**Four pages instead of nine.** Today, Plan, Goals and Notes, each with its name. Home, Focus, Projects, Meds and Me are one click away under *More*. Goals and Projects are two sides of one page now.
+
+- Forty opens on Today. The weekly review, the morning check-in and the new year's setup are there too.
+- **Want them all back?** Choose *Put them all back* in the note you see once, or pick your own under Settings, *Bar and pages*. If your bar was already short, it stays as you made it.
+
+**A soft restart.** After three or more days without Forty, there's one card instead of a pile: keep up to three plans, and let the rest go. Nothing is deleted. What you let go of stays on its day, and Forty stops bringing it up. If you like, those days count as days off, so your runs go on.
+
 ## 2.11.0: beyond the plan
 
 **Days off.** Ill, on holiday or resting: say so, for a day or a whole stretch, also afterwards. No habit is due on a day off. Your run waits, the day leaves the percentages, and what you do anyway still counts. You'll find it on the Habits tile, on every habit's page and in the week. Medicine and plans go on as usual.

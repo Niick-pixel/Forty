@@ -5,7 +5,7 @@ const { app } = require('electron'); const fs = require('fs'); const os = requir
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mgc-')); const set = app.setPath.bind(app); app.setPath = (n, p) => (n === 'userData' ? undefined : set(n, p)); set('userData', dir);
 require('electron').globalShortcut.register = () => false;
 const [W, H] = (process.env.SIZE || '1600x1000').split('x').map(Number); const FULL = process.env.SEED === 'full'; const OUT = process.env.OUT; if (OUT) fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, knowsName: true, morningCheckin: false, persistNotice: true, persistVersion: 1, checkinCountAsked: true, offlineMode: true, glass: 'full', lastSeenVersion: require('../package.json').version, windowBounds: { x: 0, y: 0, width: W, height: H } }));
+fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, bar: 3, knowsName: true, morningCheckin: false, persistNotice: true, persistVersion: 1, checkinCountAsked: true, offlineMode: true, glass: 'full', lastSeenVersion: require('../package.json').version, windowBounds: { x: 0, y: 0, width: W, height: H } }));
 if (FULL) require('./more-life.cjs').before(dir);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0; let started = false;
 setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 85000);

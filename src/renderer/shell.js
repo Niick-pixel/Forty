@@ -1,6 +1,6 @@
 // The window around both spaces: the Life | Gym switch, navigation, search and routing.
 import { h, clear, fill, toast } from './ui/dom.js';
-import { state, continueAt } from './state.js';
+import { state, lifeStart, continueAt } from './state.js';
 import { canonical, spaceOf, isTraining, resumePath, HOME } from '../shared/routes.js';
 import { startQuality, applyQuality } from './ui/glass/quality.js';
 import { iconButton, sheet } from './ui/kit.js';
@@ -40,9 +40,12 @@ let renderId = 0;
 
 // Each space reopens where you left it. Losing this only costs a click, so it isn't in settings.
 const last = {
-  get: (s) => { try { return localStorage.getItem(`last.${s}`) || HOME[s]; } catch { return HOME[s]; } },
+  get: (s) => { try { return localStorage.getItem(`last.${s}`) || start(s); } catch { return start(s); } },
   set: (s, path) => { try { localStorage.setItem('last.space', s); localStorage.setItem(`last.${s}`, resumePath(path)); } catch { /* fine */ } },
 };
+const inBar = (s, id) => state.settings.nav[s].some((n) => n.id === id && !n.off);
+/** Where a space starts: its Home, or Today when Home is under More. */
+const start = (s) => (s === 'life' ? lifeStart() : HOME[s]);
 /** The page Forty opens with (Settings, Window). */
 const opensOn = () => { if (state.settings.openOn === 'today') return '/life/today'; if (state.settings.openOn !== 'last') return HOME.life; let s = 'life'; try { s = localStorage.getItem('last.space') === 'gym' ? 'gym' : 'life'; } catch { /* Life */ } return last.get(s); };
 const go = (path) => { location.hash = `#${path}`; };
@@ -50,7 +53,7 @@ const go = (path) => { location.hash = `#${path}`; };
 // ---- the bar
 const brand = h('a', { class: 'brand', href: '#/life/home', title: 'Home' }, logo(), h('span', {}, 'Forty'));
 const sw = glassTabs({ label: 'Space', cls: 'space-switch', onPick: (s) => { if (s !== space || page.startsWith('/settings')) go(last.get(s)); } });
-const dock = glassTabs({ label: 'Pages', cls: 'dock', onPick: (id) => go(spaces[space].nav.find((p) => p.id === id).href.slice(1)) });
+const dock = glassTabs({ label: 'Pages', cls: 'dock', onPick: (id) => (id === 'more' ? openMore() : go(spaces[space].nav.find((p) => p.id === id).href.slice(1))) });
 const settingsBtn = iconButton('settings', 'Settings', () => go('/settings'));
 
 // Life: anything on your mind, in one line. Gym: today's training.
@@ -58,7 +61,27 @@ const newBtn = h('button', { class: 'btn primary small new', type: 'button', onc
 
 function fillDock() {
   const order = state.settings.nav[space].filter((n) => !n.off).map((n) => spaces[space].nav.find((p) => p.id === n.id)).filter(Boolean);
-  dock.fill(order.map((n) => ({ value: n.id, label: n.label, title: n.label, icon: icon(n.id) })));
+  const items = order.map((n) => ({ value: n.id, label: n.label, title: n.label, icon: icon(n.id) }));
+  if (more().length) items.push({ value: 'more', label: 'More', title: `More: ${more().map((n) => n.label).join(', ')}`, icon: icon('more') });
+  dock.fill(items);
+  dock.el.classList.toggle('named', items.length <= 6); // few enough to show every name
+}
+/** The pages that aren't in the bar. */
+const more = () => state.settings.nav[space].filter((n) => n.off).map((n) => spaces[space].nav.find((p) => p.id === n.id)).filter(Boolean);
+/** Which part of the bar a page lights up. Projects are the other side of Goals. */
+const lit = (id) => (!id || id === 'settings' || inBar(space, id) ? id : id === 'projects' && inBar('life', 'year') ? 'year' : more().some((n) => n.id === id) ? 'more' : id);
+
+const ABOUT = { home: 'Your week, streaks and what’s coming up', today: 'Everything for this day', plan: 'Your week and month', focus: 'One thing, with a timer', projects: 'Tasks, notes and time for one thing', year: 'Your word, goals and life wheel', notes: 'Notes and the mind map', meds: 'Medicines, times and the alarm', me: 'Trends, patterns and your data',
+  chess: 'Play and learn', games: 'All of them', learn: 'Keywords, the map and videos', review: 'Cards that come back', stats: 'Your progress' };
+let nowAt = ''; // the nav id of the page on screen
+async function openMore() {
+  const href = await sheet((close) => {
+    const link = (n, i) => h('button', { type: 'button', autofocus: i === 0, 'aria-current': n.id === nowAt ? 'page' : null, onclick: () => close(n.href) }, icon(n.id), h('span', {}, h('b', {}, n.label), h('span', { class: 'small muted' }, n.id === 'home' && space === 'gym' ? 'Your training at a glance' : ABOUT[n.id] || '')));
+    const box = h('div', { class: 'menu' }, more().map(link), h('button', { type: 'button', class: 'quiet', onclick: () => close('#/settings/bar') }, icon('settings'), h('span', {}, 'Choose what’s in the bar')));
+    box.addEventListener('keydown', (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const all = [...box.children]; all[(all.indexOf(document.activeElement) + d + all.length) % all.length].focus(); });
+    return box;
+  }, { cls: 'more-sheet', label: 'More pages' });
+  if (href && location.hash !== href) location.hash = href; else dock.set(lit(nowAt));
 }
 
 function buildBar() {
@@ -75,14 +98,14 @@ function showSpace(s, navId) {
     document.querySelectorAll('.toast').forEach((t) => t.remove()); // a note from one space never shows in the other
     space = s;
     root.dataset.space = s;
-    brand.href = `#${HOME[s]}`;
     fillDock();
     sw.set(s);
     fill(newBtn, icon(s === 'gym' ? 'play' : 'plus'), h('span', {}, s === 'gym' ? 'Train' : 'New'));
     newBtn.setAttribute('aria-label', s === 'gym' ? 'Train: start today’s training' : 'New: add something');
     applyLook();
   }
-  dock.set(navId);
+  nowAt = navId; brand.href = `#${start(s)}`; brand.title = start(s) === HOME[s] ? 'Home' : 'Today';
+  dock.set(lit(navId));
   if (navId === 'settings') settingsBtn.setAttribute('aria-current', 'page'); else settingsBtn.removeAttribute('aria-current');
   tab.show(space === 'life' && navId !== 'settings' && state.settings.welcomed);
 }
@@ -101,6 +124,7 @@ async function greet(path) {
   if (!state.settings.welcomed) greeted = new Date().toDateString(); // the day of the tour, you land where you chose
   if (!state.settings.morningCheckin || !state.settings.welcomed || !['/life/home', '/life/today'].includes(path)) return false;
   const today = new Date().toDateString(); if (greeted === today || document.querySelector('dialog[open]') || !document.hasFocus()) return false;
+  if (await window.api.life.back().catch(() => null)) return false; // after some days away, that card comes first
   if (!await window.api.life.morningDue().catch(() => false)) return false;
   if (canonical(location.hash).split('?')[0] !== path) return false; // you went somewhere else meanwhile
   greeted = today; go('/life/morning'); return true;
@@ -226,7 +250,7 @@ async function main() {
     root.dataset.theme = s.theme;
     applyLook();
     if (themed) setTone();
-    if (barred) { const now = dock.now(); fillDock(); showSpace(space, page.startsWith('/settings') ? 'settings' : now); }
+    if (barred) { fillDock(); showSpace(space, page.startsWith('/settings') ? 'settings' : nowAt); }
     applyQuality();
     showNote();
   });
