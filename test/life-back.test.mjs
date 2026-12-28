@@ -22,8 +22,8 @@ function space(t, start) {
 /** Stands in for Electron's Notification. */
 function desk(s, over = {}) {
   const all = []; const opened = []; const clock = { t: 0 };
-  const make = (opts) => { const n = { opts, on: (e, f) => { n[e] = f; }, show() { n.shown = true; }, close() { n.closed = true; } }; all.push(n); return n; };
-  const toasts = new toastsModule.Toasts({ make, open: (h) => opened.push(h), direct: true, now: () => clock.t, answer: (k, w) => s.answerNag(k, w), takeBack: (n) => { try { return Boolean(s.plans.undo(n)); } catch { return false; } }, ...over });
+  const make = (opts) => { if (opts.id?.length > 64) throw new Error('Windows allows 64 characters'); if (over.broken && opts.actions) throw new Error('no buttons here'); const n = { opts, on: (e, f) => { n[e] = f; }, show() { n.shown = true; }, close() { n.closed = true; } }; all.push(n); return n; };
+  const toasts = new toastsModule.Toasts({ make, open: (h) => opened.push(h), direct: true, now: () => clock.t, keys: () => s.nagKeys(), answer: (k, w) => s.answerNag(k, w), takeBack: (n) => { try { return Boolean(s.plans.undo(n)); } catch { return false; } }, ...over });
   const press = (n, word) => { clock.t += 5000; return toasts.press(`type=action&action=${n.opts.actions.findIndex((a) => a.text === word)}&tag=${n.opts.id}`); };
   return { all, opened, toasts, press, last: () => all.at(-1), clock };
 }
@@ -33,7 +33,7 @@ test('Done, In 30 minutes and Not today, on a plan', (t) => {
   const a = mk('Call Sam'); s.tick({}).forEach((n) => k.toasts.remind(n));
   assert.deepEqual(k.last().opts.actions.map((x) => x.text), ['Done', 'In 30 minutes', 'Not today']);
   assert.equal(k.last().opts.timeoutType, 'never', 'a nagging one waits for you');
-  assert.ok(!Buffer.from(k.last().opts.id, 'base64url').toString().includes('Sam'), 'no title in what Windows keeps');
+  assert.match(k.last().opts.id, /^nag\.plan\.[0-9a-f]{32}$/, 'no title in what Windows keeps, and short enough for it');
   k.press(k.last(), 'Done'); assert.ok(s.plans.between(D(10), D(10)).find((p) => p.id === a).doneAt);
   const b = mk('Post office'); const [n] = s.tick({}); k.toasts.remind(n); const old = k.last();
   k.press(old, 'In 30 minutes'); s.clock.t = T(10, 9, 29); assert.equal(s.tick({}).length, 0); s.clock.t = T(10, 9, 31); assert.equal(s.tick({}).length, 1);
@@ -61,6 +61,13 @@ test('one press counts once, an old one changes nothing, and what’s done leave
   const w = s.tick({})[0]; k.toasts.remind(w); const m = k.last(); k.toasts.keep(s.waiting().map((x) => x.key)); assert.ok(!m.closed);
   s.day.setMetric(D(11), 'water', 8); k.toasts.keep(s.waiting().map((x) => x.key)); assert.ok(m.closed);
   for (const odd of ['', 'type=click&tag=x', 'type=action&action=9&tag=' + m.opts.id, 'type=action&action=0&tag=%%%', null]) assert.equal(k.toasts.press(odd), false);
+});
+
+test('every kind of reminder has an id Windows takes, and none is lost when buttons aren’t possible', (t) => {
+  const s = space(t, T(10, 21, 5)); const k = desk(s); s.addPlan({ title: 'Walk', date: D(10), time: '21:00', annoy: 'nag' }); s.addHabit({ name: 'Read', annoy: 'nag', remindAt: '09:00' });
+  for (const key of [...s.nagKeys(), 'review|2026-06-08', `date:${'x'.repeat(36)}|${D(10)}`]) assert.ok(toastsModule.toId('nag', key).length <= 64, key);
+  const said = s.tick({}); said.forEach((n) => k.toasts.remind(n)); assert.ok(said.length >= 3); assert.equal(k.all.filter((n) => n.shown && n.opts.actions.length).length, said.length);
+  const poor = desk(s, { broken: true }); poor.toasts.remind(said[0]); assert.deepEqual([poor.last().shown, poor.last().opts.title], [true, said[0].title]);
 });
 
 test('Plan it and Start open their page; medicine has no buttons', (t) => {

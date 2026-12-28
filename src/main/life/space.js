@@ -444,6 +444,9 @@ class LifeSpace {
     this.life.setSetting('nags', log); this.touch();
   }
 
+  /** Every reminder there is today, waiting or not. */
+  nagKeys() { return this.#items().map((i) => i.key); }
+
   /** A button on a reminder. what: done, later or no. → { gone } if it's over, or what to say, undo and open. */
   answerNag(key, what) {
     const it = this.#items().find((i) => i.key === key); if (!it) return { gone: true };

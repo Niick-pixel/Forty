@@ -436,6 +436,7 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
     toasts = new Toasts({
       direct: isWindows, open: openAt,
       make: (opts) => (Notification.isSupported() ? new Notification(opts) : null),
+      keys: () => space.nagKeys(),
       answer: (key, what) => { const r = space.answerNag(key, what); alarms?.check(); return r; },
       takeBack: (n) => { try { const done = space.plans.undo(n); space.touch(); alarms?.check(); return Boolean(done); } catch { return false; } },
     });

@@ -34,7 +34,7 @@ function Mine { @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.
 Start-Process $exe '--hidden'; for ($i = 0; $i -lt 40 -and -not (Test-Path $key); $i++) { Start-Sleep 1 }
 Check "Windows knows which program answers a notification: $((Get-ItemProperty $key -ErrorAction SilentlyContinue).'(default)')" ((Get-ItemProperty $key -ErrorAction SilentlyContinue).'(default)' -like "*$exe*")
 Mine | Stop-Process -Force; Start-Sleep 3; Check 'Forty is closed' ((Mine).Count -eq 0)
-try { & "$PSScriptRoot/press-toast.ps1" $id 'com.mindgym.app' 'type=action&action=0&tag=bmFnfHBsYW46eA'; $took = $true } catch { Write-Host "     $_" }
+try { & "$PSScriptRoot/press-toast.ps1" $id 'com.mindgym.app' 'type=action&action=0&tag=nag.plan.0'; $took = $true } catch { Write-Host "     $_" }
 for ($i = 0; $i -lt 20 -and (Mine).Count -eq 0; $i++) { Start-Sleep 1 }
 Check 'a press on a button starts it again' ((Mine).Count -gt 0)
 Check 'and Forty takes the press' $took
