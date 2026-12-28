@@ -87,13 +87,12 @@ test('Undo in a message takes back that change and no other', (t) => {
   assert.equal(at('Aaa'), '08 11:00 Aaa ✓');
 });
 
-test('"Plan tomorrow" keeps the three you had, and knows which day tomorrow is after midnight', (t) => {
+test('the evening check knows which day tomorrow is after midnight', (t) => {
   const s = space(t, T(10, 21)); s.day.setTop(D(11), 1, { text: 'Write' }); s.day.setTop(D(11), 2, { text: 'Call' }); s.day.setTop(D(11), 1, { done: true });
-  const p = s.closePage(); assert.deepEqual([p.date, p.to, p.top], [D(10), D(11), ['Write', 'Call', '']]);
-  s.closeOut({ date: p.date, top: [null, '', 'Rest'] });
-  assert.deepEqual(s.day.topThree(D(11)).map((x) => [x.text, Boolean(x.doneAt)]), [['Write', true], ['', false], ['Rest', false]]);
+  const p = s.closePage(); assert.deepEqual([p.date, p.to], [D(10), D(11)]); const late = s.addPlan({ title: 'Late', date: D(10) });
   s.clock.t = T(11, 0, 20); assert.deepEqual([s.closePage().date, s.closePage().to], [D(10), D(11)], 'twenty past midnight is still that evening');
-  s.closeOut({ date: D(10), top: ['Early'] }); assert.equal(s.day.topThree(D(11))[0].text, 'Early'); assert.equal(s.day.topThree(D(12))[0].text, '');
+  s.evening({ date: D(10), plans: [{ id: late, date: D(10), what: 'tomorrow' }] }); assert.deepEqual([10, 11, 12].map((d) => s.plans.between(D(d), D(d)).length), [0, 1, 0]);
+  assert.deepEqual(s.day.topThree(D(11)).map((x) => [x.text, Boolean(x.doneAt)]), [['Write', true], ['Call', false], ['', false]], 'the three for tomorrow stay as they were');
   s.clock.t = T(11, 4); assert.equal(s.closePage().to, D(12));
 });
 
@@ -178,18 +177,18 @@ test('nudge says it once; nag repeats, louder, until done or snoozed, and waits 
   assert.equal(nags.waterBehind({ now: T(10, 6), had: 0, goal: 8 }), 0);
 });
 
-test('the day’s reminders: water, bedtime past midnight, and planning tomorrow', (t) => {
+test('the day’s reminders: water, bedtime past midnight, and the evening check', (t) => {
   const s = space(t, T(10, 15));
-  s.setMe({ waterLevel: 'nag', bedLevel: 'nag', bed: '23:30' });
+  s.setMe({ waterLevel: 'nag', bedLevel: 'nag', bed: '23:30', checkIn: null, midday: null });
   assert.match(s.tick({})[0].title, /glasses behind/);
   assert.equal(s.today().nags.length, 1);
   s.day.setMetric(D(10), 'water', 8); assert.equal(s.tick({}).length, 0);
   s.clock.t = T(10, 21, 5); assert.equal(s.tick({}).length, 0, 'nothing planned today, so no close-out');
   s.addPlan({ title: 'Walk', date: D(10), time: '18:00' });
-  assert.equal(s.tick({})[0].title, 'Plan tomorrow');
-  s.closeOut({ plans: [{ id: s.today().plans[0].id, date: D(10), what: 'tomorrow' }], top: ['Write'] });
+  assert.equal(s.tick({})[0].title, 'Evening check');
+  s.evening({ plans: [{ id: s.today().plans[0].id, date: D(10), what: 'tomorrow' }] });
   assert.equal(s.tick({}).length, 0);
-  assert.deepEqual([s.today(D(11)).plans[0].postponed, s.today(D(11)).top[0].text], [1, 'Write']);
+  assert.deepEqual([s.today(D(11)).plans[0].title, s.today(D(11)).plans[0].postponed], ['Walk', 1]);
   s.clock.t = T(10, 23, 1); assert.equal(s.tick({ quietStart: '22:00', quietEnd: '07:00' })[0].title, 'Phone down soon');
   s.clock.t = T(11, 0, 10); assert.equal(s.tick({})[0].title, '40 minutes past bedtime');
   s.inBed(); s.clock.t = T(11, 0, 30); assert.equal(s.tick({}).length, 0);

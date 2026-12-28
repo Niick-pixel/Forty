@@ -31,7 +31,7 @@ export function planCard(p, at, { back = () => {}, commit }) {
   open = close; document.body.append(el);
   // to the right of the plan, or to the left when there's no room, and always inside the window
   const r = at.getBoundingClientRect(); const w = el.offsetWidth; const ht = el.offsetHeight; const right = r.right + 10 + w < innerWidth - 8;
-  el.style.left = `${right ? r.right + 10 : Math.max(8, r.left - w - 10)}px`; el.style.top = `${Math.max(8, Math.min(innerHeight - ht - 8, r.top - 6))}px`;
+  el.style.left = `${right ? r.right + 10 : Math.max(8, r.left - w - 10)}px`; el.style.top = `${Math.max(8, Math.min(innerHeight - ht - 8, Math.max(r.top - 6, (document.querySelector('.wk-scroll')?.getBoundingClientRect().top ?? 0) + 4)))}px`;
   motion.run([el], { opacity: [0, 1], translateX: [right ? -8 : 8, 0], duration: 160 });
   title.focus({ preventScroll: true }); title.select();
   setTimeout(() => { if (open === close) { addEventListener('pointerdown', outside, true); addEventListener('resize', gone); } }); // not the click that opened it

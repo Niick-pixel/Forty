@@ -2,7 +2,7 @@ import { book } from '../ui/pages.js';
 import { h, toast, fill, fieldRow } from '../ui/dom.js';
 import { state, lifeStart } from '../state.js';
 import { playSound, SOUND_NAMES } from '../ui/sounds.js';
-import { segmented, iconButton, slider, pill } from '../ui/kit.js';
+import { segmented, choices, iconButton, slider, pill } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { applyQuality, resolve } from '../ui/glass/quality.js';
 import { applyLook } from '../ui/look.js';
@@ -14,7 +14,8 @@ import { MODE_LABELS } from '../../shared/difficulty.js';
 
 const THEMES = [['night', 'Night'], ['dusk', 'Dusk'], ['forest', 'Forest'], ['sand', 'Sand'], ['day', 'Day']];
 const SWATCHES = ['#b6a6ff', '#7db7ff', '#4cc9e0', '#5fd6a0', '#a6d35c', '#ffd166', '#ffa552', '#ff7f6b', '#ff8fb8', '#d18cff', '#0f6f8f', '#2f6b4f', '#8a5a00', '#a63d2f', '#6a4c93', '#5b6472'];
-const PAGES = { home: 'Home', today: 'Today', plan: 'Plan', focus: 'Focus', projects: 'Projects', year: 'Goals', notes: 'Notes', meds: 'Meds', me: 'Me', train: 'Train', games: 'Games', chess: 'Chess', learn: 'Learn', review: 'Review', stats: 'Stats' };
+const PAGES = { home: 'Home', today: 'Today', todo: 'To-do', plan: 'Week', focus: 'Focus', projects: 'Projects', year: 'Goals', notes: 'Notes', cards: 'Cards', meds: 'Meds', me: 'Progress', train: 'Train', games: 'Games', chess: 'Chess', learn: 'Learn', review: 'Review', stats: 'Stats' };
+const EXTRA = { home: 'Charts, the Forty score and what’s coming up', focus: 'One thing, with a timer', projects: 'Tasks, notes and time for one thing', year: 'Your word, goals and life wheel', notes: 'Notes and the mind map', cards: 'The day in tiles: Top 3, reading, days since, one line a day' };
 // [id, name, what's in it, icon]; the groups are the headings on the left
 const GROUPS = [
   ['Look', [['look', 'Appearance', 'Theme and glass.', 'palette'], ['personal', 'Personalization', 'Colours, background, type, corners, spacing and saved setups.', 'sliders'], ['bar', 'Bar and pages', 'The order of the pages, and which ones you see.', 'panel']]],
@@ -93,7 +94,7 @@ export async function renderSettings(el, params) {
       field('Allow fullscreen (F11)', 'Warning: true fullscreen makes Focus Point postpone its breaks while you train. Forty is screen time, not rest.', toggle('allowFullscreen'), 'warn'))],
     sources: [online],
     keys: [h('h3', {}, 'API keys (optional)'), keys, h('h3', {}, 'Claude features (optional)'), ai],
-    keyboard: [card(key('Ctrl K', 'Search this space'), key('Ctrl Shift K', 'Search Life and Gym'), key('Ctrl 1', 'Go to Life'), key('Ctrl 2', 'Go to Gym'), key('Ctrl Z', 'Undo on Today'), key('Ctrl Enter', 'Sort or add what you wrote'), key('F11', 'Fullscreen, if you allow it'), field('Quick capture, from anywhere in Windows', 'You choose the keys.', h('a', { class: 'btn small', href: '#/settings/life' }, 'Goals and reminders')))],
+    keyboard: [card(key('Ctrl K', 'Search this space'), key('Ctrl Shift K', 'Search Life and Gym'), key('Ctrl 1', 'Go to Life'), key('Ctrl 2', 'Go to Gym'), key('Ctrl Z', 'Undo on Today'), key('Ctrl Enter', 'Sort or add what you wrote'), field('In the week', 'Tab to a plan. Arrows move it, Shift and arrows change its length, Space ticks it, Delete removes it.'), key('F11', 'Fullscreen, if you allow it'), field('Quick capture, from anywhere in Windows', 'You choose the keys.', h('a', { class: 'btn small', href: '#/settings/life' }, 'Goals and reminders')))],
     data: [data, h('h3', {}, 'Start over'), card(
       field('Reset stats', 'Deletes your Gym history, personal bests and skill ratings. Can’t be undone.', h('button', { class: 'btn small danger', type: 'button', onclick: async () => { if (!confirm('Delete all stats, history and ratings?')) return; await window.api.resetStats(); toast('Stats reset.'); } }, 'Reset stats')),
       field('Reset settings', 'Everything on these pages goes back to how it came. Your data stays.', h('button', { class: 'btn small', type: 'button', onclick: async () => { if (!confirm('Put all settings back to how they came?')) return; state.settings = await window.api.resetSettings(); location.reload(); } }, 'Reset settings')))],
@@ -173,9 +174,9 @@ function barSection(save) {
     const put = async (space, list) => { await save({ nav: { ...nav, [space]: list } }); draw(); };
     fill(box, [['life', 'Life'], ['gym', 'Gym']].map(([space, title]) => h('div', { class: 'lg-card' }, h('h3', {}, title), nav[space].map((n, i) => {
       const move = (d) => { const l = [...nav[space]]; const [x] = l.splice(i, 1); l.splice(i + d, 0, x); return put(space, l); }; const name = PAGES[n.id];
-      return h('div', { class: 'field bar-row' }, h('div', { class: 'row' }, icon(n.id), name), h('div', { class: 'row' }, iconButton('left', `Move ${name} earlier`, () => move(-1), { class: 'icon-btn mini up', disabled: i === 0 }), iconButton('right', `Move ${name} later`, () => move(1), { class: 'icon-btn mini up', disabled: i === nav[space].length - 1 }),
+      return h('div', { class: 'field bar-row' }, h('div', { class: 'row' }, icon(n.id), h('div', {}, name, EXTRA[n.id] && space === 'life' ? h('div', { class: 'hint' }, EXTRA[n.id]) : null)), h('div', { class: 'row' }, iconButton('left', `Move ${name} earlier`, () => move(-1), { class: 'icon-btn mini up', disabled: i === 0 }), iconButton('right', `Move ${name} later`, () => move(1), { class: 'icon-btn mini up', disabled: i === nav[space].length - 1 }),
         ALWAYS.includes(n.id) ? h('span', { class: 'label' }, 'Always there') : h('input', { type: 'checkbox', class: 'switch', role: 'switch', 'aria-label': `Show ${name}`, checked: !n.off, onchange: (e) => put(space, nav[space].map((x) => (x.id === n.id ? { ...x, off: !e.target.checked } : x))) })));
-    }), h('p', { class: 'small muted', style: { margin: '10px 0 0' } }, 'What you switch off moves under More at the end of the bar. Search (Ctrl K) finds it too.'))));
+    }), h('p', { class: 'small muted', style: { margin: '10px 0 0' } }, 'Switching a page off deletes nothing. Search (Ctrl K) still opens it.'))));
     if (at) [...box.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label') === at)?.focus({ preventScroll: true });
   };
   draw();
@@ -339,10 +340,7 @@ function habitSection(save, field, toggle, number) {
         h('button', { class: 'btn small ghost', type: 'button', 'aria-label': `Remove ${t}`, onclick: () => set({ reminderTimes: s.reminderTimes.filter((x) => x !== t) }) }, '×'))),
       s.reminderTimes.length < 6 ? h('span', { class: 'row' }, timeInput,
         h('button', { class: 'btn small', type: 'button', onclick: () => timeInput.value && set({ reminderTimes: [...s.reminderTimes, timeInput.value] }) }, 'Add')) : null);
-    const days = h('div', { class: 'weekdays', role: 'group', 'aria-label': 'Days' }, DAY_LABELS.map((label, d) => h('button', {
-      class: 'chip', type: 'button', 'aria-pressed': String(s.reminderDays.includes(d)),
-      onclick: () => set({ reminderDays: s.reminderDays.includes(d) ? s.reminderDays.filter((x) => x !== d) : [...s.reminderDays, d] }),
-    }, label)));
+    const days = choices({ label: 'Days', many: true, cols: 7, cls: 'small', value: new Set(s.reminderDays), options: DAY_LABELS.map((label, d) => [d, label]), onChange: (on) => set({ reminderDays: [...on] }) });
 
     const sound = h('select', { 'aria-label': 'Reminder sound', onchange: (e) => { set({ reminderSound: e.target.value }); playSound(e.target.value, s.reminderVolume); } },
       SOUND_NAMES.map((n) => h('option', { value: n, selected: n === s.reminderSound }, n === 'none' ? 'No sound' : n[0].toUpperCase() + n.slice(1))));

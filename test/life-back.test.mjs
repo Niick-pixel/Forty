@@ -29,7 +29,7 @@ function desk(s, over = {}) {
 }
 
 test('Done, In 30 minutes and Not today, on a plan', (t) => {
-  const s = space(t, T(10, 9)); const k = desk(s); const mk = (title) => s.addPlan({ title, date: D(10), time: '09:00', annoy: 'nag' });
+  const s = space(t, T(10, 9)); s.setMe({ checkIn: null, midday: null }); const k = desk(s); const mk = (title) => s.addPlan({ title, date: D(10), time: '09:00', annoy: 'nag' });
   const a = mk('Call Sam'); s.tick({}).forEach((n) => k.toasts.remind(n));
   assert.deepEqual(k.last().opts.actions.map((x) => x.text), ['Done', 'In 30 minutes', 'Not today']);
   assert.equal(k.last().opts.timeoutType, 'never', 'a nagging one waits for you');
@@ -106,13 +106,15 @@ test('it stays quiet when you were only away for two days, are new, or already a
   assert.equal(space(t, T(10, 9)).today().back, null);
 });
 
-test('four pages, once, and exactly what you had comes back', (t) => {
+test('five pages, once, and exactly what you had comes back', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-bar-')); const file = path.join(dir, 'settings.json'); const on = (st) => st.get().nav.life.filter((n) => !n.off).map((n) => n.id);
   const mine = cleanNav({ life: ['today', 'home', 'meds', 'plan', 'focus', 'year', 'notes', 'me'].map((id) => ({ id })).concat({ id: 'projects', off: true }) });
   fs.writeFileSync(file, JSON.stringify({ welcomed: true, nav: mine, openOn: 'home', theme: 'day' }));
   let st = new storeModule.Store(dir); assert.deepEqual(on(st), SHORT); assert.deepEqual([st.get().openOn, st.get().barNote, st.get().theme], ['today', true, 'day']);
   assert.deepEqual(st.get().nav.gym, mine.gym); const { barBefore } = st.get(); st.set({ ...barBefore, barBefore: null, barNote: false });
   st = new storeModule.Store(dir); assert.deepEqual(st.get().nav, mine); assert.equal(st.get().openOn, 'home');
-  const few = shortNav({ life: [{ id: 'today' }] }); fs.writeFileSync(file, JSON.stringify({ welcomed: true, nav: few, openOn: 'home' })); st = new storeModule.Store(dir); assert.deepEqual([st.get().nav, st.get().openOn, st.get().barNote], [few, 'home', false]);
+  const few = shortNav({ life: [{ id: 'today' }] }); fs.writeFileSync(file, JSON.stringify({ welcomed: true, nav: few, openOn: 'home' })); st = new storeModule.Store(dir); assert.deepEqual([st.get().nav, st.get().openOn, st.get().barNote], [few, 'today', true]);
+  // 3.0’s bar of four becomes the five too, and can be put back
+  const four = cleanNav({ life: ['today', 'plan', 'year', 'notes'].map((id) => ({ id })).concat(['home', 'todo', 'focus', 'projects', 'cards', 'meds', 'me'].map((id) => ({ id, off: true }))) }); fs.writeFileSync(file, JSON.stringify({ welcomed: true, bar: 3, nav: four, openOn: 'today' })); st = new storeModule.Store(dir); assert.deepEqual(on(st), SHORT); assert.deepEqual(st.get().barBefore.nav, four);
   assert.deepEqual(on(new storeModule.Store(null)), SHORT);
 });

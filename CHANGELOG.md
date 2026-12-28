@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.1.0: a simpler Forty
+
+**Five pages, icons only.** Today, To-do, Week, Meds and Progress. The page you're on shows its name, the others are just their icon.
+
+**Today is one checklist.** Medicine, habits, plans and to-dos stand together: morning, during the day, evening. Tick it and it's done. Tap a name to change it. Water is a row of circles next to it.
+
+**The morning check-in is all taps.** How you slept, how you feel, what's still open from before, and what else you want to do today. *Start my day* puts it on your list.
+
+**The evening check.** For each thing that's left: *Done*, *Tomorrow*, *Another day* or *Drop it*. One tap each, with *Undo* if you drop too much.
+
+**To-do** sorts everything by when: today, this week, later, someday, and what comes back every day. *New* asks how often, when, and whether to remind you. The only thing you type is what it is, and *Call…*, *Buy…* or *Pay…* start it for you.
+
+**Forty now speaks up three times a day.** At 08:00 to plan the day, at 13:00 with what's left, and at 21:00 for the evening check. Each has buttons on the notification, and stays silent when there's nothing to say. Change the times or turn them off under Settings, *Goals and reminders*.
+
+**Options look the same everywhere.** One box with all the choices in it, instead of loose buttons.
+
+**Nothing was deleted.** Home, Focus, Projects, Goals, Notes, and the old Today with all its tiles (now called Cards) are switched off, with everything in them kept. Switch any of them on under Settings, *Bar and pages*, or choose *Put my old bar back* in the note you see once.
+
+- Progress replaces Me and shows only charts. Your goals, reminders and data are in Settings.
+- The calendar link in the settings no longer runs past the edge in some window sizes.
+- The medicine alarm works exactly as before.
+
 ## 3.0.0: easier to use
 
 **Answer a reminder where you are.** Reminders for plans and habits now have buttons, right on the Windows notification: *Done*, *In 30 minutes* and *Not today*. You don't have to open Forty.

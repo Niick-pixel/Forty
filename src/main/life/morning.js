@@ -5,8 +5,8 @@ const { addDays, weekday } = require('../../shared/recurrence.js');
 
 const PARTS = ['morning', 'afternoon', 'evening', 'any'];
 // id, name, when it usually fits, minutes
-const MENU = [['work', 'Deep work', 'morning', 90], ['mail', 'Emails and calls', 'morning', 30], ['exercise', 'Exercise', 'morning', 45], ['walk', 'Walk', 'afternoon', 30], ['study', 'Study', 'afternoon', 60], ['errands', 'Errands', 'afternoon', 60], ['groceries', 'Groceries', 'afternoon', 45], ['clean', 'Clean up', 'afternoon', 30],
-  ['cook', 'Cook', 'evening', 45], ['family', 'Family time', 'evening', 60], ['friends', 'See friends', 'evening', 90], ['hobby', 'Hobby', 'evening', 60], ['read', 'Read', 'evening', 30], ['rest', 'Rest', 'evening', 30]];
+const MENU = [['exercise', 'Exercise', 'morning', 45], ['groceries', 'Shopping', 'afternoon', 45], ['laundry', 'Laundry', 'afternoon', 30], ['clean', 'Clean', 'afternoon', 30], ['cook', 'Cook', 'evening', 45], ['call', 'Call someone', 'afternoon', 15], ['bill', 'Pay a bill', 'afternoon', 15], ['study', 'Study', 'afternoon', 60], ['rest', 'Rest', 'evening', 30],
+  ['walk', 'Walk', 'afternoon', 30], ['read', 'Read', 'evening', 30], ['work', 'Deep work', 'morning', 90], ['mail', 'Emails and calls', 'morning', 30], ['errands', 'Errands', 'afternoon', 60], ['family', 'Family time', 'evening', 60], ['friends', 'See friends', 'evening', 90], ['hobby', 'Hobby', 'evening', 60]];
 const UNTIL = 17; // after this it isn't a morning any more, so it doesn't open by itself
 
 const toMin = (hm) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
@@ -22,6 +22,9 @@ class Morning {
   constructor(life, { plans, day, me, left, meds = null, now = Date.now }) { Object.assign(this, { life, plans, day, me, meds, now, left: left || ((d) => plans.between(addDays(d, -7), addDays(d, -1)).filter((p) => !p.doneAt && !p.repeats)) }); }
 
   #get() { return { done: null, own: [], hidden: [], uses: {}, ...this.life.getSetting('morning', {}) }; }
+
+  /** For Today: done (or skipped) today, or still to do. */
+  isDone() { return this.#get().done === this.day.today(); }
 
   #set(patch) { const m = { ...this.#get(), ...patch }; this.life.setSetting('morning', m); return m; }
 
@@ -59,7 +62,7 @@ class Morning {
       .filter((x) => !had.has(x.text.toLowerCase()) && had.add(x.text.toLowerCase())).slice(0, 8);
     return {
       date: d, me: this.me(), goals: this.day.goals(), done: this.#get().done === d, menu: this.menu(d), hidden: this.#get().hidden.length, top, ideas, left,
-      plans: this.plans.between(d, d), habits: this.day.habits(d).filter((x) => x.due), sleep: this.day.metric(d, 'sleep_min'), mood: this.day.metric(d, 'mood'), energy: this.day.metric(d, 'energy'),
+      plans: this.plans.between(d, d), habits: this.day.habits(d).filter((x) => x.due), sleep: this.day.metric(d, 'sleep_min'), sleepWell: this.day.metric(d, 'sleep_q'), mood: this.day.metric(d, 'mood'), energy: this.day.metric(d, 'energy'),
     };
   }
 

@@ -49,6 +49,8 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile, safety = 
   on('undoNewYear', () => space.newYear.undo());
   on('newYearLater', () => space.newYear.later());
   on('newYearNever', () => space.newYear.never());
+  read('todo', () => space.todo());
+  on('evening', (x) => space.evening(obj(x)));
   read('closePage', () => space.closePage());
   read('trends', (n) => space.trends(n));
   read('find', (q) => space.find(q));
@@ -169,7 +171,6 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile, safety = 
 
   on('snoozeNag', (key, m) => space.snoozeNag(str(key, 120), m));
   on('inBed', () => space.inBed());
-  on('closeOut', (x) => space.closeOut(obj(x)));
   read('captureKey', () => capture.status());
   on('setCaptureKey', (key) => { const r = capture.setKey(str(key, 60)); if (r.ok || !key) space.setMe({ captureKey: str(key, 60) }); return r; });
 }

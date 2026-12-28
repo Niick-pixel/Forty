@@ -1,10 +1,10 @@
 // Meds: what you take and when, today's doses, the full history, and proof that the alarm works.
 import { h, fill, toast, plural } from '../ui/dom.js';
-import { sheet } from '../ui/kit.js';
+import { sheet, choices } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { describeRule } from '../../shared/recurrence.js';
 import { phoneRow } from './phone.js';
-import { medStrip, dayAnd, clock, reason, reasonText, REASONS, askDose, logTaken, noUnit } from './med-strip.js';
+import { medStrip, dayAnd, clock, reason, reasonText, askDose, logTaken, noUnit } from './med-strip.js';
 
 const api = window.api.meds;
 const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
@@ -47,19 +47,18 @@ function editMedicine(page, m, { unsure = [] } = {}) {
     times.length > 1 ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': `Remove ${t}`, onclick: () => { times.splice(i, 1); drawTimes(); } }, icon('close')) : null)),
     h('button', { class: 'btn small', type: 'button', onclick: () => { times.push(times.length ? '20:00' : '08:00'); drawTimes(); } }, 'Add a time'));
   drawTimes();
-  const kind = h('select', { 'aria-label': 'How often' }, [['daily', 'Every day'], ['weekdays', 'On some days of the week'], ['every_n_days', 'Every few days'], ['every_n_hours', 'Every few hours'], ['cycle', 'Days on, days off'], ['as_needed', 'Only when I need it']].map(([v, t]) => h('option', { value: v, selected: v === (s.kind || 'daily') }, t)));
+  const kind = choices({ label: 'How often', cols: 3, options: [['daily', 'Every day'], ['weekdays', 'On some days of the week'], ['every_n_days', 'Every few days'], ['every_n_hours', 'Every few hours'], ['cycle', 'Days on, days off'], ['as_needed', 'Only when I need it']], value: s.kind || 'daily', onChange: () => drawKind() });
   const more = h('div', { class: 'more' });
   const drawKind = () => {
     const k = kind.value;
     fill(more,
-      k === 'weekdays' ? h('div', { class: 'chips' }, DAYS.map(([d, t]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(days.has(d)), onclick: (e) => { days.has(d) ? days.delete(d) : days.add(d); e.currentTarget.setAttribute('aria-pressed', String(days.has(d))); } }, t))) : null,
+      k === 'weekdays' ? choices({ label: 'Days of the week', many: true, cols: 7, value: days, options: DAYS }) : null,
       k === 'every_n_days' ? h('div', { class: 'row' }, 'Every', f.n, 'days') : null,
       k === 'cycle' ? h('div', { class: 'row' }, f.on, 'days on, then', f.off, 'days off') : null,
       k === 'every_n_hours' ? h('div', { class: 'row' }, 'Every', f.hours, 'hours, first dose at', f.first) : null,
       k === 'as_needed' ? h('div', { class: 'row' }, 'At least', f.gap, 'hours apart (from the leaflet or your doctor)') : null,
       ['daily', 'weekdays', 'every_n_days', 'cycle'].includes(k) ? timeBox : null);
   };
-  kind.addEventListener('change', drawKind);
   drawKind();
   const msg = h('p', { class: 'g-msg bad', role: 'alert', hidden: true });
   const draft = !m?.id || m.status === 'draft';

@@ -6,7 +6,7 @@ const { habitStats } = require('../../shared/habit-stats.js');
 const { LEVELS, TIME } = require('./plans');
 
 const DAY = 86400000;
-const LIMITS = { water: [0, 40], sleep_min: [0, 1440], move_min: [0, 1440], mood: [1, 5], energy: [1, 5] };
+const LIMITS = { water: [0, 40], sleep_min: [0, 1440], sleep_q: [1, 3], move_min: [0, 1440], mood: [1, 5], energy: [1, 5] };
 const MILESTONES = [1, 3, 7, 14, 21, 30, 60, 90, 120, 180, 270, 365, 500, 730, 1000, 1500, 2000];
 const GOALS = { water: 8, sleepMin: 480, moveMin: 30, pages: 20 };
 const AREAS = ['body', 'mind', 'work', 'money', 'love', 'family', 'fun', 'growth'];

@@ -1,5 +1,5 @@
 // Shared renderer state (settings mirror, loaded once and kept in sync by shell.js).
-/** Where Life starts: Home, or Today when Home is under More. */
+/** Where Life starts: Home, or Today when Home is switched off. */
 export const lifeStart = () => (state.settings.nav.life.some((n) => n.id === 'home' && !n.off) ? '/life/home' : '/life/today');
 export const state = {
   settings: null,

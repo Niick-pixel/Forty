@@ -56,13 +56,22 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .slider:active::-webkit-slider-thumb { scale: 1.2 1.08; }
 
 /* segmented control: a glass thumb slides to the choice */
-.segmented { display: inline-flex; padding: 4px; isolation: isolate; border-radius: var(--pill); }
+.segmented { display: inline-flex; padding: 4px; isolation: isolate; border-radius: calc(14px * var(--round)); }
 .segmented { position: relative; background: color-mix(in srgb, var(--solid) 78%, transparent); box-shadow: inset 0 0 0 1px var(--edge-lo); }
-.segmented button { position: relative; z-index: 1; border: 0; background: none; padding: 0 16px; height: 32px; border-radius: var(--pill); font-weight: 600; font-size: 14px; color: var(--muted); transition: color var(--fast), scale var(--settle) var(--spring); }
+.segmented button { position: relative; z-index: 1; border: 0; background: none; padding: 0 16px; height: 32px; border-radius: calc(10px * var(--round)); font-weight: 600; font-size: 14px; color: var(--muted); transition: color var(--fast), scale var(--settle) var(--spring); }
 .segmented button:hover { color: var(--text); }
 .segmented button[aria-checked="true"], .segmented button[aria-pressed="true"] { color: var(--accent-ink); }
-.segmented .thumb { position: absolute; z-index: 0; top: 4px; left: 0; height: 32px; width: 10px; border-radius: var(--pill); background: linear-gradient(180deg, color-mix(in srgb, #fff 24%, var(--accent)), var(--accent) 60%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 12px -4px var(--accent); transition: translate var(--settle) var(--spring), width var(--settle) var(--spring); }
+.segmented .thumb { position: absolute; z-index: 0; top: 4px; left: 0; height: 32px; width: 10px; border-radius: calc(10px * var(--round)); background: linear-gradient(180deg, color-mix(in srgb, #fff 24%, var(--accent)), var(--accent) 60%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 12px -4px var(--accent); transition: translate var(--settle) var(--spring), width var(--settle) var(--spring); }
 :is([data-theme="sand"], [data-theme="day"]) .segmented .thumb { background: var(--accent); }
+
+/* options to tap: one rectangle with all of them inside */
+.choices { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 4px; padding: 5px; border-radius: calc(18px * var(--round)); background: color-mix(in srgb, var(--solid) 78%, transparent); box-shadow: inset 0 0 0 1px var(--edge-lo); }
+.choices button { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 46px; padding: 6px 8px; border: 0; border-radius: calc(13px * var(--round)); background: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
+.choices.small { min-width: 380px; } .choices.small button { min-height: 34px; font-size: 13.5px; padding: 4px 6px; }
+.choices button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.choices button:is([aria-checked="true"], [aria-pressed="true"]) { background: var(--accent); color: var(--accent-ink); }
+.choices button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.choices .icon { width: 19px; height: 19px; flex: none; }
 
 /* check circle: pops when ticked */
 input.check { appearance: none; width: 26px; height: 26px; margin: 0; flex: none; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--text) 38%, transparent); cursor: pointer; display: grid; place-items: center; transition: background var(--fast), border-color var(--fast); }
@@ -118,10 +127,11 @@ kbd { font-family: var(--font-label); }
 @media (forced-colors: active) {
   body { --text: CanvasText; --muted: CanvasText; --line: CanvasText; --accent: Highlight; --accent-ink: HighlightText; --ok: CanvasText; --bad: CanvasText; --warn: CanvasText; --bg: Canvas; --bg-2: Canvas; }
   #wallpaper { display: none; }
-  .lg-card, .lg-inset, .btn, .segmented, .vessel, .med, .chip, .wk-block, dialog.sheet { border: 1px solid CanvasText !important; }
+  .lg-card, .lg-inset, .btn, .segmented, .choices, .vessel, .med, .chip, .wk-block, dialog.sheet { border: 1px solid CanvasText !important; }
   .segmented .thumb, .dock .thumb, input.check, .switch, .slider, .ring, .figure, .life svg { forced-color-adjust: none; }
   .segmented .thumb { background: Highlight; }
   .segmented button { color: CanvasText; forced-color-adjust: none; }
+  .choices button:is([aria-checked="true"], [aria-pressed="true"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .segmented button[aria-checked="true"], .segmented button[aria-pressed="true"] { color: HighlightText; }
   input.check, .switch { border: 2px solid CanvasText; }
   .ring, .figure { color: CanvasText; }

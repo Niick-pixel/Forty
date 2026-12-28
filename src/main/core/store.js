@@ -17,7 +17,7 @@ const DEFAULTS = {
   theme: 'night',
   glass: 'auto', // auto | full | balanced | off
   look: { ...LOOK }, // accents, background, clarity, corners, spacing, size, type
-  nav: shortNav({}), // the order of each bar, and what's under More
+  nav: shortNav({}), // the order of each bar, and which pages are switched off
   boards: {}, // where the cards are: { 'life-home': [{ id, w, h }], ... }; Today's is in life.db
   setups: [], // everything above under a name
   sessionMinutes: 10, // Daily Mix length
@@ -55,7 +55,7 @@ const DEFAULTS = {
   // Difficulty (1.1): 'adaptive' follows your ratings; the others keep levels in a band
   difficultyMode: 'adaptive', // adaptive | easy | medium | hard | expert
 
-  bar: 3, // 3: the bar of 3.0 (four pages and More) was set up once
+  bar: 4, // 4: the five pages of 3.1 were set up once
   barBefore: null, // { nav, openOn }: what you had before it, so it can be put back
   barNote: false, // tell about it once
   openOn: 'today', // home | today | last: the page Forty opens with
@@ -210,14 +210,13 @@ class Store {
       if (!times || !raw.dailyReminder || (times.length === 1 && times[0] === '19:00')) delete saved.reminderTimes;
     }
     const fresh = Object.keys(raw).length === 0;
-    // 3.0: nine pages in Life's bar became four. What you had is kept, and a bar you already made short stays.
-    const shorten = !fresh && (Number(raw.bar) || 0) < 3;
+    // 3.1: Life's bar became five pages, once. The bar you had is kept, so it can be put back.
+    const shorten = !fresh && (Number(raw.bar) || 0) < 4;
     if (shorten) {
       const was = { nav: saved.nav || cleanNav({}), openOn: saved.openOn || 'home' };
-      if (was.nav.life.filter((n) => !n.off).length > SHORT.length + 1) Object.assign(saved, { nav: shortNav(was.nav), openOn: was.openOn === 'home' ? 'today' : was.openOn, barBefore: was, barNote: raw.welcomed === true });
-      else Object.assign(saved, { nav: was.nav, openOn: was.openOn });
+      Object.assign(saved, { nav: shortNav(was.nav), openOn: was.openOn === 'home' ? 'today' : was.openOn, barBefore: was, barNote: raw.welcomed === true });
     }
-    this.data = { ...structuredClone(DEFAULTS), ...(fresh ? firstRun : {}), ...saved, habitDefaults: HABIT_DEFAULTS, bar: 3 };
+    this.data = { ...structuredClone(DEFAULTS), ...(fresh ? firstRun : {}), ...saved, habitDefaults: HABIT_DEFAULTS, bar: 4 };
     if (migrate || shorten) writeJson(this.file, this.data);
   }
 
@@ -237,7 +236,7 @@ class Store {
 
   reset() {
     const bounds = this.data.windowBounds;
-    this.data = { ...structuredClone(DEFAULTS), windowBounds: bounds, habitDefaults: HABIT_DEFAULTS, bar: 3 };
+    this.data = { ...structuredClone(DEFAULTS), windowBounds: bounds, habitDefaults: HABIT_DEFAULTS, bar: 4 };
     writeJson(this.file, this.data);
     return this.get();
   }

@@ -107,7 +107,7 @@ test('looks: odd values fall back, every page stays reachable, setups are checke
   assert.deepEqual(n.life.map((x) => x.id).sort(), [...NAV.life].sort()); assert.equal(n.life.find((x) => x.id === 'today').off, false); assert.equal(n.life.find((x) => x.id === 'year').off, true); assert.equal(n.gym.length, NAV.gym.length);
   // from before 2.7: Week and Calendar are Plan now, Maps is part of Notes
   const ids = (l) => cleanNav({ life: l }).life.filter((x) => !x.off).map((x) => x.id); const old = ['calendar', 'home', 'today', 'week', 'focus', 'year', 'maps', 'notes', 'meds', 'me'].map((id) => ({ id }));
-  assert.deepEqual(ids(old), ['plan', 'home', 'today', 'focus', 'projects', 'year', 'notes', 'meds', 'me']); assert.ok(ids(old.map((x) => ({ ...x, off: x.id === 'calendar' }))).includes('plan'), 'Week was still in the bar'); assert.ok(!ids(old.map((x) => ({ ...x, off: ['calendar', 'week'].includes(x.id) }))).includes('plan'));
+  assert.deepEqual(ids(old), ['plan', 'home', 'todo', 'today', 'focus', 'projects', 'year', 'notes', 'meds', 'me']); assert.ok(ids(old.map((x) => ({ ...x, off: x.id === 'calendar' }))).includes('plan'), 'Week was still in the bar'); assert.ok(!ids(old.map((x) => ({ ...x, off: ['calendar', 'week'].includes(x.id) }))).includes('plan'));
   assert.ok(!ids(old.map((x) => ({ ...x, off: ['maps', 'notes'].includes(x.id) }))).includes('notes')); assert.deepEqual(cleanNav(cleanNav({ life: old })), cleanNav({ life: old }));
   const b = cleanBoard([{ id: 'a', w: 1, h: 3 }, { id: 'a' }, { id: 'b', w: 50 }, { id: '<x>' }]); assert.deepEqual(b, [{ id: 'a', w: 4, h: 3 }, { id: 'b', w: 20, h: 0 }]);
   assert.deepEqual(moveCard(b, 'b', 0).map((x) => x.id), ['b', 'a']); assert.equal(sizeCard(b, 'a', { w: 9 })[0].w, 9);

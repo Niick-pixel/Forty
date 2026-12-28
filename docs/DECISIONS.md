@@ -235,3 +235,16 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **A plan with an alarm whose hour has passed comes along without its time.** Otherwise it would ring the moment you choose it.
 - **Days away are counted from what you noted**, not from whether the app was running: Forty starts with Windows and is always on.
 - Rules changed on purpose: Home and Meds can now leave the bar, and the first page is Today.
+
+## 3.1: a simpler Forty
+
+- **Hidden, not removed.** The five pages are the default. Every other page keeps its code, its data and its address, so search and old links still open it. The old bar is in `barBefore` again, and *Put my old bar back* is exact.
+- **The old Today is the page Cards** (`life/cards.js`). Reading, Days since, One line a day and the Top 3 live there. Top 3 entries that exist still show in the new list.
+- **`choices` is the one way to offer options**: one rectangle with everything in it, for one answer or several. `segmented` stays for switching a view.
+- **What you pick in the morning has no hour.** It's a list, not a timetable.
+- **"This week" is a list item sent to Sunday.** If Sunday passes, it's back in Someday. On a Sunday it means next week.
+- **"Every day" makes a habit, "every week" a repeating plan.** Habits have runs, and plans have a day. You don't have to know the difference.
+- **How well you slept is its own number** (`sleep_q`, 1 to 3) next to the hours, which stay as they are. Migration 006 copies the table once to allow it. A full copy of the data is made first, as always.
+- **Three reminders are on by default**: 08:00, 13:00 and 21:00. The first two are a nudge, once each. They say nothing on a day with nothing open.
+- **A dose more than an hour early still asks first**, also from the checklist. A tick by accident must not silence an alarm.
+- Rules changed on purpose: Life has no *More*, *Plan tomorrow* is the evening check and no longer asks for a Top 3, and *Me* is Progress.
