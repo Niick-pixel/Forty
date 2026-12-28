@@ -315,6 +315,7 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 @container tile (max-height: 150px) { .five + .five { margin-top: 6px; } .five > div:last-child { margin-top: 2px; } .five button { height: 30px; border-radius: 10px; } .five .icon { display: none; } .slab[data-tile="year"] .label { display: none; } }
 @container tile (max-height: 190px) { .slab[data-tile="dump"] textarea { min-height: 40px; } }
 .dense .slab.bare { padding: 0; } .offer { flex: 1; min-width: 0; } .offer .ask-card { min-height: 48px; padding: 5px 8px 5px 18px; margin: 0; flex-wrap: nowrap; } .offer .small.muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .offer .grow { flex: 1 1 0; }
+.slab > .due-row { flex: none; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; } .slab > .due-row:not(:has(> :not([hidden]))) { display: none !important; }
 .slab > .asks { flex: none; max-height: 46%; overflow: auto; gap: 6px; } .slab > .asks:not(:empty) { margin-bottom: 8px; } .slab > .asks .ask-card { padding: 7px 10px; gap: 6px; }
 /* a low window: the page's three buttons move into the plan's own header, and the room goes to the tiles */
 .low-only { display: none; } @media (max-height: 800px) { .packed .low-only { display: inline-flex; } .packed .today-pills .toolbar, .packed .today-pills:not(:has(.offer > *)) { display: none; } }

@@ -40,6 +40,8 @@ html[data-glass="off"] .lg-card.lg-card { background: var(--solid); backdrop-fil
   .dock.named .lg-switch button span, .dock.named .lg-switch.none button span, .dock.named .lg-switch button:not([aria-checked="true"]) span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
 @media (min-width: 1041px) and (max-width: 1240px) { .dock.named .lg-switch button, .dock.named .lg-switch button[aria-checked="true"], .dock.named .lg-switch.none button[aria-checked] { width: 90px; min-width: 0; gap: 6px; } }
+/* a sixth one in a narrow window: names without icons, so the bar never touches New */
+@media (min-width: 1041px) and (max-width: 1390px) { .dock.named .lg-switch:has(button:nth-of-type(6)) button:is([aria-checked], [role="radio"]) { width: 78px; min-width: 0; padding: 0 4px; font-size: 13.5px; } .dock.named .lg-switch:has(button:nth-of-type(6)) button .icon { display: none; } }
 dialog.more-sheet { margin: 78px auto auto; width: 340px; padding: 10px; }
 .more-sheet .menu { padding: 0; } .more-sheet .menu button { padding: 9px 12px; gap: 13px; color: var(--text); font: inherit; } .more-sheet .menu b, .more-sheet .menu b + span { display: block; } .more-sheet .menu [aria-current] .icon { color: var(--accent); } .more-sheet .menu .quiet { font-size: 14px; }
 .lg-switch button[aria-checked="true"] .icon { color: var(--accent); }

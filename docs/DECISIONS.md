@@ -226,6 +226,7 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 ## 3.0: easier to use
 
 - **The answer to a reminder travels in the notification's own id**, and every press goes through one place (`Notification.handleActivation`). That's why it still works after a restart. The id holds a plan's key, never its title.
+- **`Notification.isSupported()` at start isn't idle.** Electron registers with Windows only once something asks for its notifications. Without it, a press that starts Forty waits two minutes and is lost (found on a real Windows machine in the build checks).
 - **An old button changes nothing.** The reminder has to exist right now, or Forty says it's over. Yesterday's *Drank one* isn't today's glass.
 - **A fixed activator id** in `identity.js`, one for Forty and one for the Preview. Windows uses it to find the app; changing it would break the buttons on notifications already shown.
 - **No buttons for medicine**, for the same reason as in the tray.

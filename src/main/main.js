@@ -666,6 +666,7 @@ app.whenReady().then(() => {
   win.webContents.once('did-finish-load', () => setTimeout(tickReminders, 1500));
   // Every press on a button, also on a notification from before a restart, and the one that started us.
   if (process.platform === 'win32' && toasts) Notification.handleActivation(({ type, arguments: args }) => { if (type === 'action') toasts.press(args); else if (type === 'click') showWindow(); });
+  Notification.isSupported(); // Electron only answers Windows once this was asked; without it, a press that starts Forty is lost
   updater.start();
 });
 

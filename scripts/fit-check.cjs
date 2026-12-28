@@ -18,7 +18,8 @@ setTimeout(() => { const c = page && !page.isDestroyed() ? page : null; console.
 let started = -1000; app.whenReady().then(() => { started = process.uptime() * 1000; now('ready, no window yet'); });
 
 // What may scroll inside its own box: text you write or read, lists you search in, and the hours of the week.
-const MAY = '.scroll-in, .counter, .note-body, .note-list, .wk-scroll, .menu, .strip, .chess-moves, .moves, textarea, .items, .habit-rows, .goal-list, .set-nav, .task-list';
+// (.asks: with two reminders waiting in a low window, they scroll on top of the plan, since 2.9)
+const MAY = '.asks, .scroll-in, .counter, .note-body, .note-list, .wk-scroll, .menu, .strip, .chess-moves, .moves, textarea, .items, .habit-rows, .goal-list, .set-nav, .task-list';
 const measure = `(() => { const v = document.getElementById('view'); const out = []; const name = (e) => e.tagName.toLowerCase() + (e.className?.baseVal === undefined && e.className ? '.' + String(e.className).trim().split(/\\s+/).join('.') : '') + (e.getAttribute('aria-label') ? '[' + e.getAttribute('aria-label').slice(0, 24) + ']' : '');
   if (v.scrollHeight > v.clientHeight + 1 || v.scrollWidth > v.clientWidth + 1) out.push('the page is ' + v.scrollWidth + '×' + v.scrollHeight + ' in ' + v.clientWidth + '×' + v.clientHeight);
   for (const e of v.querySelectorAll('*')) { if (!e.clientHeight || e.closest('.away, svg') || e.matches('.booked, .plain, input, select, .sr, .map-stage, .wk-block, .wk-any')) continue; const o = getComputedStyle(e); const by = e.scrollHeight - e.clientHeight;

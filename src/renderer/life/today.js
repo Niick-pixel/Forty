@@ -1,8 +1,7 @@
 // Today: the one screen of the day. Every tile is a function of today's data; a tile is only redrawn
 // when its own part changed, and what you're typing stays where it is.
 import { backCard } from './back.js';
-import { newYearCard } from './new-year.js';
-import { morningPill, reviewPill } from './due.js';
+import { dueSet } from './due.js';
 import { nagWord } from '../../shared/nag-words.js';
 import { h, fill, toast, plural } from '../ui/dom.js';
 import { makeBoard, toolbar } from '../ui/board.js';
@@ -297,7 +296,7 @@ export function renderToday(view, params) {
     return o.w < 20 ? (n <= fit(o.w) ? { h: Math.max(3, o.h) } : { w: 20, h: rows(20), lead: true }) : n < 3 && fit(10) >= n ? { w: 10, h: 3 } : { h: rows(20) }; };
   const plan = (o) => (o.w === 6 && o.h === 11 && (strip.hidden || doses({ w: 6, h: 3 }).lead) ? { h: 14 } : {}); // it takes the room medicine leaves
   const board = makeBoard({ id: 'life-today', cards: { ...CARDS, meds: { ...CARDS.meds, el: strip, size: doses, heir: (o) => (o.w === 6 && (strip.hidden || doses(o).lead) ? 'plan' : null) }, plan: { ...CARDS.plan, size: plan } }, first: TODAY, least: 34, save: act((l) => life.layout(l)) });
-  const review = reviewPill(); const offer = h('div', { class: 'offer' }); const head = h('div', { class: 'today-pills' }, offer, toolbar(morningPill(), review, h('button', { class: 'btn small', type: 'button', onclick: act(() => closeOut()) }, 'Plan tomorrow'), h('button', { class: 'btn small', type: 'button', onclick: act(openOptions) }, 'Goals and reminders'), board.button));
+  const due = dueSet(); const low = dueSet(); const dueRow = h('div', { class: 'low-only due-row' }, low.all); const offer = h('div', { class: 'offer' }); const head = h('div', { class: 'today-pills' }, offer, toolbar(due.all, h('button', { class: 'btn small', type: 'button', onclick: act(() => closeOut()) }, 'Plan tomorrow'), h('button', { class: 'btn small', type: 'button', onclick: act(openOptions) }, 'Goals and reminders'), board.button));
   const page = h('div', { class: 'life' }, head, nags, board.el);
 
   async function draw() {
@@ -308,10 +307,11 @@ export function renderToday(view, params) {
     d = next;
     const dense = d.layout.find((t) => t.id === 'hero')?.w < 20; page.classList.toggle('dense', dense);
     // with everything on one screen, what wants an answer goes on top of the plan and takes no room from the rest
-    const inPlan = dense && d.layout.some((t) => t.id === 'plan') && !doses({ w: 6, h: 3 }).lead; page.classList.toggle('packed', inPlan); const a = JSON.stringify([d.back, d.nags, d.forgotten, d.stuck, d.offer, d.newYear, inPlan]);
-    if (a !== asked) { asked = a; fill(nags, asks(d).flat()); if (inPlan) nags.querySelectorAll('.lg-card').forEach((x) => x.classList.replace('lg-card', 'lg-inset')); fill(offer, backCard(d.back) || everything(d) || newYearCard(d.newYear)); }
-    review.hidden = !d.review; board.update(d, d.layout);
+    const inPlan = dense && d.layout.some((t) => t.id === 'plan') && !doses({ w: 6, h: 3 }).lead; page.classList.toggle('packed', inPlan); const a = JSON.stringify([d.back, d.nags, d.forgotten, d.stuck, d.offer, inPlan]);
+    if (a !== asked) { asked = a; fill(nags, asks(d).flat()); if (inPlan) nags.querySelectorAll('.lg-card').forEach((x) => x.classList.replace('lg-card', 'lg-inset')); fill(offer, backCard(d.back) || everything(d)); }
+    due.show(d); low.show(d); board.update(d, d.layout);
     const slab = inPlan ? board.el.querySelector('[data-tile="plan"]') : null; if (slab) { if (nags.parentElement !== slab) slab.querySelector(':scope > .body').before(nags); } else if (nags.parentElement !== page) board.el.before(nags);
+    if (slab && dueRow.parentElement !== slab) nags.before(dueRow); else if (!slab) dueRow.remove();
   }
 
   const keys = (e) => { if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.closest('input, textarea') && !document.querySelector('dialog[open]')) { e.preventDefault(); act(async () => { const w = await life.undo(); toast(w ? `Took back: ${w}.` : 'Nothing to undo.'); })(); } };

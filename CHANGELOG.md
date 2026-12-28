@@ -11,7 +11,7 @@
 
 **Four pages instead of nine.** Today, Plan, Goals and Notes, each with its name. Home, Focus, Projects, Meds and Me are one click away under *More*. Goals and Projects are two sides of one page now.
 
-- Forty opens on Today. The weekly review, the morning check-in and the new year's setup are there too.
+- Forty opens on Today. The weekly review, the morning check-in and the new year's setup are there too, as buttons, when they're due.
 - **Want them all back?** Choose *Put them all back* in the note you see once, or pick your own under Settings, *Bar and pages*. If your bar was already short, it stays as you made it.
 
 **A soft restart.** After three or more days without Forty, there's one card instead of a pile: keep up to three plans, and let the rest go. Nothing is deleted. What you let go of stays on its day, and Forty stops bringing it up. If you like, those days count as days off, so your runs go on.
