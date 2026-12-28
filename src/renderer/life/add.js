@@ -1,7 +1,8 @@
-// "New", from anywhere in Life: write anything, a line for each thing, and it goes where it belongs.
+// "New", from anywhere in Life: one to-do with taps, or several lines at once that go where they belong.
 import { h, toast } from '../ui/dom.js';
 import { sheet } from '../ui/kit.js';
 import { act, sortSheet, savedText } from './forms.js';
+import { todoSheet } from './todo-form.js';
 
 /** Saves what's clear and asks about the rest. Returns true when something was saved. */
 export async function addText(text) {
@@ -13,11 +14,14 @@ export async function addText(text) {
 }
 
 let open = false;
-export async function openAdd() {
+export async function openAdd() { if (open) return; open = true; try { await todoSheet(); } finally { open = false; } }
+
+/** Several things at once, one on each line. */
+export async function openMany(start = '') {
   if (open) return;
   open = true;
   const text = await sheet((close) => {
-    const box = h('textarea', { autofocus: true, 'aria-label': 'What’s on your mind?', placeholder: 'lunch with Sam friday 1pm\nstretch every day\nbuy milk', maxlength: 20000, style: { minHeight: '120px' }, onkeydown: (e) => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); close(box.value); } } });
+    const box = h('textarea', { autofocus: true, 'aria-label': 'What’s on your mind?', placeholder: 'lunch with Sam friday 1pm\nstretch every day\nbuy milk', maxlength: 20000, value: start, style: { minHeight: '120px' }, onkeydown: (e) => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); close(box.value); } } });
     return [h('h2', {}, 'What’s on your mind?'), h('p', { class: 'muted' }, 'A plan, a habit, something to remember. One line for each.'), box,
       h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn primary', type: 'button', title: 'Ctrl+Enter', onclick: () => close(box.value) }, 'Add'))];
   }, { label: 'Add something' });

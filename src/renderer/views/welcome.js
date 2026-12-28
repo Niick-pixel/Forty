@@ -3,14 +3,10 @@
 import { h, fill, toast, plural } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { state } from '../state.js';
-import { NAMES } from '../life/today.js';
+import { choices } from '../ui/kit.js';
 import { addTyped, howOften, soundTest } from '../life/meds.js';
 
 const { life, meds } = window.api;
-const SAY = {
-  plan: 'What today holds, by the hour', dump: 'Write it all down, then sort it', water: 'A glass that fills up', habits: 'Small things, most days', list: 'Things with no time', sleep: 'Last night and the week',
-  move: 'Minutes against your goal', reading: 'Your book and today’s pages', checkin: 'Mood and energy, one tap', streaks: 'Days since you stopped something', line: 'One sentence worth keeping', year: 'Your word and main goal',
-};
 const said = (err) => toast(String(err.message).replace(/^.*?Error: /, ''), 6000);
 
 export async function renderWelcome(view) {
@@ -28,7 +24,7 @@ export async function renderWelcome(view) {
     () => ({
       title: 'Your day and your training, side by side',
       body: [h('p', { class: 'muted' }, 'When your mind says you’re done, you’re at 40 %. Forty is for the rest.'), h('div', { class: 'two-spaces' },
-        h('div', {}, h('h3', {}, icon('today'), 'Life'), h('p', {}, 'Your plans, habits, notes and medicine. The medicine alarm keeps ringing until you answer it.')),
+        h('div', {}, h('h3', {}, icon('today'), 'Life'), h('p', {}, 'Your to-dos, habits, reminders and medicine. The medicine alarm keeps ringing until you answer it.')),
         h('div', {}, h('h3', {}, icon('train'), 'Gym'), h('p', {}, `All ${GAMES.length} games, chess, keywords and reviews. Nothing from Gym shows up in Life.`))),
       h('p', { class: 'safe' }, icon('check'), list ? `Mind Gym is now called Forty. Your old training data is safe in Gym: ${list}.` : 'Everything stays on this PC. No account, no tracking.'),
       h('p', { class: 'muted small' }, 'Switch at the top left, or with Ctrl+1 and Ctrl+2.')],
@@ -36,13 +32,13 @@ export async function renderWelcome(view) {
     () => {
       const name = h('input', { type: 'text', value: d.me.name || '', maxlength: 60, autocomplete: 'off', placeholder: 'Optional' });
       const num = (v, lo, hi, step = 1) => h('input', { type: 'number', value: v, min: lo, max: hi, step });
-      const g = { water: num(d.goals.water, 1, 30), sleep: num(d.goals.sleepMin / 60, 3, 15, 0.5), move: num(d.goals.moveMin, 5, 600, 5), pages: num(d.goals.pages, 1, 500) };
+      const g = { water: num(d.goals.water, 1, 30), sleep: num(d.goals.sleepMin / 60, 3, 15, 0.5), };
       const time = (k) => h('input', { type: 'time', value: d.me[k] }); const wake = time('wake'); const bed = time('bed');
       const f = (label, el, unit) => h('label', { class: 'f' }, h('span', {}, label), h('span', { class: 'row' }, el, unit ? h('span', { class: 'muted small' }, unit) : null));
       return {
         title: 'You, on a normal day',
-        body: [h('label', { class: 'f' }, h('span', {}, 'What should Forty call you?'), name), h('div', { class: 'four' }, f('Water', g.water, 'glasses'), f('Sleep', g.sleep, 'hours'), f('Move', g.move, 'minutes'), f('Reading', g.pages, 'pages'), f('You get up at', wake), f('You go to bed at', bed)), h('p', { class: 'muted small' }, 'These are only starting points. You can change them in Me.')],
-        save: async () => { await life.goals({ water: g.water.value, sleepMin: Number(g.sleep.value) * 60, moveMin: g.move.value, pages: g.pages.value }); await life.me({ name: name.value, wake: wake.value, bed: bed.value }); d = await life.today(); },
+        body: [h('label', { class: 'f' }, h('span', {}, 'What should Forty call you?'), name), h('div', { class: 'four' }, f('Water', g.water, 'glasses'), f('Sleep', g.sleep, 'hours'), f('You get up at', wake), f('You go to bed at', bed)), h('p', { class: 'muted small' }, 'These are only starting points. You can change them in Settings.')],
+        save: async () => { await life.goals({ water: g.water.value, sleepMin: Number(g.sleep.value) * 60 }); await life.me({ name: name.value, wake: wake.value, bed: bed.value }); d = await life.today(); },
       };
     },
     () => {
@@ -59,12 +55,13 @@ export async function renderWelcome(view) {
       };
     },
     () => {
-      const on = new Set(d.layout.map((t) => t.id));
+      const LOOKS = [['checkIn', 'Morning', '08:00'], ['midday', 'Midday', '13:00'], ['closeOut', 'Evening', '21:00']]; const on = new Set(LOOKS.filter(([k]) => d.me[k]).map(([k]) => k));
       return {
-        title: 'What do you want on Today?',
-        body: [h('div', { class: 'tile-picks' }, d.tiles.filter((id) => !['hero', 'meds'].includes(id)).map((id) => h('label', { class: 'pick' }, h('input', { type: 'checkbox', class: 'check', checked: on.has(id), onchange: (e) => (e.target.checked ? on.add(id) : on.delete(id)) }), h('span', {}, h('b', {}, NAMES[id]), h('span', { class: 'muted small' }, SAY[id]))))),
-          h('p', { class: 'muted small' }, 'Fewer is calmer. You can move, resize and hide them on Today.')],
-        save: async () => { const old = d.layout.filter((t) => on.has(t.id) || ['hero', 'meds'].includes(t.id)); await life.layout([...old, ...[...on].filter((id) => !old.some((t) => t.id === id)).map((id) => ({ id, size: 'S' }))]); d = await life.today(); },
+        title: 'When should Forty remind you?',
+        body: [h('p', {}, 'Every morning: a few taps to plan the day. At midday: what’s left. In the evening: what moves to tomorrow. Tap to turn one on or off.'),
+          choices({ label: 'Daily reminders', many: true, value: on, options: LOOKS.map(([k, name, at]) => [k, `${name}, ${d.me[k] || at}`]) }),
+          h('p', { class: 'muted small' }, 'Your to-dos can have their own reminders too. The times are in Settings.')],
+        save: async () => { await life.me(Object.fromEntries(LOOKS.map(([k, , at]) => [k, on.has(k) ? d.me[k] || at : '']))); d = await life.today(); },
       };
     },
   ];

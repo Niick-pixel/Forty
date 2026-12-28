@@ -21,6 +21,7 @@ The kit is four things in `src/renderer/ui/`: `liquid/glass.js`, `liquid/glass.c
 **Level 1, only these**
 - Tabs in the top bar: `glassTabs`, with the moving lens.
 - What a page can do, as one bar: `toolbar(...)` in `ui/board.js`. `pageHead` makes it by itself. Leaving the page clears it.
+- Options to pick from: `choices` in `ui/kit.js`, one box with all of them inside. No loose chips.
 - One main button per screen: the class `lg-tint`. That is *New* or *Train* in the bar.
 - Dialogs, menus and floating panels: `lg-sheet` and `SHEET`. Every dialog goes through `sheet()` in `ui/kit.js`.
 - Notices (`ui/notice.js`) and the preview in Settings, Appearance.

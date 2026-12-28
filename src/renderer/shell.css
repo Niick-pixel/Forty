@@ -149,9 +149,6 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 .welcome .four input { width: 110px; }
 .welcome .have { list-style: none; padding: 0; display: grid; gap: 4px; }
 .welcome .have:empty { display: none; }
-.tile-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 24px; }
-.pick { display: flex; gap: 12px; align-items: center; cursor: pointer; }
-.pick > span { display: grid; }
 .welcome .actions { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
 .welcome .grow { flex: 1; }
 
@@ -223,7 +220,7 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 .setups { display: grid; gap: 10px; min-width: 330px; } .setups .row { flex-wrap: nowrap; } .setup-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); flex: none; } .setups input { flex: 1; min-width: 0; }
 .glass-stage { position: relative; height: 170px; margin-bottom: 8px; border-radius: calc(18px * var(--round)); overflow: hidden; background: linear-gradient(120deg, var(--blob-1), var(--blob-2) 50%, var(--blob-3)); cursor: ew-resize; } .glass-stage > .figure { position: absolute; left: 22px; right: 22px; top: 24px; font-size: 48px; line-height: 1; white-space: nowrap; color: var(--text); } .glass-stage .stripes { position: absolute; inset: 92px 0 0; background: repeating-linear-gradient(90deg, var(--accent) 0 2px, transparent 2px 22px), repeating-linear-gradient(0deg, var(--ribbon) 0 2px, transparent 2px 20px); opacity: 0.75; }
 .glass-drop.lg { position: absolute; left: 34%; top: 16px; width: 210px; height: 138px; border-radius: 48px; display: grid; place-items: center; font-weight: 700; }
-.bar-row { padding: 6px 0 !important; } .icon-btn.up .icon { rotate: 90deg; } .icon-btn:disabled { opacity: 0.3; } .bar-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; } .bar-lists > .lg-card + .lg-card { margin: 0; }
+.bar-row { padding: 6px 0 !important; } .icon-btn.up .icon { rotate: 90deg; } .icon-btn:disabled { opacity: 0.3; } .bar-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; } .bar-lists > .lg-card + .lg-card { margin: 0; } .bar-row > .row { flex-wrap: nowrap; } .bar-row > .row:last-child { flex: none; } .bar-row .label { white-space: nowrap; } @media (max-width: 1500px) { .bar-lists { grid-template-columns: 1fr; } }
 @media (max-width: 1100px) { .bar-lists, .focus-grid { grid-template-columns: 1fr; } .page.settings { grid-template-columns: 216px minmax(0, 1fr); } }
 @media (forced-colors: active) { .cal-day, .week-bars button, .task-pick, .now-tab, .now-panel, .stat-tile, .theme-pick { border: 1px solid CanvasText; } .cal-day:is(.l3, .l4), .habit-row i.on, .cups i.on, .week-bars i, .week-spark i, .versus i, .meter > div, .heat-14 i, .swatch, .setup-dot { forced-color-adjust: none; } }
 .settings .field > div:first-child.row, .settings .field > div:first-child .row { justify-content: flex-start; }
@@ -245,33 +242,23 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 .slab table td, .slab table th { padding-top: 4px; padding-bottom: 4px; } .slab .stat-row > * { padding: 8px 16px; } .slab .stat-row .num { font-size: 30px; line-height: 1.1; }
 .slab .affects { gap: 18px; } .slab .affects-head { margin-bottom: 6px; } .slab .affect h3 { margin-bottom: 4px; } .slab .affect p { margin: 5px 0 0; font-size: 12.5px; } .slab .bucket { margin-bottom: 6px; }
 
-/* ---- the morning check-in ---- */
-.morning .top .big-btn { margin: 0; height: 50px; } .morning > .slab { flex: none; height: 92px; margin-bottom: var(--gap); padding: 9px 12px; } .morning > .slab .strip { height: 100%; padding: 0; } .morning > .slab .dose { padding: 7px 14px; align-content: center; }
-.m-grid { flex: 1 !important; min-height: 0; display: grid; gap: var(--gap); grid-template-columns: minmax(300px, 0.8fr) minmax(0, 2fr); grid-template-rows: auto auto minmax(0, 1fr); }
-.m-grid > .lg-card { margin: 0; min-height: 0; overflow: hidden; padding: 16px 20px; } .m-grid h2 { margin: 0 0 8px; }
-.m-day { grid-column: 2; grid-row: 1 / -1; display: flex; flex-direction: column; } .m-habits, .m-top { display: flex; flex-direction: column; } .m-habits .items { overflow: auto; } .m-grid .top3 { margin: 0 0 6px; padding: 0; border: 0; }
+/* ---- how you are: the small dialog on Home ---- */
+
 .m-feel { display: grid; gap: 12px; } .m-feel h2 { margin: 0 !important; } .m-feel .five + .five { margin: 0; } .m-sleep .figure { font-size: 44px; line-height: 1; } .m-sleep .chips { margin-top: 8px; gap: 6px; }
-.m-menu { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 14px; } .m-menu .chip, .m-ideas .chip { display: inline-flex; align-items: center; gap: 6px; } .m-menu .chip { min-height: 38px; padding: 0 14px 0 10px; font-size: 14px; } .m-menu .chip .icon, .m-ideas .icon { width: 15px; height: 15px; } .m-menu .old { box-shadow: inset 0 0 0 1px var(--warn); } .m-menu .quiet { background: none; color: var(--muted); padding: 0 10px; }
-.m-ideas { gap: 6px; overflow: hidden; } .m-ideas .chip { max-width: 100%; } .m-ideas .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.m-plan { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } .m-part { min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 12px 14px; border-radius: calc(16px * var(--round)); } .m-part h3 { margin: 0 0 4px; } .m-part .items { overflow: auto; align-content: start; }
-.m-part .item { gap: 6px; } .m-part .item .when { width: 46px; font-size: 21px; } .m-part .mine .name { font-weight: 600; } .m-part .mine select { width: auto; padding: 3px 4px; font-size: 13px; max-width: 78px; }
-@media (max-width: 1150px) { .m-plan { grid-template-columns: 1fr 1fr; } .m-part .item { min-height: 32px; } .m-menu { gap: 5px; } }
+
 .slab > .body:has(> .trend-card) { overflow: hidden; } .slab .stat-tile .figure { font-size: 25px; line-height: 1; }
 .slab tr > :is(th, td):nth-child(2):not(:last-child), .slab tr > :is(th, td):nth-child(3):not(:last-child) { text-align: right; }
-.slab .goal { padding: 5px 0; } .m-top .m-ideas { max-height: 66px; } .m-top .item { min-height: 36px; }
+.slab .goal { padding: 5px 0; }
 @media (max-height: 960px) {
-  .m-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); } .m-day { grid-column: 1 / -1; grid-row: 2; } .m-grid > .lg-card { padding: 10px 16px; } .m-grid h2 { margin-bottom: 4px; } .m-habits { contain: size; }
-  .morning > .slab { height: 76px; } .morning > .slab .dose { padding: 3px 14px; } .m-feel { gap: 5px; align-content: start; } .m-sleep { display: flex; align-items: center; gap: 8px; } .m-sleep .label { display: none; } .m-sleep .chips { margin: 0; flex-wrap: nowrap; gap: 3px; } .m-sleep .chip { padding: 4px 7px; } .m-sleep .side { flex: 1; gap: 4px; } .m-sleep .figure { font-size: 30px; } .m-feel .five button { height: 32px; }
-  .m-menu { gap: 6px; padding-bottom: 8px; } .m-menu .chip { min-height: 30px; font-size: 13px; padding: 0 11px 0 8px; } .m-top .item { min-height: 32px; } .m-top .m-ideas { max-height: 28px; } .m-part { padding: 7px 12px; } .m-part .item { min-height: 30px; }
+
+ .m-feel { gap: 5px; align-content: start; } .m-sleep { display: flex; align-items: center; gap: 8px; } .m-sleep .label { display: none; } .m-sleep .chips { margin: 0; flex-wrap: nowrap; gap: 3px; } .m-sleep .chip { padding: 4px 7px; } .m-sleep .side { flex: 1; gap: 4px; } .m-sleep .figure { font-size: 30px; } .m-feel .five button { height: 32px; }
+
 }
 .slab .body:has(> .heat-wrap) { display: flex; flex-direction: column; overflow: hidden; } .slab .body > .heat-wrap { flex: 1; height: auto; min-height: 0; } .slab .body:has(> .heat-wrap) > p { margin: 0 0 4px; }
 .slab .body:has(> .bucket) { display: flex; flex-direction: column; justify-content: space-between; } .slab .body > .bucket { margin: 0; gap: 1px; }
-.fills.morning { margin-bottom: -30px; } .m-sleep .chip { white-space: nowrap; } .morning > .slab .strip { overflow: auto hidden; }
-@media (max-height: 960px) { .morning > .slab { padding: 6px 10px; } .m-part { padding: 6px 10px; } .m-part h3 { margin: 0; font-size: 13px; } .m-part .item { min-height: 27px; } }
+ .m-sleep .chip { white-space: nowrap; }
 @media (max-width: 1200px) and (max-height: 960px) { .m-sleep .chips { display: none; } }
-/* in a very small window the menu alone is enough; the times are in Today */
-@media (max-height: 690px) { .m-plan { display: none; } .m-menu { padding-bottom: 0; } }
-.m-menu [aria-pressed="true"] .label { color: inherit; }
+
 /* the table of ratings: its rows share the height there is */
 [data-tile="ratings"] > .body { container-type: size; } [data-tile="ratings"] :is(td, th) { padding-block: clamp(0px, calc((100cqh - 252px) / 20), 6px); } [data-tile="ratings"] > .body > p { margin: 4px 0 0; }
 [data-tile="goals"] .goal { padding: 3px 0; }
@@ -284,7 +271,6 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 .slab > .body .gym-start h2 { font-family: var(--font-figure); font-size: 42px; line-height: 1; font-weight: 700; }
 .slab .stat-row .stat { display: grid; align-content: center; }
 .stat-tile { border-radius: calc(16px * var(--round)); }
-.wk-nums dd.none { font-size: 14px; color: var(--muted); }
 .settings .field { grid-template-columns: minmax(min(100%, 190px), 1fr) minmax(0, auto); }
 .settings .set-part.columns .field:has(.swatches, .setups, .type-picks) { grid-template-columns: minmax(0, 1fr); gap: 10px; } .settings .field:has(.swatches, .setups, .type-picks) > div:last-child { justify-self: start; }
 .chan { display: flex; align-items: center; gap: 8px; padding: 5px 0; }

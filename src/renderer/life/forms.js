@@ -1,7 +1,7 @@
 // The small forms of Life: a plan, a habit, how loudly it reminds you, and the preview of what a
 // typed line was understood as.
 import { h, fill, toast } from '../ui/dom.js';
-import { sheet, segmented } from '../ui/kit.js';
+import { sheet, choices } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { cleanRule, describeRule, weekday } from '../../shared/recurrence.js';
 
@@ -18,7 +18,7 @@ export function levelPick(value = 'quiet', { max = 4 } = {}) {
   const hint = h('small', { class: 'muted' });
   const say = (v) => { hint.textContent = LEVELS.find(([id]) => id === v)[2]; box.value = v; };
   const box = h('div', { class: 'f' });
-  const seg = segmented({ label: 'How much it may annoy you', options: LEVELS.slice(0, max).map(([v, t]) => [v, t]), value, onChange: say });
+  const seg = choices({ label: 'How much it may annoy you', options: LEVELS.slice(0, max).map(([v, t]) => [v, t]), value, onChange: say });
   box.append(h('span', {}, 'How much it may annoy you'), seg, hint);
   say(value);
   return box;
@@ -35,14 +35,14 @@ export function repeatPick(rule, date, { times = false, none = 'Doesn’t repeat
   const days = new Set(rule?.days?.length ? rule.days : [weekday(date)]);
   const every = h('input', { type: 'number', min: 1, max: 366, value: rule?.every || 1, 'aria-label': 'Every how many' });
   const count = h('input', { type: 'number', min: 1, max: 7, value: rule?.times || 3, 'aria-label': 'Times a week' });
-  const kind = h('select', {}, [none && ['', none], ['daily', 'Every day'], ['weekly', 'On days of the week'], times ? ['times', 'Some times a week, any day'] : null, ['monthly', 'Every month'], ['yearly', 'Every year']].filter(Boolean).map(([v, t]) => h('option', { value: v, selected: v === (rule?.freq || '') }, t)));
+  const kind = choices({ label: 'Repeats', cols: 3, options: [none && ['', none], ['daily', 'Every day'], ['weekly', 'Days of the week'], times ? ['times', 'Times a week'] : null, ['monthly', 'Every month'], ['yearly', 'Every year']].filter(Boolean), value: rule?.freq || (none ? '' : 'daily'), onChange: () => draw() });
   const more = h('div', { class: 'more' });
   const draw = () => {
     const unit = { daily: 'days', weekly: 'weeks', monthly: 'months', yearly: 'years' }[kind.value];
-    fill(more, kind.value === 'weekly' ? h('div', { class: 'chips', style: { marginBottom: '8px' } }, DAYS.map(([d, t]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(days.has(d)), onclick: (e) => { days.has(d) ? days.delete(d) : days.add(d); e.currentTarget.setAttribute('aria-pressed', String(days.has(d))); } }, t))) : null,
+    fill(more, kind.value === 'weekly' ? choices({ label: 'Days of the week', many: true, cols: 7, value: days, options: DAYS }) : null,
       unit ? h('div', { class: 'row' }, 'Every', every, unit) : kind.value === 'times' ? h('div', { class: 'row' }, count, 'times a week') : null);
   };
-  kind.addEventListener('change', draw); draw();
+  draw();
   return Object.assign(h('div', { class: 'f' }, h('span', {}, 'Repeats'), kind, more), { rule: () => (kind.value ? cleanRule({ freq: kind.value, every: Number(every.value), days: [...days], times: Number(count.value) }) : null) });
 }
 

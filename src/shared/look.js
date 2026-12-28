@@ -5,10 +5,11 @@ export const BACKDROPS = [['forty', 'Forty'], ['colour', 'One colour'], ['plain'
 export const TYPES = [['forty', 'Forty'], ['system', 'System'], ['serif', 'Serif'], ['rounded', 'Rounded'], ['mono', 'Mono']];
 export const LOOK = { accentLife: '', accentGym: '', backdrop: 'forty', clarity: 85, radius: 100, space: 100, size: 100, type: 'forty' };
 const RANGE = { clarity: [0, 100], radius: [20, 160], space: [60, 160], size: [85, 125] };
-export const NAV = { life: ['home', 'today', 'plan', 'focus', 'projects', 'year', 'notes', 'meds', 'me'], gym: ['home', 'train', 'games', 'chess', 'learn', 'review', 'stats'] };
+export const NAV = { life: ['home', 'today', 'todo', 'plan', 'focus', 'projects', 'year', 'notes', 'cards', 'meds', 'me'], gym: ['home', 'train', 'games', 'chess', 'learn', 'review', 'stats'] };
 export const ALWAYS = ['today', 'train']; // can be moved, not taken out of the bar
-/** Since 3.0 Life's bar has four pages; the rest are one click away under More. */
-export const SHORT = ['today', 'plan', 'year', 'notes'];
+/** Since 3.1 Life has five pages. The others are switched off: nothing in them is gone, and Settings has the switches. */
+export const SHORT = ['today', 'todo', 'plan', 'meds', 'me'];
+const LATE = ['cards']; // came later as an extra: a bar saved before that doesn't suddenly show it
 const NOW = { week: 'plan', calendar: 'plan', maps: 'notes' }; // pages that became part of another one in 2.7
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
@@ -30,13 +31,13 @@ export function cleanNav(v) {
       const id = NOW[n?.id] && !(n.id === 'maps' && had.some((x) => x?.id === 'notes')) ? NOW[n.id] : n?.id; if (!ids.includes(id)) continue;
       if (!seen.has(id)) { seen.set(id, { id, off: Boolean(n.off) && !ALWAYS.includes(id) }); list.push(seen.get(id)); } else if (id !== n.id && !n.off) seen.get(id).off = false; // one of the two was in the bar, so it stays
     }
-    ids.forEach((id, i) => { if (!seen.has(id)) list.splice(i, 0, { id, off: false }); });
+    ids.forEach((id, i) => { if (!seen.has(id)) list.splice(i, 0, { id, off: LATE.includes(id) }); });
     out[space] = list;
   }
   return out;
 }
 
-/** The four pages first, the others under More in the order they had. Gym keeps its own. */
+/** The five pages first, the others switched off in the order they had. Gym keeps its own. */
 export function shortNav(nav) {
   const life = cleanNav(nav).life; const rest = life.filter((n) => !SHORT.includes(n.id));
   return { ...cleanNav(nav), life: [...SHORT.map((id) => ({ id, off: false })), ...rest.map((n) => ({ id: n.id, off: true }))] };

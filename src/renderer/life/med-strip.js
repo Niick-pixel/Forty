@@ -1,7 +1,7 @@
 // Today's doses in a row, used on Today and on Meds. A dose you took says so in large figures and
 // stays there: seeing "Taken at 08:03" is what prevents a second one.
 import { h, fill, toast } from '../ui/dom.js';
-import { sheet } from '../ui/kit.js';
+import { sheet, choices } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 
 export const clock = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -46,7 +46,7 @@ export function askDose(d) {
       h('div', { class: 'row', style: { marginBottom: '14px' } }, h('button', { class: 'btn primary', type: 'button', onclick: take(null) }, 'I took it now'),
         h('span', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: take(typed) }, 'I took it at'), time)),
       h('p', { class: 'label' }, 'Or skip it, because'),
-      h('div', { class: 'chips' }, REASONS.map(([id, text]) => h('button', { class: 'chip', type: 'button', onclick: async () => { try { await api().skip(d.key, id); close(true); } catch (err) { toast(reason(err), 6000); } } }, text))),
+      choices({ label: 'Skip it, because', cols: 4, clear: true, options: REASONS, onChange: async (_, id) => { try { await api().skip(d.key, id); close(true); } catch (err) { toast(reason(err), 6000); } } }),
       h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close')),
     ];
   }, { label: `${d.name}, ${clock(d.at)}` });

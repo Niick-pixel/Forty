@@ -1,6 +1,8 @@
 // The Life space: its pages, its navigation and its search.
 import { renderHome } from './home.js';
 import { renderToday } from './today.js';
+import { renderCards } from './cards.js';
+import { renderTodo } from './todo.js';
 import { renderPlan } from './plan.js';
 import { renderProjects, renderProject } from './projects.js';
 import { renderHabit } from './habit.js';
@@ -18,19 +20,21 @@ import { renderMe } from './me.js';
 const PAGES = [
   { id: 'home', label: 'Home', render: renderHome },
   { id: 'today', label: 'Today', render: renderToday },
-  { id: 'plan', label: 'Plan', render: renderPlan },
+  { id: 'todo', label: 'To-do', render: renderTodo },
+  { id: 'plan', label: 'Week', render: renderPlan },
   { id: 'focus', label: 'Focus', render: renderFocus },
   { id: 'projects', label: 'Projects', render: renderProjects },
   { id: 'year', label: 'Goals', render: renderYear },
   { id: 'notes', label: 'Notes', render: (view, params) => (params?.get('view') === 'map' ? renderMaps(view, params) : renderNotes(view, params)) },
+  { id: 'cards', label: 'Cards', render: renderCards },
   { id: 'meds', label: 'Meds', render: renderMeds },
-  { id: 'me', label: 'Me', render: renderMe },
+  { id: 'me', label: 'Progress', render: renderMe },
 ];
 export function life() {
   const pages = PAGES;
   return {
     nav: pages.map((p) => ({ id: p.id, label: p.label, href: `#/life/${p.id}` })),
-    routes: [...pages.map((p) => [new RegExp(`^/life/${p.id}$`), p.id, p.render]), [/^\/life\/morning$/, 'home', renderMorning], [/^\/life\/review$/, 'home', renderReview], [/^\/life\/new-year$/, 'year', renderNewYear], [/^\/life\/habit\/([\w-]+)$/, 'today', renderHabit], [/^\/life\/projects\/([\w-]+)\/map$/, 'projects', renderMaps], [/^\/life\/projects\/([\w-]+)$/, 'projects', renderProject], [/^\/life\/year\/goal\/([\w-]+)$/, 'year', renderGoal]],
+    routes: [...pages.map((p) => [new RegExp(`^/life/${p.id}$`), p.id, p.render]), [/^\/life\/morning$/, 'today', renderMorning], [/^\/life\/review$/, 'today', renderReview], [/^\/life\/new-year$/, 'year', renderNewYear], [/^\/life\/habit\/([\w-]+)$/, 'today', renderHabit], [/^\/life\/projects\/([\w-]+)\/map$/, 'projects', renderMaps], [/^\/life\/projects\/([\w-]+)$/, 'projects', renderProject], [/^\/life\/year\/goal\/([\w-]+)$/, 'year', renderGoal]],
     search: async (q) => [
       ...pages.filter((p) => p.label.toLowerCase().includes(q.toLowerCase())).map((p) => ({ label: p.label, kind: 'Page', href: `#/life/${p.id}` })),
       ...[['Year', '#/life/year'], ['Focus map', '#/life/notes?view=map'], ['Weekly review', '#/life/review'], ['Morning check-in', '#/life/morning'], ['Set up the new year', '#/life/new-year']].filter(([t]) => t.toLowerCase().includes(q.toLowerCase())).map(([label, href]) => ({ label, kind: 'Page', href })),

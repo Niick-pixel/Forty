@@ -12,7 +12,8 @@ import { act, nice, howLong, planForm } from './forms.js';
 import { dateForm, dateRows, datesSheet } from './dates.js';
 import { dueText } from './projects.js';
 import { state } from '../state.js';
-import { medCard, closeOut } from './today.js';
+import { medCard } from './cards.js';
+import { eveningCheck } from './evening.js';
 import { affects } from './affects.js';
 import { runningCard, startForm } from './focus.js';
 import { showDay, noteDay } from './day.js';
@@ -75,7 +76,7 @@ const CARDS = {
       };
       if (keep.off) removeEventListener('home:trend', keep.off); keep.off = () => box.isConnected && paint(); keep.stop = () => removeEventListener('home:trend', keep.off); addEventListener('home:trend', keep.off);
       paint();
-      return h('div', { class: 'trend-card' }, h('div', { class: 'row', style: { justifyContent: 'space-between' } }, head, h('div', { class: 'row chips' }, Object.entries(TRENDS).map(([id, T]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(id === kind), onclick: (e) => { kind = id; write('home.trend', id); for (const c of e.currentTarget.parentElement.children) c.setAttribute('aria-pressed', String(c === e.currentTarget)); paint(); } }, T.name)))), box);
+      return h('div', { class: 'trend-card' }, h('div', { class: 'row', style: { justifyContent: 'space-between' } }, head, segmented({ label: 'What to show', options: Object.entries(TRENDS).map(([id, T]) => [id, T.name]), value: kind, onChange: (id) => { kind = id; write('home.trend', id); paint(); } })), box);
     } },
   week: { name: 'This week', w: 7, h: 9, part: (d) => [d.date, last(d, 14)], short: (d) => !weekDone(d, 0) && !weekDone(d, 7), actions: (d) => (weekDone(d, 0) || weekDone(d, 7) ? h('a', { class: 'btn small ghost', href: '#/life/plan?view=week' }, 'Open') : null), draw(d) {
     if (!weekDone(d, 0) && !weekDone(d, 7)) return nothing('What you finish shows here, day by day.', goTo('Plan the week', '#/life/plan?view=week'));
@@ -122,7 +123,7 @@ export async function renderHome(view) {
   await offerNew().catch(() => {});
   const med = medCard(null, { home: true }); let d = null; let gone = false;
   const board = makeBoard({ id: 'life-home', cards: { ...CARDS, meds: { name: 'Medicine', w: 20, h: 4, el: med.el, size: (c) => (c.w === 20 && med.el.dataset.n < 3 ? { w: 10 } : {}) } }, first: FIRST, surface: 'lg-card', least: 40 }); // one or two doses leave room for a card next to it
-  const review = reviewPill(); const bar = h('div', { class: 'toolbar' }, morningPill(), review, pill('Plan tomorrow', act(() => closeOut()), { cls: hour() >= 17 ? 'now' : '' }), pill('Open Today', () => { location.hash = '#/life/today'; }), board.button); let glass = null;
+  const review = reviewPill(); const bar = h('div', { class: 'toolbar' }, morningPill(), review, pill('Evening check', act(() => eveningCheck()), { cls: hour() >= 17 ? 'now' : '' }), pill('Open Today', () => { location.hash = '#/life/today'; }), board.button); let glass = null;
   const title = h('div', {}); const asks = h('div', { class: 'asks' }); let asked = ''; const page = h('div', { class: 'life home' }, title, asks, board.el);
   view.append(page);
   async function draw() {

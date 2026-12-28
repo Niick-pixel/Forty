@@ -30,8 +30,6 @@
 .wk-now { position: absolute; left: 0; right: 0; height: 2px; background: var(--bad); z-index: 3; pointer-events: none; }
 .wk-now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
 .wk-cursor { position: absolute; left: 2px; right: 4px; height: 26px; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--accent); pointer-events: none; }
-.wk-nums { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin: 0; }
-.wk-nums dd { margin: 2px 0 0; font-size: 30px; line-height: 1; }
 
 .year > .lg-card, .year-grid { margin-top: 14px; }
 .year-head { display: flex; align-items: center; gap: 28px; }
@@ -69,7 +67,7 @@
 .wk-load { font-size: 12px; color: var(--muted); padding-left: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wk-load.full { color: var(--warn); font-weight: 650; }
 .cal-num { display: flex; align-items: center; gap: 7px; min-width: 0; width: 100%; overflow: hidden; } .cal-date { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 12px; } .cal-date > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cal-date .icon { width: 13px; height: 13px; flex: none; }
 .date-row { width: 100%; border: 0; background: none; color: inherit; text-align: left; } .date-row:hover .name { color: var(--accent); } .date-row > .icon { width: 19px; height: 19px; flex: none; color: var(--accent); } .date-row .name .label, .habit .name .label, .cal-box .name .label, .review-body .name .label, .sheet .name > .label { display: block; } .date-row .figure { font-size: 23px; line-height: 1; white-space: nowrap; } .date-row .figure small { font-size: 0.6em; }
-.check-line { gap: 10px; margin: 4px 0 12px; } .cal-box .quick input { flex: 1; min-width: 0; } .cal-box > p { margin: 6px 0; } .cal-box .label.warn { color: var(--warn); } .settings .field.cal-field { grid-template-columns: 1fr; gap: 4px; } .settings .field.cal-field > .cal-box:last-child { justify-self: stretch; max-width: none; } .cal-box > .items { justify-items: start; } .cal-box > .items .item { width: 100%; }
+.check-line { gap: 10px; margin: 4px 0 12px; } .cal-box .quick input { flex: 1; min-width: 0; } .cal-box > p { margin: 6px 0; } .cal-box .label.warn { color: var(--warn); } .field.cal-field { grid-template-columns: 1fr; gap: 4px; } .field.cal-field > .cal-box:last-child { justify-self: stretch; max-width: none; } .cal-box > .items { justify-items: start; } .cal-box > .items .item { width: 100%; }
 .item.event { color: var(--muted); } .item.event .name { color: var(--text); } .item.event > .icon { width: 26px; height: 17px; flex: none; }
 .day-full { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--warn) 13%, transparent); font-size: 14px; } .day-full .btn { flex: none; } .m-full { margin: 8px 0 0; color: var(--warn); font-weight: 600; } .room-sum { margin: 0 0 12px; font-weight: 600; } .room-sum.full { color: var(--warn); }
 .date-hero .small > .icon { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; color: var(--accent); }

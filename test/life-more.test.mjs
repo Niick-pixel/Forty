@@ -61,7 +61,7 @@ test('on this day: lines and notes from a month, six months and years ago', (t) 
 });
 
 test('dates that matter: countdowns, birthdays with an age, one reminder even if the PC started late', (t) => {
-  const { c, s } = make(t, '2026-12-22T14:30'); const b = s.dates.add({ title: 'Robin', kind: 'birthday', date: '1990-12-25', yearly: true, remindDays: 7 }); s.dates.add({ title: 'Passport', kind: 'renewal', date: '2027-01-10', remindDays: 3 }); s.dates.add({ title: 'Old trip', kind: 'trip', date: '2026-10-01' }); s.dates.add({ title: 'Leap', kind: 'birthday', date: '2024-02-29', yearly: true });
+  const { c, s } = make(t, '2026-12-22T14:30'); s.setMe({ checkIn: null, midday: null }); const b = s.dates.add({ title: 'Robin', kind: 'birthday', date: '1990-12-25', yearly: true, remindDays: 7 }); s.dates.add({ title: 'Passport', kind: 'renewal', date: '2027-01-10', remindDays: 3 }); s.dates.add({ title: 'Old trip', kind: 'trip', date: '2026-10-01' }); s.dates.add({ title: 'Leap', kind: 'birthday', date: '2024-02-29', yearly: true });
   const list = s.dates.list(T); assert.deepEqual(list.map((x) => [x.title, x.days, x.turns]), [['Robin', 3, 36], ['Passport', 19, null], ['Leap', 68, 3], ['Old trip', -82, null]]);
   const quiet = { quietStart: '22:00', quietEnd: '07:00' }; assert.deepEqual(s.tick(quiet).map((x) => x.title), ['Robin, in 3 days']); c.t += 3600000; assert.deepEqual(s.tick(quiet), [], 'once'); assert.equal(s.waiting().length, 1); s.dateSeen(s.waiting()[0].done[1]); assert.equal(s.waiting().length, 0);
   c.to('2026-12-24T09:05'); assert.deepEqual(s.tick(quiet), []); c.to('2026-12-25T09:01'); assert.deepEqual(s.tick(quiet).map((x) => x.title), ['Today: Robin']);

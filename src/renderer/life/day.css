@@ -1,0 +1,28 @@
+/* Today, To-do and the check-ins: big targets, one list, little else. */
+#view > .life:is(.today, .todo, .morning) { --wide: 1240px; }
+.day-head { display: flex; align-items: baseline; gap: 6px 18px; flex-wrap: wrap; margin: 0 4px 12px; } .day-head h1 { margin: 0; font-size: 44px; line-height: 1; } .day-head p { margin: 0; font-size: 16px; }
+.day-grid { flex: 1 !important; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: minmax(0, 1fr); gap: var(--gap); align-items: start; }
+.day-card { display: flex; flex-direction: column; max-height: 100%; margin: 0; padding: 16px 22px; } .day-grid > .day-card { grid-row: 1; }
+.day-list { display: block; min-height: 0; overflow: auto; padding: 3px; margin: -3px; } .day-list.two { columns: 2; column-gap: 34px; } .day-list h3 { margin: 14px 0 2px; font-size: 13.5px; color: var(--muted); break-after: avoid; } .day-list > section:first-child h3 { margin-top: 0; } .day-list.two h3 { padding-top: 12px; margin-top: 0; } .day-list.two > section:first-child h3 { padding-top: 0; }
+.check-row { min-height: 46px; gap: 13px; border-bottom: 1px solid var(--card-line, var(--line)); break-inside: avoid; } .check-row:last-child { border-bottom: 0; }
+.check-row .name { font: inherit; font-size: 16px; color: inherit; } .check-row button.name { align-self: stretch; cursor: pointer; border-radius: 8px; } .check-row .says { flex: none; max-width: 45%; color: var(--muted); font-size: 14px; text-align: right; }
+.check-row.late .says { color: var(--warn); font-weight: 650; } .check-row .ev { width: 26px; flex: none; display: grid; place-items: center; color: var(--muted); } .check-row .ev .icon { width: 18px; height: 18px; }
+.check-row.med-row .says { font-weight: 650; } .check-row.med-row.done .says { color: var(--text); }
+.day-side { display: grid; gap: var(--gap); max-height: 100%; min-height: 0; } .day-side > .lg-card { margin: 0; padding: 16px 20px; } .day-side h2 { margin: 0; font-size: 17px; } .day-side p { margin: 6px 0 0; } .day-check .btn { margin-top: 12px; }
+.glasses { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; } .glasses button { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border: 2px solid color-mix(in srgb, var(--text) 38%, transparent); border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.glasses button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .glasses button:hover { border-color: var(--accent); } .glasses .icon { width: 16px; height: 16px; }
+.add-row { display: inline-flex; align-items: center; gap: 8px; margin: 12px 0 2px; } .add-row .icon { width: 16px; height: 16px; } .day-list .nothing p { margin: 4px 0 0; }
+
+/* one question: its words, and a rectangle with the answers */
+.q { margin-top: 16px; } .q-name { margin: 0 2px 7px; font-size: 15px; font-weight: 650; } .q-with { display: grid; gap: 8px; } .q-with > input { justify-self: end; } .q [hidden], .q-with [hidden], .q[hidden] { display: none; }
+.q-two { display: grid; grid-template-columns: 3fr 5fr; gap: 0 22px; }
+input[type="text"].big-line { width: 100%; height: 50px; padding: 0 16px; font-size: 17px; border-radius: calc(16px * var(--round)); }
+.todo-line { display: grid; gap: 8px; margin: 12px 0 10px; } .heard:empty { display: none; }
+.morning { justify-content: center; } .morning-card { width: min(980px, 100%); margin: 0 auto; padding: 28px 36px; } .morning-card h1 { margin: 0; font-size: 42px; line-height: 1; } .morning-card > p { margin: 6px 0 0; } .morning-card .actions { display: flex; gap: 10px; align-items: center; margin-top: 24px; } .morning-card .actions > span { margin-right: auto; }
+.eve { margin: 0 0 14px; } .evening .scroll { padding: 2px 8px 2px 2px; }
+
+.life.me .trends { flex: 1 !important; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); grid-auto-rows: minmax(0, 260px); gap: var(--gap); margin: 0; } .life.me .trends > .lg-card { margin: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; } .life.me .trends:not(:has(svg)) { grid-auto-rows: max-content; } .life.me .trends > .trend:not(:has(svg)) { align-self: start; } .life.me .trend svg { flex: 1; min-height: 0; width: 100%; }
+.todo-cols { flex: 1 !important; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--gap); } #view > .life.todo { --wide: 1480px; }
+.todo-card { display: flex; flex-direction: column; min-height: 0; margin: 0; padding: 14px 18px; } .todo-card:first-child { grid-row: 1 / -1; } .todo-card h2 { margin: 0; font-size: 18px; } .todo-card .items { flex: 1; min-height: 0; overflow: auto; align-content: start; margin: 4px -3px 0; padding: 0 3px; } .todo-card .check-row { min-height: 42px; } .todo-card .says { font-size: 13px; }
+@media (max-width: 1040px) { .day-grid { grid-template-columns: minmax(0, 1fr) 270px; } .q-two { grid-template-columns: 1fr; } }
+@media (max-height: 760px) { .day-head h1 { font-size: 36px; } .check-row { min-height: 40px; } .day-list h3 { margin-top: 8px; } .day-side { gap: 10px; } .day-side > .lg-card { padding: 12px 18px; } .day-check .btn { margin-top: 8px; } .morning-card { padding: 18px 28px; } .morning-card h1 { font-size: 34px; } .morning-card .q { margin-top: 11px; } .morning-card .choices button { min-height: 40px; } .morning-card .actions { margin-top: 14px; } }

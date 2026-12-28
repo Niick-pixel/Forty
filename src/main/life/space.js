@@ -19,7 +19,7 @@ const { TODAY } = require('../../shared/look.js');
 const { learn, estimate, usualDay, timeLeft, dayLoad, minutesOf } = require('../../shared/realistic.js');
 
 const HOUR = 3600 * 1000;
-const ME = { name: '', wake: '07:00', bed: '23:00', bedLevel: 'quiet', waterLevel: 'quiet', closeOut: '21:00', reviewDay: 0, reviewAt: '18:00', nagEvery: 10, captureKey: 'CommandOrControl+Shift+Space', gymTick: false };
+const ME = { name: '', wake: '07:00', bed: '23:00', bedLevel: 'quiet', waterLevel: 'quiet', checkIn: '08:00', midday: '13:00', closeOut: '21:00', reviewDay: 0, reviewAt: '18:00', nagEvery: 10, captureKey: 'CommandOrControl+Shift+Space', gymTick: false };
 const TILES = ['hero', 'meds', 'plan', 'dump', 'water', 'habits', 'list', 'sleep', 'move', 'reading', 'checkin', 'streaks', 'line', 'year'];
 const FIRST = [['hero', 20, 0], ['meds', 20, 0], ['plan', 10, 14], ['dump', 5, 7], ['water', 5, 7], ['habits', 5, 7], ['list', 5, 7]];
 /** 2.0 had three sizes; since 2.2 a tile has a width (of 20) and a height in rows. */
@@ -68,7 +68,7 @@ class LifeSpace {
     const me = this.me();
     if ('name' in p) me.name = str(p.name, 60).trim();
     for (const k of ['wake', 'bed']) if (k in p) { if (!TIME.test(p[k])) throw new Error('That isn’t a time.'); me[k] = p[k]; }
-    if ('closeOut' in p) me.closeOut = TIME.test(p.closeOut || '') ? p.closeOut : null;
+    for (const k of ['checkIn', 'midday', 'closeOut']) if (k in p) me[k] = TIME.test(p[k] || '') ? p[k] : null; // empty: no reminder
     if ('bedLevel' in p && LEVELS.includes(p.bedLevel)) { if (p.bedLevel === 'never' && me.bedLevel !== 'never') this.#arm('bed'); me.bedLevel = p.bedLevel; }
     if ('waterLevel' in p && ['quiet', 'nudge', 'nag'].includes(p.waterLevel)) me.waterLevel = p.waterLevel;
     if ('reviewDay' in p) me.reviewDay = p.reviewDay === null ? null : Math.min(6, Math.max(0, Math.round(Number(p.reviewDay)) || 0));
@@ -134,7 +134,7 @@ class LifeSpace {
       next: plans.find((p) => !p.doneAt && p.time && p.time >= hm) || null,
       plans, sent, top, left: back ? [] : this.back.left(day, 7), list: list.filter((x) => !x.sent_to),
       stuck: back ? [] : [...list.filter((x) => x.postponed >= 3 && !x.done_at).map((x) => ({ kind: 'list', id: x.id, title: x.text, n: x.postponed })), ...plans.filter((p) => p.postponed >= 3 && !p.doneAt).map((p) => ({ kind: 'plan', id: p.id, date: p.date, title: p.title, n: p.postponed }))],
-      water: metric('water') || 0, waterBehind: this.#waterBehind(day), sleep: metric('sleep_min'), move: metric('move_min') || 0, mood: metric('mood'), energy: metric('energy'),
+      water: metric('water') || 0, waterBehind: this.#waterBehind(day), sleep: metric('sleep_min'), sleepWell: metric('sleep_q'), checkedIn: this.morning.isDone(), canCheckIn: this.morning.due(), move: metric('move_min') || 0, mood: metric('mood'), energy: metric('energy'),
       sleepWeek: week.map((d) => ({ date: d, value: nums.find((x) => x.kind === 'sleep_min' && x.date === d)?.value ?? null })),
       habits, reading: this.day.reading(day), counters: this.day.counters(), line: this.day.line(day), lines: this.day.recentLines(day),
       year: this.day.year(Number(day.slice(0, 4))), inBed: this.life.getSetting('inBed', null) === this.#night(), closed: this.life.getSetting('closedOut', null) === day, nags: this.waiting(),
@@ -365,20 +365,40 @@ class LifeSpace {
   /** "Trained N minutes" from Gym, for habits you linked to it. Off unless you turn it on. */
   trained(minutes) { if (this.me().gymTick && this.day.trained(minutes)) this.touch(); }
 
-  /** The day "Plan tomorrow" closes: until 04:00 that's still yesterday, so "tomorrow" is the day that has just begun. */
+  /** The day the evening check closes: until 04:00 that's still yesterday, so "tomorrow" is the day that has just begun. */
   closing() { const d = this.day.today(); return new Date(this.now()).getHours() < 4 ? addDays(d, -1) : d; }
 
   /** What that dialog shows: what's still open, and tomorrow's three as they are now. */
-  closePage() { const day = this.closing(); const to = addDays(day, 1); return { date: day, to, late: day !== this.day.today(), plans: this.plans.between(day, day).filter((p) => !p.doneAt), sent: this.day.list(this.day.today()).filter((x) => x.sent_to === day && !x.done_at), top: this.day.topThree(to).map((t) => t.text) }; }
+  closePage() { const day = this.closing(); const to = addDays(day, 1); return { habits: this.day.habits(day).filter((h) => h.due && !h.done).map((h) => ({ id: h.id, name: h.name })), date: day, to, late: day !== this.day.today(), plans: this.plans.between(day, day).filter((p) => !p.doneAt), sent: this.day.list(this.day.today()).filter((x) => x.sent_to === day && !x.done_at), top: this.day.topThree(to).map((t) => t.text) }; }
 
-  /** The one-minute close-out: what to do with today's leftovers, and tomorrow's Top 3. */
-  closeOut({ plans = [], sent = [], top = [], date = null }) {
-    const day = isDate(date) && date <= this.day.today() && date >= addDays(this.day.today(), -1) ? date : this.closing(); const to = addDays(day, 1); // the day the dialog was opened for
-    for (const p of plans) { if (p.what === 'tomorrow') this.plans.postpone(p.id, p.date, to); else if (p.what === 'done') this.plans.setDone(p.id, p.date); else if (p.what === 'drop') this.plans.remove(p.id, p.date, 'one'); }
-    for (const x of sent) this.day.editItem(x.id, x.what === 'done' ? { done: true } : { sendTo: null });
-    top.slice(0, 3).forEach((t, i) => { if (typeof t === 'string') this.day.setTop(to, i + 1, { text: str(t, 200) }); }); // null: that box wasn't touched
-    this.life.setSetting('closedOut', day);
-    this.touch();
+  /** To-do: everything with a day or without one, in the order you'd look for it. */
+  todo() {
+    const day = this.day.today(); const end = this.weekEnd(day); const seen = new Set();
+    const plans = this.plans.between(day, addDays(day, 366)).filter((p) => !p.repeats || p.on === day || (p.on <= addDays(day, 35) && !seen.has(p.id) && seen.add(p.id))); // a repeating one: today, and the next time
+    const list = this.day.list(day); const left = this.back.page(day) ? [] : this.back.left(day, 7);
+    return {
+      date: day, weekEnd: end, nextWeek: weekday(day) === 0, left,
+      today: plans.filter((p) => p.on === day), week: plans.filter((p) => p.on > day && p.on <= end), later: plans.filter((p) => p.on > end),
+      sent: list.filter((x) => x.sent_to === day), sentWeek: list.filter((x) => x.sent_to > day && !x.done_at), someday: list.filter((x) => !x.sent_to), habits: this.day.habits(day),
+    };
+  }
+
+  /** "This week" is until Sunday. On a Sunday it's the next one. */
+  weekEnd(day = this.day.today()) { return addDays(weekStart(day), weekday(day) === 0 ? 13 : 6); }
+
+  /** The evening check. Each thing: done, tomorrow, another day (to), or drop. Returns how to take the dropped ones back. */
+  evening({ plans = [], sent = [], habits = [], date = null }) {
+    const day = isDate(date) && date <= this.day.today() && date >= addDays(this.day.today(), -1) ? date : this.closing(); const next = addDays(day, 1);
+    const to = (x) => (x.what === 'day' && isDate(x.to) && x.to > day ? x.to : next); const undo = []; const items = []; const had = new Map(this.day.list(this.day.today()).map((x) => [x.id, x]));
+    for (const p of plans) {
+      if (p.what === 'done') this.plans.setDone(p.id, p.date); else if (p.what === 'drop') { this.plans.remove(p.id, p.date, 'one'); undo.push(this.plans.last()); } else if (['tomorrow', 'day'].includes(p.what)) this.plans.postpone(p.id, p.date, to(p));
+    }
+    for (const x of sent) {
+      if (x.what === 'done') this.day.editItem(x.id, { done: true }); else if (x.what === 'drop') { if (had.has(x.id)) items.push(had.get(x.id)); this.day.removeItem(x.id); } else if (['tomorrow', 'day'].includes(x.what)) this.day.editItem(x.id, { sendTo: to(x) });
+    }
+    for (const id of habits) this.day.setHabit(id, day, true);
+    this.life.setSetting('closedOut', day); this.touch();
+    return { undo, items };
   }
 
   // --- reminders, levels 1 to 3
@@ -404,8 +424,15 @@ class LifeSpace {
       out.push({ key: `down|${night}`, level: me.bedLevel === 'quiet' ? 'quiet' : 'nudge', at: bed - 30 * 60000, until: bed, ignoreQuiet: true, title: 'Phone down soon', body: `Bedtime is at ${me.bed}.`, done: ['bed', night, day] });
       out.push({ key: `bed|${night}`, level: me.bedLevel, at: bed, until: bed + 3 * HOUR, ignoreQuiet: true, title: late >= 30 ? `${late} minutes past bedtime` : 'Bedtime', body: late >= 30 ? 'Tomorrow starts now. Screen off.' : 'Screen off, phone away.', done: ['bed', night, day] });
     }
+    // two short looks at the day: one in the morning, one at noon. The evening one is below.
+    const since = (t) => { const at = momentOf(day, t); return now >= at ? now : at; }; // the PC may start later than that
+    if (me.checkIn && this.morning.due()) out.push({ key: `checkin|${day}`, level: 'nudge', at: since(me.checkIn), until: momentOf(day, '17:00'), title: new Date(now).getHours() < 12 ? 'Good morning' : 'Plan the rest of the day', body: 'A few taps, and your day is ready.', done: ['checkin', null, day] });
+    if (me.midday) {
+      const open = [...plans.filter((p) => !p.doneAt).map((p) => p.title), ...this.day.list(day).filter((x) => x.sent_to === day && !x.done_at).map((x) => x.text), ...this.day.habits(day).filter((h) => h.due && !h.done).map((h) => h.name)];
+      if (open.length) out.push({ key: `midday|${day}`, level: 'nudge', at: since(me.midday), until: momentOf(day, '18:00'), title: `${open.length} ${open.length === 1 ? 'thing' : 'things'} left today`, body: `${open.slice(0, 3).join(', ')}${open.length > 3 ? ` and ${open.length - 3} more` : ''}.`, done: ['midday', null, day] });
+    }
     const used = plans.length || this.day.topThree(day).some((t) => t.text) || this.day.list(day).some((x) => x.sent_to === day);
-    if (me.closeOut && used && this.life.getSetting('closedOut', null) !== day) out.push({ key: `close|${day}`, level: 'nag', at: momentOf(day, me.closeOut), until: end, once: 2, every: 30, title: 'Plan tomorrow', body: 'One minute, and tomorrow starts easier.', done: ['close', null, day] });
+    if (me.closeOut && used && this.life.getSetting('closedOut', null) !== day) out.push({ key: `close|${day}`, level: 'nag', at: momentOf(day, me.closeOut), until: end, once: 2, every: 30, title: 'Evening check', body: 'What’s left today? A few taps, and tomorrow is ready.', done: ['close', null, day] });
     const seen = this.life.getSetting('datesSeen', {}); const nine = momentOf(day, '09:00'); const late = (t) => (now >= t ? now : t); // the PC may start later than that
     for (const x of this.dates.list(day)) {
       if (x.remindDays === null || x.days < 0 || x.days > x.remindDays) continue;
@@ -454,11 +481,14 @@ class LifeSpace {
     if (what === 'later') { this.snoozeNag(key, 30); return {}; }
     if (what === 'no') {
       if (kind === 'review') { this.reviews.skip(a); this.touch(); return {}; }
+      if (kind === 'checkin') { this.morning.skip(); this.touch(); return {}; }
       if (kind !== 'plan') { this.hushNag(key); return {}; }
       const p = this.plans.between(this.day.today(), this.day.today()).find((x) => x.id === a && x.date === b); const day = this.day.today();
       if (p?.repeats) this.plans.remove(a, b, 'one'); else this.plans.postpone(a, b, addDays(day, 1));
       this.touch(); return { say: p?.repeats ? `Skipped today: ${it.title}` : `Moved to tomorrow: ${it.title}`, undo: this.plans.last() };
     }
+    if (kind === 'checkin') return { go: '#/life/morning' };
+    if (kind === 'midday') { this.hushNag(key); return { go: '#/life/today' }; }
     if (kind === 'close') return { go: '#/life/today?ask=tomorrow' };
     if (kind === 'review') return { go: `#/life/review?week=${a}` };
     if (kind === 'plan') this.plans.setDone(a, b, true); else if (kind === 'habit') this.day.setHabit(a, b, true); else if (kind === 'water') this.day.addMetric(b, 'water', a); else if (kind === 'bed') { this.inBed(); return {}; } else if (kind === 'date') { this.dateSeen(a); return {}; }

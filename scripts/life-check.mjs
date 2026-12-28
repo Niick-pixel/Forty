@@ -1,4 +1,4 @@
-// npm run life:check: all seven parts of the Life check at the same time, each in its own folder.
+// npm run life:check: all eight parts of the Life check at the same time, each in its own folder.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 const electron = createRequire(import.meta.url)('electron');

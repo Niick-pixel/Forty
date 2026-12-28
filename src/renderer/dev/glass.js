@@ -8,7 +8,7 @@ import { glassDoctor } from '../ui/liquid/glass.js';
 import { measureFrames, level, applyQuality, resolve } from '../ui/glass/quality.js';
 import { segmented, iconButton, checkCircle, ring, dots, slider, sheet } from '../ui/kit.js';
 import { waterGlass } from '../ui/water.js';
-import { dateHero } from '../life/today.js';
+import { dateHero } from '../life/cards.js';
 
 const section = (title, note, ...kids) => h('section', { class: 'dev-sec' }, h('h2', {}, title), note ? h('p', { class: 'muted' }, note) : null, kids);
 const row = (...kids) => h('div', { class: 'row', style: { gap: '14px' } }, kids);

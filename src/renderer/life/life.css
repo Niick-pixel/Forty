@@ -37,9 +37,9 @@ input[type="text"].plain:hover { background: color-mix(in srgb, var(--text) 6%, 
 .nights i { flex: 1; border-radius: 5px; background: color-mix(in srgb, var(--accent) 48%, transparent); }
 .nights i:last-child { background: var(--accent); }
 .nights i.no { min-height: 3px; background: color-mix(in srgb, var(--text) 16%, transparent); }
-.five + .five { margin-top: 12px; }
-.five > div:last-child { display: flex; gap: 4px; margin-top: 4px; }
-.five button { flex: 1; display: grid; place-items: center; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 13px; background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--muted); }
+.five + .five { margin-top: 8px; }
+.five > div:last-child { display: flex; gap: 3px; margin-top: 2px; padding: 2px 4px; border-radius: calc(16px * var(--round)); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.five button { flex: 1; display: grid; place-items: center; min-width: 0; height: 36px; padding: 0; border: 0; border-radius: calc(12px * var(--round)); background: none; color: var(--muted); }
 .five button:hover { color: var(--text); }
 .five button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 .five .icon { width: 25px; height: 25px; }
