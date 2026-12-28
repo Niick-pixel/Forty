@@ -52,6 +52,7 @@ jobs:
         run: |
           npm run alarm:check
           npm run life:check
+          npm run toast:check
           node scripts/windows-check.mjs
         timeout-minutes: 5
       - name: Accessibility and speed

@@ -222,3 +222,16 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Today asks about yesterday only if** nothing at all was noted and you noted something in the two weeks before. One *It's fine* and it's quiet.
 - **No doses in the tray.** An answer to a medicine needs its name and time in front of you.
 - **Migration 005** adds one table, `days_off`. A full copy of the data is made first, as always.
+
+## 3.0: easier to use
+
+- **The answer to a reminder travels in the notification's own id**, and every press goes through one place (`Notification.handleActivation`). That's why it still works after a restart. The id holds the reminder's kind and a hash of its key, never a title. Windows allows 64 characters, and a longer id means no notification at all. If a notification with buttons can't be made, a plain one is shown.
+- **`Notification.isSupported()` at start isn't idle.** Electron registers with Windows only once something asks for its notifications. Without it, a press that starts Forty waits two minutes and is lost (found on a real Windows machine in the build checks).
+- **An old button changes nothing.** The reminder has to exist right now, or Forty says it's over. Yesterday's *Drank one* isn't today's glass.
+- **A fixed activator id** in `identity.js`, one for Forty and one for the Preview. Windows uses it to find the app; changing it would break the buttons on notifications already shown.
+- **No buttons for medicine**, for the same reason as in the tray.
+- **Four pages:** the old bar is kept in `barBefore`, so *Put them all back* is exact. Meds can leave the bar because More always has it, Today shows the doses, and the alarm doesn't depend on any page.
+- **"Let go" isn't "delete".** `leftFrom` only says from which day on open plans are brought up. The plans themselves aren't touched.
+- **A plan with an alarm whose hour has passed comes along without its time.** Otherwise it would ring the moment you choose it.
+- **Days away are counted from what you noted**, not from whether the app was running: Forty starts with Windows and is always on.
+- Rules changed on purpose: Home and Meds can now leave the bar, and the first page is Today.

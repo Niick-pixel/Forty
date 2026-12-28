@@ -1,5 +1,6 @@
 // The morning check-in: one screen, mostly taps. How you are, what the day holds, the three that
 // matter, habits and doses. "Start my day" turns it into today's plan.
+import { lifeStart } from '../state.js';
 import { h, fill, toast, plural } from '../ui/dom.js';
 import { iconButton, segmented, checkCircle, sheet } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
@@ -23,7 +24,7 @@ export async function renderMorning(view) {
   if (draft?.date !== d.date) draft = { date: d.date, picks: new Map(), left: new Set(), top: d.top.map((t) => t.text) };
   const { picks, left, top } = draft;
   const f = dateFacts(new Date()); const name = d.me.name ? `, ${d.me.name}` : '';
-  const leave = () => { location.hash = '#/life/home'; };
+  const leave = () => { location.hash = lifeStart(); };
 
   const start = act(async () => {
     const r = await life.startDay({ picks: [...picks.values()], left: [...left], top });

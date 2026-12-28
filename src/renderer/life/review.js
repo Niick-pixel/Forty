@@ -1,4 +1,5 @@
 // The weekly review: five quiet minutes, one question at a time.
+import { lifeStart } from '../state.js';
 import { h, fill, plural, toast } from '../ui/dom.js';
 import { segmented, pill, iconButton } from '../ui/kit.js';
 import { pageHead } from '../ui/board.js';
@@ -27,7 +28,7 @@ export async function renderReview(view, params) {
     () => [h('h2', {}, 'What slipped?'), area('slipped', 'What slipped, and why?', 'And why, if you know. No blame.'), d.open.length ? [h('h3', {}, 'Still open'), h('div', { class: 'items' }, d.open.map((p) => h('div', { class: 'item' }, h('span', { class: 'name' }, p.title, h('span', { class: 'label' }, nice(p.on))), segmented({ label: p.title, options: [['week', 'Next week'], ['list', 'The List'], ['done', 'Done'], ['drop', 'Drop'], ['leave', 'Leave']], value: x.open[p.id] || 'leave', onChange: (v) => { x.open[p.id] = v; keep(); } }))))] : null],
     () => [h('h2', {}, 'Three things for next week'), h('p', { class: 'muted' }, `${nice(d.next)} to ${nice(addDays(d.next, 6))}. If only these happen, it was a good week.`), h('div', { class: 'top3' }, [0, 1, 2].map((i) => h('div', { class: 'item' }, h('span', { class: 'figure' }, String(i + 1)), h('input', { type: 'text', class: 'plain', value: x.three[i] || '', maxlength: 200, 'aria-label': `Next week’s ${i + 1}`, placeholder: ['The one that matters most', 'Then this', 'And this'][i], autofocus: i === 0, oninput: (e) => { x.three[i] = e.target.value; keep(); }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); const all = card.querySelectorAll('.top3 input'); (all[i + 1] || card.querySelector('.btn.primary')).focus(); } } }))))],
   ];
-  const save = act(async () => { await life.saveReview({ week: d.week, well: x.well, slipped: x.slipped, three: x.three, open: d.open.map((p) => ({ id: p.id, date: p.date, what: x.open[p.id] || 'leave' })) }); forget(); toast('Done. See you next week.', 4000); location.hash = '#/life/home'; });
+  const save = act(async () => { await life.saveReview({ week: d.week, well: x.well, slipped: x.slipped, three: x.three, open: d.open.map((p) => ({ id: p.id, date: p.date, what: x.open[p.id] || 'leave' })) }); forget(); toast('Done. See you next week.', 4000); location.hash = lifeStart(); });
   function go(by) { const to = step + by; if (to < 0) return; if (to >= steps.length) { save(); return; } step = to; paint(); }
   function paint() {
     if (gone) return;
@@ -40,7 +41,7 @@ export async function renderReview(view, params) {
   }
   const older = d.earlier.filter((w) => w !== d.week); const to = (w) => { location.hash = `#/life/review?week=${w}`; };
   view.append(h('div', { class: 'life review fills' }, pageHead('Weekly review', `${span(d)}. ${d.doneAt ? 'You looked back on this week.' : 'About five minutes.'}`, iconButton('left', 'The week before', () => to(addDays(d.week, -7))), iconButton('right', 'The week after', () => to(d.next), { disabled: d.next > d.today || null }), older.length ? h('select', { 'aria-label': 'Earlier reviews', onchange: (e) => { if (e.target.value) to(e.target.value); } }, h('option', { value: '' }, 'Earlier reviews'), older.map((w) => h('option', { value: w }, nice(w)))) : null,
-    d.doneAt ? null : pill('Not this week', act(async () => { await life.skipReview(d.week); forget(); location.hash = '#/life/home'; }))), card));
+    d.doneAt ? null : pill('Not this week', act(async () => { await life.skipReview(d.week); forget(); location.hash = lifeStart(); }))), card));
   if (d.doneAt && !saved) read(); else paint();
   return () => { gone = true; };
 }

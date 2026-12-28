@@ -1,4 +1,5 @@
 // The year: a word, up to five goals, the life wheel month by month, and one square per day.
+import { goalTabs } from './goal-tabs.js';
 import { h, fill, toast, plural } from '../ui/dom.js';
 import { sheet, checkCircle, iconButton, slider } from '../ui/kit.js';
 import { act, undoToast, nice } from './forms.js';
@@ -101,7 +102,7 @@ export async function renderYear(view, params) {
     board.update(d);
     const now = JSON.stringify([d.word, d.next, d.season, d.carry, d.goals.length, d.goals.some((g) => !g.done_at)]); if (now === sig) return; sig = now;
     fill(head, h('div', { class: 'year-head' }, h('h1', { class: 'figure' }, String(y)), h('div', { class: 'grow' }, h('div', { class: 'label' }, 'My word for the year'), h('input', { type: 'text', class: 'plain word', value: d.word, placeholder: 'Pick one', 'aria-label': `My word for ${y}`, maxlength: 60, onchange: act((e) => life.word(y, e.target.value)) })),
-      toolbar(iconButton('left', String(y - 1), () => { location.hash = `#/life/year?y=${y - 1}`; }), y === thisYear ? null : h('a', { class: 'btn small', href: '#/life/year' }, 'This year'), y < thisYear + 1 && (y < thisYear || d.next) ? iconButton('right', String(next), () => { location.hash = `#/life/year?y=${next}`; }) : null, h('button', { class: 'btn small', type: 'button', onclick: act(async () => copyFor(await life.year(y), month)) }, 'Copy for Claude…'), board.button)),
+      toolbar(goalTabs('year'), iconButton('left', String(y - 1), () => { location.hash = `#/life/year?y=${y - 1}`; }), y === thisYear ? null : h('a', { class: 'btn small', href: '#/life/year' }, 'This year'), y < thisYear + 1 && (y < thisYear || d.next) ? iconButton('right', String(next), () => { location.hash = `#/life/year?y=${next}`; }) : null, h('button', { class: 'btn small', type: 'button', onclick: act(async () => copyFor(await life.year(y), month)) }, 'Copy for Claude…'), board.button)),
     fresh(d));
   }
   const carry = (to) => act(async () => { const made = await life.startYear(to, { carry: true }); location.hash = `#/life/year?y=${to}`; undoToast(`${plural(made.goals.length, 'goal')} copied, with the steps still open.`, () => life.undoStartYear(made)); });

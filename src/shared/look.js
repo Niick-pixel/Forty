@@ -6,7 +6,9 @@ export const TYPES = [['forty', 'Forty'], ['system', 'System'], ['serif', 'Serif
 export const LOOK = { accentLife: '', accentGym: '', backdrop: 'forty', clarity: 85, radius: 100, space: 100, size: 100, type: 'forty' };
 const RANGE = { clarity: [0, 100], radius: [20, 160], space: [60, 160], size: [85, 125] };
 export const NAV = { life: ['home', 'today', 'plan', 'focus', 'projects', 'year', 'notes', 'meds', 'me'], gym: ['home', 'train', 'games', 'chess', 'learn', 'review', 'stats'] };
-export const ALWAYS = ['home', 'today', 'meds', 'train']; // can be moved, not hidden
+export const ALWAYS = ['today', 'train']; // can be moved, not taken out of the bar
+/** Since 3.0 Life's bar has four pages; the rest are one click away under More. */
+export const SHORT = ['today', 'plan', 'year', 'notes'];
 const NOW = { week: 'plan', calendar: 'plan', maps: 'notes' }; // pages that became part of another one in 2.7
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
@@ -32,6 +34,12 @@ export function cleanNav(v) {
     out[space] = list;
   }
   return out;
+}
+
+/** The four pages first, the others under More in the order they had. Gym keeps its own. */
+export function shortNav(nav) {
+  const life = cleanNav(nav).life; const rest = life.filter((n) => !SHORT.includes(n.id));
+  return { ...cleanNav(nav), life: [...SHORT.map((id) => ({ id, off: false })), ...rest.map((n) => ({ id: n.id, off: true }))] };
 }
 
 export const COLS = 20;

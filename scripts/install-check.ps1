@@ -27,4 +27,16 @@ $links2 = Links
 Check "the shortcuts are renamed: $($links2.BaseName -join ', ')" ($links2.Count -eq $links.Count -and -not ($links2 | Where-Object BaseName -ne 'Forty'))
 $sh = New-Object -ComObject WScript.Shell
 Check 'and they open the program' (-not ($links2 | Where-Object { $sh.CreateShortcut($_.FullName).TargetPath -ne $exe }))
+
+# A button on an old notification: Forty was closed, Windows starts it again and hands the press over.
+$id = '{6B0C7E52-3F0B-4C39-9C53-40F0A7D3E140}'; $took = $false; $key = "HKCU:\Software\Classes\CLSID\$id\LocalServer32"
+function Mine { @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) }
+Start-Process $exe '--hidden'; for ($i = 0; $i -lt 40 -and -not (Test-Path $key); $i++) { Start-Sleep 1 }
+Check "Windows knows which program answers a notification: $((Get-ItemProperty $key -ErrorAction SilentlyContinue).'(default)')" ((Get-ItemProperty $key -ErrorAction SilentlyContinue).'(default)' -like "*$exe*")
+Mine | Stop-Process -Force; Start-Sleep 3; Check 'Forty is closed' ((Mine).Count -eq 0)
+try { & "$PSScriptRoot/press-toast.ps1" $id 'com.mindgym.app' 'type=action&action=0&tag=nag.plan.0'; $took = $true } catch { Write-Host "     $_" }
+for ($i = 0; $i -lt 20 -and (Mine).Count -eq 0; $i++) { Start-Sleep 1 }
+Check 'a press on a button starts it again' ((Mine).Count -gt 0)
+Check 'and Forty takes the press' $took
+Mine | Stop-Process -Force
 if ($bad) { exit 1 }

@@ -10,7 +10,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forty-fit-'));
 app.setPath('userData', dir); const set = app.setPath.bind(app); app.setPath = (n, p) => (n === 'userData' ? undefined : set(n, p));
 const [W, H] = (process.env.SIZE || '1920x1040').split('x').map(Number); const WHAT = process.env.WHAT || 'pages'; const [PART, OF] = (process.env.PART || '1/1').split('/').map(Number); const { OUT } = process.env;
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, morningCheckin: false, knowsName: true, persistNotice: false, persistVersion: 1, offlineMode: true, checkinCountAsked: true, lastSeenVersion: require('../package.json').version, windowBounds: { x: 0, y: 0, width: W, height: H }, theme: process.env.THEME || 'night', glass: 'off' }));
+fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, bar: 3, morningCheckin: false, knowsName: true, persistNotice: false, persistVersion: 1, offlineMode: true, checkinCountAsked: true, lastSeenVersion: require('../package.json').version, windowBounds: { x: 0, y: 0, width: W, height: H }, theme: process.env.THEME || 'night', glass: 'off' }));
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 // if it stands still, say where: before the window, while it loads, or on which screen
 let at = 'no window yet'; let since = Date.now(); let screens = 0; let page = null; const now = (what) => { at = what; since = Date.now(); };
@@ -18,7 +18,8 @@ setTimeout(() => { const c = page && !page.isDestroyed() ? page : null; console.
 let started = -1000; app.whenReady().then(() => { started = process.uptime() * 1000; now('ready, no window yet'); });
 
 // What may scroll inside its own box: text you write or read, lists you search in, and the hours of the week.
-const MAY = '.scroll-in, .counter, .note-body, .note-list, .wk-scroll, .menu, .strip, .chess-moves, .moves, textarea, .items, .habit-rows, .goal-list, .set-nav, .task-list';
+// (.asks: with two reminders waiting in a low window, they scroll on top of the plan, since 2.9)
+const MAY = '.asks, .scroll-in, .counter, .note-body, .note-list, .wk-scroll, .menu, .strip, .chess-moves, .moves, textarea, .items, .habit-rows, .goal-list, .set-nav, .task-list';
 const measure = `(() => { const v = document.getElementById('view'); const out = []; const name = (e) => e.tagName.toLowerCase() + (e.className?.baseVal === undefined && e.className ? '.' + String(e.className).trim().split(/\\s+/).join('.') : '') + (e.getAttribute('aria-label') ? '[' + e.getAttribute('aria-label').slice(0, 24) + ']' : '');
   if (v.scrollHeight > v.clientHeight + 1 || v.scrollWidth > v.clientWidth + 1) out.push('the page is ' + v.scrollWidth + '×' + v.scrollHeight + ' in ' + v.clientWidth + '×' + v.clientHeight);
   for (const e of v.querySelectorAll('*')) { if (!e.clientHeight || e.closest('.away, svg') || e.matches('.booked, .plain, input, select, .sr, .map-stage, .wk-block, .wk-any')) continue; const o = getComputedStyle(e); const by = e.scrollHeight - e.clientHeight;

@@ -8,8 +8,8 @@
 // holds the key Windows uses to decrypt saved API keys, so it has to stay the same folder.
 const path = require('path');
 
-const REAL = { id: 'com.mindgym.app', name: 'Forty', folder: 'Mind Gym', preview: false };
-const PREVIEW = { id: 'com.mindgym.preview', name: 'Forty Preview', folder: 'Mind Gym Preview', preview: true };
+const REAL = { id: 'com.mindgym.app', name: 'Forty', folder: 'Mind Gym', preview: false, toasts: '{6B0C7E52-3F0B-4C39-9C53-40F0A7D3E140}' };
+const PREVIEW = { id: 'com.mindgym.preview', name: 'Forty Preview', folder: 'Mind Gym Preview', preview: true, toasts: '{6B0C7E52-3F0B-4C39-9C53-40F0A7D3E141}' };
 
 /** @param {{ mindGymChannel?: string }} pkg  the packaged package.json */
 const identityOf = (pkg) => (pkg?.mindGymChannel === 'preview' ? PREVIEW : REAL);
@@ -18,6 +18,7 @@ function pinIdentity(app, pkg, env = process.env) {
   const who = identityOf(pkg);
   app.setName(who.name);
   app.setAppUserModelId(who.id);
+  if (process.platform === 'win32') app.setToastActivatorCLSID?.(who.toasts); // how Windows finds this app again when you press a button on an old notification
   app.setPath('userData', env.MIND_GYM_DATA_DIR || path.join(app.getPath('appData'), who.folder));
   return who;
 }
