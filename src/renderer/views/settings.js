@@ -71,7 +71,7 @@ export async function renderSettings(el, params) {
   const { reminders, startup } = habitSection(save, field, toggle, number);
   const key = (k, what) => field(what, null, h('span', {}, k.split(' ').map((x) => [h('kbd', {}, x), ' '])));
   const content = {
-    look: [card(field('Theme', 'Day and Sand are light, the others dark.', h('div', { class: 'theme-picks', role: 'radiogroup', 'aria-label': 'Theme' }, THEMES.map(([id, name]) => h('button', { type: 'button', role: 'radio', class: 'theme-pick', 'data-theme': id, 'aria-checked': String(s.theme === id), onclick: async (e) => { for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); await save({ theme: id }); } }, h('i', {}), name))))), glassCard(save, field, glassWhy, showWhy, s), info.dev ? card(field('Glass gallery', 'Every material and component, with a frame counter.', h('a', { class: 'btn small', href: '#/dev/glass' }, 'Open'))) : null],
+    look: [card(field('Theme', 'Day and Sand are light, the others dark.', h('div', { class: 'theme-picks', role: 'radiogroup', 'aria-label': 'Theme' }, THEMES.map(([id, name]) => h('button', { type: 'button', role: 'radio', class: 'theme-pick', 'data-theme': id, 'aria-checked': String(s.theme === id), onclick: async (e) => { for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); await save({ theme: id }); } }, h('i', {}), name))))), glassCard(save, field, glassWhy, showWhy, s), card(field('Small sounds', 'A soft tick when something is done, a pour for a glass of water. Never for medicine.', toggle('uiSounds'))), info.dev ? card(field('Glass gallery', 'Every material and component, with a frame counter.', h('a', { class: 'btn small', href: '#/dev/glass' }, 'Open'))) : null],
     personal: [personalSection(save, field)],
     bar: [barSection(save)],
     life: [life],
@@ -82,7 +82,7 @@ export async function renderSettings(el, params) {
       field('Difficulty bias', 'Levels aim for about 75 % success. Harder aims lower, easier aims higher.', select('difficultyBias', [[-2, 'Much easier'], [-1, 'Easier'], [0, 'Balanced'], [1, 'Harder'], [2, 'Much harder']], Number)),
       field('Thinking timer', 'Seconds before hints and "show solution" unlock in a puzzle.', number('thinkingTimerSec', 0, 300, 5)),
       field('Word games language', 'The word games are in English.', select('wordLanguage', [['en', 'English']]))),
-    card(field('Colour-blind mode', 'Stroop switches to a spatial version that never relies on colour.', toggle('colorblind')), field('Game sounds', 'Tones in games like Simon.', toggle('gameSounds')), field('Species quiz: Costa Rica only', 'Off: species from anywhere in the world.', toggle('speciesCostaRica')))],
+    card(field('Colour-blind mode', 'Stroop switches to a spatial version that never relies on colour.', toggle('colorblind')), field('Game sounds', 'Tones in games like Simon.', toggle('gameSounds')),  field('Species quiz: Costa Rica only', 'Off: species from anywhere in the world.', toggle('speciesCostaRica')))],
     reviews: [card(
       field('Target recall', 'How much of what you review you want to remember. Higher means more frequent reviews.', select('srsRetention', [[0.8, '80 %'], [0.85, '85 %'], [0.9, '90 % (recommended)'], [0.95, '95 %']], Number)),
       field('New cards per day', 'New cards introduced each day; the rest wait for tomorrow.', number('srsNewPerDay', 0, 100))),

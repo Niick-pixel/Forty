@@ -158,6 +158,25 @@ export function lineChart(data, { width = 560, height = 150, format = String, na
   return h('div', {}, frame, tableToggle(frame, data.map((d) => [d.label, format(d.value)]), ['', name]));
 }
 
+/**
+ * Two lines over the same days, each on its own scale, with one crosshair that reads both.
+ * a, b: { name, values: [number | null], say(v) }; labels: a name for each day.
+ */
+export const pairChart = (labels, a, b, ariaLabel) => fit((W, H) => {
+  const n = labels.length; const padB = 20; const padT = 12; const x = (i) => 6 + ((W - 12) * i) / Math.max(1, n - 1);
+  const scale = (vs) => { const k = vs.filter((v) => v !== null); const lo = Math.min(...k); const hi = Math.max(...k); const span = Math.max(1e-6, hi - lo); return (v) => padT + (H - padT - padB) * (1 - (v - lo) / span); };
+  const ya = scale(a.values); const yb = scale(b.values); const path = (vs, y) => { let d = ''; vs.forEach((v, i) => { if (v !== null) d += `${d ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`; }); return d; };
+  const frame = h('div', { class: 'chart' }); const tt = withTooltip(frame); const cross = svg('line', { y1: padT, y2: H - padB, class: 'crosshair', visibility: 'hidden' }); const da = svg('circle', { r: 4, class: 'dot', visibility: 'hidden' }); const db = svg('circle', { r: 4, class: 'dot second', visibility: 'hidden' });
+  const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart-svg', role: 'img', 'aria-label': ariaLabel, tabindex: '0' }, svg('line', { x1: 6, x2: W - 6, y1: H - padB, y2: H - padB, class: 'axis' }), svg('path', { d: path(b.values, yb), class: 'line second' }), svg('path', { d: path(a.values, ya), class: 'line' }),
+    few(n, Math.min(5, Math.max(1, Math.floor(W / 110)))).map((i) => svg('text', { x: x(i), y: H - 5, class: 'tick', 'text-anchor': i === n - 1 && i ? 'end' : i ? 'middle' : 'start' }, labels[i])), cross, da, db);
+  let on = n - 1; const at = (i) => { on = Math.max(0, Math.min(n - 1, i)); cross.setAttribute('x1', x(on)); cross.setAttribute('x2', x(on)); cross.setAttribute('visibility', 'visible');
+    for (const [dot, line, y] of [[da, a, ya], [db, b, yb]]) { const v = line.values[on]; dot.setAttribute('visibility', v === null ? 'hidden' : 'visible'); if (v !== null) { dot.setAttribute('cx', x(on)); dot.setAttribute('cy', y(v)); } }
+    tt.show(cross, `${a.name} ${a.values[on] === null ? '–' : a.say(a.values[on])}, ${b.name.toLowerCase()} ${b.values[on] === null ? '–' : b.say(b.values[on])}`, labels[on]); };
+  const off = () => { for (const q of [cross, da, db]) q.setAttribute('visibility', 'hidden'); tt.hide(); };
+  s.addEventListener('pointermove', (e) => { const r = s.getBoundingClientRect(); at(Math.round((((e.clientX - r.left) / r.width) * W - 6) / (W - 12) * (n - 1))); }); s.addEventListener('pointerleave', off); s.addEventListener('focus', () => at(on)); s.addEventListener('blur', off);
+  s.addEventListener('keydown', (e) => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by) { e.preventDefault(); at(on + by); } }); frame.prepend(s); return frame;
+}, { min: 90 });
+
 /** Draws again whenever its box changes size, so text in a chart never stretches. */
 export function fit(draw, { min = 90 } = {}) {
   const el = h('div', { class: 'fit' }); let was = '';
