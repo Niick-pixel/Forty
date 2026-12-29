@@ -8,6 +8,8 @@ import { cleanRule, describeRule, weekday } from '../../shared/recurrence.js';
 export const reason = (err) => String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 export const act = (fn) => async (...a) => { try { return await fn(...a); } catch (err) { toast(reason(err), 6000); return undefined; } };
 export const field = (label, control, hint) => h('label', { class: 'f' }, h('span', {}, label), control, hint ? h('small', { class: 'muted' }, hint) : null);
+/** The same, around several buttons. */
+export const field2 = (label, control) => h('div', { class: 'f' }, h('span', {}, label), control);
 export const LEVELS = [['quiet', 'Quiet', 'Shows in the app only'], ['nudge', 'Nudge', 'One notification with a sound'], ['nag', 'Nag', 'Repeats, louder each time, until it’s done or snoozed'], ['never', 'Never stop', 'The full alarm. It rings until you answer']];
 const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
 export const nice = (date) => new Date(`${date}T12:00`).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -108,17 +110,26 @@ export function habitForm(x, today) {
   const small = h('input', { type: 'text', value: x?.small || '', maxlength: 120, autocomplete: 'off', placeholder: 'One page, two minutes…', autofocus: Boolean(x?.askSmall) });
   const gym = h('input', { type: 'number', min: 1, max: 600, value: x?.gymMinutes || '', placeholder: '–' });
   const msg = h('p', { class: 'g-msg bad', role: 'alert', hidden: true });
+  let kind = x?.kind || 'tick'; let part = x?.part || ''; let pic = x?.icon || null; let colour = x?.colour || null;
+  const target = h('input', { type: 'number', min: 0, step: 'any', value: x?.target ?? '' }); const unit = h('input', { type: 'text', maxlength: 16, value: x?.unit || '', placeholder: 'push-ups, min, pages' }); const step = h('input', { type: 'number', min: 0, step: 'any', value: x?.step ?? '', placeholder: '1' });
+  const goal = h('span', {}); const amount = h('div', { class: 'two' }, h('label', { class: 'f' }, goal, target), field('Unit', unit), field('One tap adds', step)); const stopNote = h('p', { class: 'small muted' }, 'It counts the days since, on Habits. A slip starts a new stretch, and the best one stays.');
+  const rest = h('div', {}); const showKind = () => { amount.hidden = !['number', 'limit'].includes(kind); goal.textContent = kind === 'limit' ? 'At most, a day' : 'How many, a day'; rest.hidden = kind === 'stop'; stopNote.hidden = kind !== 'stop'; };
+  const kinds = choices({ label: 'What kind', cols: isNew ? 4 : 3, value: kind, options: [['tick', 'Do it'], ['number', 'Reach a number'], ['limit', 'Stay under'], ...(isNew ? [['stop', 'Stop something']] : [])], onChange: (v) => { kind = v; showKind(); } });
+  const swatches = (label, list, cls, get, set, inside) => { const box = h('div', { class: `swatches ${cls}`, role: 'group', 'aria-label': label }); const draw = () => fill(box, list.map((v) => h('button', { type: 'button', class: cls ? null : `own-${v}`, 'aria-label': v, title: v, 'aria-pressed': String(get() === v), onclick: () => { set(get() === v ? null : v); draw(); } }, inside(v)))); draw(); return box; };
+  const looks = [field2('Picture', swatches('Picture', ['repeat', 'sun', 'moon', 'drop', 'heart', 'route', 'train', 'learn', 'notes', 'home', 'phone', 'globe', 'spark', 'clock', 'check', 'cake'], 'pics', () => pic, (v) => { pic = v; }, (v) => icon(v))), field2('Colour', swatches('Colour', ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'], '', () => colour, (v) => { colour = v; }, (v) => (colour === v ? icon('check') : null)))];
+  const partPick = choices({ label: 'Part of the day', cols: 4, value: part, options: [['', 'Any time'], ['morning', 'Morning'], ['day', 'Day'], ['evening', 'Evening']], onChange: (v) => { part = v; } }); showKind();
   return sheet((close) => h('form', { class: 'med-form', onsubmit: async (e) => {
     e.preventDefault();
     try {
-      const v = { name: name.value, rule: repeat.rule(), remindAt: at.value || null, annoy: level.value, gymMinutes: gym.value ? Number(gym.value) : null, small: small.value };
+      if (kind === 'stop') { await life.addCounter(name.value); close(true); return; }
+      const v = { kind, target: target.value, unit: unit.value, step: step.value, part: part || null, icon: pic, colour, name: name.value, rule: repeat.rule(), remindAt: at.value || null, annoy: level.value, gymMinutes: gym.value ? Number(gym.value) : null, small: small.value };
       if (isNew) await life.addHabit(v); else await life.editHabit(x.id, v);
       if (v.gymMinutes) await life.me({ gymTick: true }); // setting minutes here is the switch
       close(true);
       if (v.annoy === 'never' && x?.annoy !== 'never') warnNever();
     } catch (err) { msg.textContent = reason(err); msg.hidden = false; }
-  } }, h('h2', {}, isNew ? 'New habit' : 'Change this habit'), field('Habit', name), repeat, h('div', { class: 'two' }, field('Remind me at', at), field('A smaller version (optional)', small, 'For hard days. It counts, and keeps your run going.')), level,
-  h('details', { open: Boolean(x?.gymMinutes) }, h('summary', {}, 'Tick it by itself'), field('After this many minutes of training in Gym', gym, 'Leave it empty to always tick it yourself.')), msg,
+  } }, h('h2', {}, isNew ? 'New habit' : 'Change this habit'), field('Habit', name), kinds, stopNote, amount, fill(rest, repeat, field2('When', partPick), h('div', { class: 'two' }, field('Remind me at', at), field('A smaller version (optional)', small, 'For hard days. It counts, and keeps your run going.')), level,
+  h('details', {}, h('summary', {}, 'Picture and colour'), looks), h('details', { open: Boolean(x?.gymMinutes) }, h('summary', {}, 'Tick it by itself'), field('After this many minutes of training in Gym', gym, 'Leave it empty to always tick it yourself.'))), msg,
   h('div', { class: 'actions' }, isNew ? null : h('button', { class: 'btn danger', type: 'button', style: { marginRight: 'auto' }, onclick: act(async () => { await life.archiveHabit(x.id); close(true); undoToast('Removed. Its history is kept.', () => life.archiveHabit(x.id, false)); }) }, 'Remove'),
     h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn primary', type: 'submit' }, isNew ? 'Add' : 'Save'))), { cls: 'wide', label: 'Habit' });
 }

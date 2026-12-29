@@ -105,6 +105,17 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile, safety = 
   on('postpone', (i, d, to) => { plans.postpone(id(i), d, to); return plans.last(); });
   on('undo', (n) => plans.undo(Number.isInteger(n) ? n : null));
 
+  const { body, doctor } = space || {};
+  read('body', () => ({ ...space.today(), dose: alarms.status().next, trends: space.trends(365), history: space.history(space.day365(), day.today()), trackers: body.trackers(space.day365()), ...body.page(day.today()), sleepYear: body.sleepTimes(space.day365(), day.today()) }));
+  on('drink', (x) => body.drink({ ml: obj(x).ml, kind: str(obj(x).kind, 10), ...(obj(x).on && { on: str(x.on, 10) }) })); on('undrink', (i) => body.undrink(i)); on('drinkSettings', (p) => body.setDrinks(obj(p)));
+  on('sleepTimes', (d, bed, up) => body.setSleep(str(d, 10), bed === null ? null : str(bed, 5), str(up, 5)));
+  on('addMove', (x) => body.addMove({ kind: str(obj(x).kind, 40), minutes: obj(x).minutes, ...(obj(x).on && { on: str(x.on, 10) }) })); on('removeMove', (i) => body.removeMove(id(i))); on('dropMoveKind', (k) => body.dropMoveKind(str(k, 40)));
+  on('tag', (d, t, yes) => body.setTag(str(d, 10), str(t, 40), yes === true)); on('dropTagWord', (t) => body.dropTagWord(str(t, 40)));
+  on('addTracker', (x) => body.addTracker(obj(x))); on('editTracker', (i, x) => body.editTracker(id(i), obj(x))); on('archiveTracker', (i, yes) => body.archiveTracker(id(i), yes !== false)); on('track', (i, d, v) => body.logTracker(id(i), str(d, 10), v));
+  on('habitValue', (i, d, v) => day.setHabitValue(id(i), str(d, 10), v));
+  read('shelf', () => ({ today: day.today(), goal: day.goals().pages, books: day.shelf() })); on('editBook', (i, x) => day.editBook(id(i), obj(x))); on('removeBook', (i) => day.removeBook(id(i))); on('restoreBook', (x) => day.restoreBook(obj(x)));
+  read('doctor', () => doctor.list()); on('saveVisit', (x) => doctor.save(obj(x))); on('removeVisit', (i) => doctor.remove(id(i))); on('putBackVisit', (r) => doctor.putBack(obj(r)));
+  on('askDoctor', (t) => doctor.ask(str(t, 400))); on('editQuestion', (i, p) => doctor.editQuestion(id(i), obj(p))); on('removeQuestion', (i) => doctor.removeQuestion(id(i))); on('restoreQuestion', (r) => doctor.restoreQuestion(obj(r)));
   on('metric', (d, kind, v) => day.setMetric(d, str(kind, 12), v));
   on('addMetric', (d, kind, by) => day.addMetric(d, str(kind, 12), Number(by) || 0));
   on('addItem', (t, o) => day.addToList(t, { sendTo: obj(o).sendTo }));
@@ -195,7 +206,7 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile, safety = 
   on('setCaptureKey', (key) => { const r = capture.setKey(str(key, 60)); if (r.ok || !key) space.setMe({ captureKey: str(key, 60) }); return r; });
 }
 
-function registerLifeIpc({ ipcMain, meds, alarms, alarmWindows, helpers, health, isWindows, phone }) {
+function registerLifeIpc({ ipcMain, meds, alarms, alarmWindows, helpers, health, isWindows, phone, savePdf }) {
   const handle = (channel, fn) => ipcMain.handle(channel, (_e, ...args) => fn(...args));
   const page = () => ({
     medicines: meds.list(), today: meds.day(), unconfirmed: (alarms.state?.unconfirmed || []).filter((d) => !d.medicine_id.includes(':')).map((d) => ({ ...d, ...meds.describe(d) })),
@@ -204,6 +215,9 @@ function registerLifeIpc({ ipcMain, meds, alarms, alarmWindows, helpers, health,
   });
 
   handle('meds:page', page);
+  handle('meds:month', (m) => meds.month(str(m, 7)));
+  handle('meds:sheet', (n) => meds.sheet(n === 90 ? 90 : 30));
+  ipcMain.handle('meds:savePdf', (e, name) => savePdf(e.sender, str(name, 80)));
   handle('meds:health', health);
   handle('meds:save', (input) => { const m = meds.save(obj(input)); alarms.check(); return m; });
   handle('meds:setStatus', (id, status) => { const m = meds.setStatus(str(id, 60), str(status, 10)); alarms.check(); return m; });

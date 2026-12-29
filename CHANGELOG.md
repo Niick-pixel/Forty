@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.4.0: how you are, in a few taps
+
+The third of five parts on the way to 4.0. Body, Habits and Meds are places again, not forms.
+
+**Water knows more than glasses.** Next to the plus is a small menu: small, glass, bottle, or a coffee that counts for as much as you say. Count in glasses or litres. The glass still fills and moves as before, and shows when you drank and your longest gap.
+
+**A clock for the night.** Drag the moon to when you went to bed and the sun to when you got up. The hours count themselves, and after a week it says how regular your bedtime is. A quiet *wind down* reminder in the evening can start a routine. It's off until you set a time.
+
+**Moving is what and how long**, in two taps, with a ring for today and one for the week, so a rest day spoils nothing.
+
+**Mood gets a why.** Tap *Friends*, *Work*, *Outside* or a word of your own under the face. Four weeks show as squares, and after twenty days it says what your good days often had.
+
+**Count anything**: weight, spending, headaches, stress. A number, yes or no, or 1 to 5.
+
+**Every one of these has its own page**, with 30 days, 90 or a year. Click any bar to put that day right. *What goes with what* now draws a dot for every day, so you see how sure it is.
+
+**Habits can have a number.** *30 push-ups*, *at most 60 minutes of screen time*, or stop something and count the days. Each has a picture, a colour and a part of the day. The page shows five weeks for all of them side by side, thirty ready-made ones to choose from, and one missed day is only that.
+
+**A bookshelf.** Books are spines, thicker with more pages, and fill up as you read. After three days of reading it says when you'll be done.
+
+**Meds has two more views.** *Month* shows every dose as a dot. *For the doctor* keeps visits and what you want to ask, and makes a sheet to print or save as a PDF. A medicine you count says until when it lasts. Forty counts and never gives advice, and the alarm works exactly as before.
+
 ## 3.3.0: your day as a line
 
 The second of five parts on the way to 4.0. Today and Home now know what time it is.

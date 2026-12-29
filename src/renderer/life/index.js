@@ -17,6 +17,8 @@ import { renderNotes } from './notes.js';
 import { renderHabits } from './habits.js';
 import { renderBody } from './body.js';
 import { renderRoutine } from './routine.js';
+import { renderThing } from './thing.js';
+import { renderBooks } from './books.js';
 
 const PAGES = [
   { id: 'home', label: 'Home', render: renderHome },
@@ -34,10 +36,10 @@ export function life() {
   const pages = PAGES;
   return {
     nav: pages.map((p) => ({ id: p.id, label: p.label, href: `#/life/${p.id}` })),
-    routes: [...pages.map((p) => [new RegExp(`^/life/${p.id}$`), p.id, p.render]), [/^\/life\/morning$/, 'today', renderMorning], [/^\/life\/review$/, 'today', renderReview], [/^\/life\/new-year$/, 'year', renderNewYear], [/^\/life\/projects$/, 'year', renderProjects], [/^\/life\/habit\/([\w-]+)$/, 'habits', renderHabit], [/^\/life\/routine\/([\w-]+)$/, 'today', renderRoutine], [/^\/life\/projects\/([\w-]+)\/map$/, 'year', renderMaps], [/^\/life\/projects\/([\w-]+)$/, 'year', renderProject], [/^\/life\/year\/goal\/([\w-]+)$/, 'year', renderGoal]],
+    routes: [...pages.map((p) => [new RegExp(`^/life/${p.id}$`), p.id, p.render]), [/^\/life\/morning$/, 'today', renderMorning], [/^\/life\/review$/, 'today', renderReview], [/^\/life\/new-year$/, 'year', renderNewYear], [/^\/life\/projects$/, 'year', renderProjects], [/^\/life\/habit\/([\w-]+)$/, 'habits', renderHabit], [/^\/life\/routine\/([\w-]+)$/, 'today', renderRoutine], [/^\/life\/body\/([\w-]+)$/, 'body', renderThing], [/^\/life\/books$/, 'body', renderBooks], [/^\/life\/projects\/([\w-]+)\/map$/, 'year', renderMaps], [/^\/life\/projects\/([\w-]+)$/, 'year', renderProject], [/^\/life\/year\/goal\/([\w-]+)$/, 'year', renderGoal]],
     search: async (q) => [
       ...pages.filter((p) => p.label.toLowerCase().includes(q.toLowerCase())).map((p) => ({ label: p.label, kind: 'Page', href: `#/life/${p.id}` })),
-      ...[['Projects', '#/life/projects'], ['Year', '#/life/year'], ['Progress', '#/life/body'], ['Week', '#/life/plan?view=week'], ['Month', '#/life/plan?view=month'], ['Focus map', '#/life/notes?view=map'], ['Weekly review', '#/life/review'], ['Morning check-in', '#/life/morning'], ['Set up the new year', '#/life/new-year']].filter(([t]) => t.toLowerCase().includes(q.toLowerCase())).map(([label, href]) => ({ label, kind: 'Page', href })),
+      ...[['Projects', '#/life/projects'], ['Year', '#/life/year'], ['Progress', '#/life/body'], ['Books', '#/life/books'], ['Water', '#/life/body/water'], ['Sleep', '#/life/body/sleep_min'], ['Moving', '#/life/body/move_min'], ['Mood', '#/life/body/mood'], ['For the doctor', '#/life/meds?view=doctor'], ['Medicine by month', '#/life/meds?view=month'], ['Week', '#/life/plan?view=week'], ['Month', '#/life/plan?view=month'], ['Focus map', '#/life/notes?view=map'], ['Weekly review', '#/life/review'], ['Morning check-in', '#/life/morning'], ['Set up the new year', '#/life/new-year']].filter(([t]) => t.toLowerCase().includes(q.toLowerCase())).map(([label, href]) => ({ label, kind: 'Page', href })),
       ...await window.api.life.find(q).catch(() => []), // without life.db the pages can still be found
     ],
   };

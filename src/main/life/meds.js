@@ -228,19 +228,52 @@ class Meds {
     const { rule, ...s } = this.latest(id) || { rule: {} };
     const left = this.stockLeft(m);
     const cur = this.current(id);
-    return { ...m, stockLeft: left, refill: left !== null && m.refill_at !== null && left <= m.refill_at, schedule: { ...s, ...rule }, next: cur ? nextDose(cur, this.now()) : null, last: this.history({ medicineId: id, limit: 1, answered: true })[0] || null };
+    return { ...m, stockLeft: left, refill: left !== null && m.refill_at !== null && left <= m.refill_at, lasts: this.lasts(m), schedule: { ...s, ...rule }, next: cur ? nextDose(cur, this.now()) : null, last: this.history({ medicineId: id, limit: 1, answered: true })[0] || null };
   }
 
   list() { return this.meds.map((m) => this.get(m.id)); }
 
   /** One calendar day for the strip: every dose, with what happened to it. */
-  day(date = keyOf(new Date(this.now()))) {
-    const from = momentOf(date, '00:00'); const to = momentOf(addDays(date, 1), '00:00') - 1;
+  day(date = keyOf(new Date(this.now()))) { return this.between(date, date); }
+
+  /** Every dose from one day to another, with what happened to it, in order. */
+  between(first, last) {
+    const from = momentOf(first, '00:00'); const to = momentOf(addDays(last, 1), '00:00') - 1;
     const known = readEvents(this.log);
     const out = new Map();
     for (const s of this.scheds) for (const d of dosesBetween(s, from, to)) out.set(d.key, d);
     for (const k of known.values()) if ((k.at >= from && k.at <= to) || (k.at == null && k.answer?.taken_at >= from && k.answer.taken_at <= to)) out.set(k.key, { key: k.key, at: k.at ?? k.answer?.taken_at, local: k.local ?? (k.answer ? localOf(k.answer.taken_at) : null), schedule_id: k.schedule_id, medicine_id: k.medicine_id, asNeeded: k.at == null });
     return [...out.values()].map((d) => ({ ...d, ...this.describe(d), ...this.#outcome(known.get(d.key)) })).filter((d) => !(d.asNeeded && !d.answer)).sort((a, b) => a.at - b.at);
+  }
+
+  /** How a dose went, in one word. Late is more than an hour after its time. */
+  #went(d) { if (d.answer?.type === 'taken') return !d.asNeeded && d.answer.takenAt - d.at > 3600000 ? 'late' : 'taken'; if (d.answer) return 'skipped'; return d.at > this.now() ? 'ahead' : d.at > this.now() - 12 * 3600000 ? 'open' : 'missed'; }
+
+  /** A month for the grid: { from, to, days: { date: [{ name, time, takenAt, how, … }] } }. */
+  month(month) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month || '')) throw new Error('That isn’t a month.');
+    const from = `${month}-01`; const to = addDays(`${addDays(from, 31).slice(0, 7)}-01`, -1); const days = {};
+    for (const d of this.between(from, to)) (days[keyOf(new Date(d.at))] ||= []).push({ key: d.key, name: d.name, strength: d.strength, amount: d.amount, at: d.at, takenAt: d.answer?.type === 'taken' ? d.answer.takenAt : null, reason: d.answer?.reason || null, asNeeded: Boolean(d.asNeeded), how: this.#went(d) });
+    return { month, from, to, today: keyOf(new Date(this.now())), days };
+  }
+
+  /** The last day your stock covers, if you take every dose as planned. null when that can't be said: no number, or no set times. */
+  lasts(m) {
+    const s = this.current(m.id); const left = this.stockLeft(m); const one = s && units(s.amount); if (!s || left === null || !one || s.kind === 'as_needed') return null;
+    let n = Math.floor(left / one + 1e-9); if (!n) return { date: null, days: 0 };
+    const now = this.now(); const known = readEvents(this.log); let last = null; const today = keyOf(new Date(now));
+    for (let a = now, i = 0; i < 24 && n > 0; i++, a += 31 * DAY) for (const d of dosesBetween(s, a + (i ? 1 : 0), a + 31 * DAY)) { if (known.get(d.key)?.answer) continue; if (n-- <= 0) break; last = d.at; }
+    if (n > 0 || last === null) return null; // longer than two years, or it ends before that
+    const date = keyOf(new Date(last)); return { date, days: Math.round((Date.parse(`${date}T12:00Z`) - Date.parse(`${today}T12:00Z`)) / DAY) };
+  }
+
+  /** What a doctor may want to see: what you take, and how the last days went. Counted, never judged. */
+  sheet(days = 30) {
+    const n = days === 90 ? 90 : 30; const today = keyOf(new Date(this.now())); const from = addDays(today, 1 - n); const all = this.between(from, today).filter((d) => d.at <= this.now());
+    const medicines = this.list().filter((m) => m.status !== 'draft' && (m.status !== 'ended' || all.some((d) => d.medicine_id === m.id))).map((m) => { const mine = all.filter((d) => d.medicine_id === m.id); const c = { taken: 0, late: 0, skipped: 0, missed: 0, open: 0 }; for (const d of mine) c[this.#went(d)]++;
+      return { id: m.id, name: m.name, strength: m.strength, status: m.status, schedule: m.schedule, counts: c, asNeeded: m.schedule.kind === 'as_needed', notes: m.notes }; });
+    const odd = all.map((d) => ({ name: d.name, at: d.at, takenAt: d.answer?.type === 'taken' ? d.answer.takenAt : null, reason: d.answer?.reason || null, how: this.#went(d) })).filter((d) => ['late', 'skipped', 'missed'].includes(d.how));
+    return { from, to: today, days: n, medicines, odd };
   }
 
   #outcome(k) { const a = k?.answer; return { rang: k?.rang ?? null, unconfirmed: Boolean(k?.unconfirmed && !a), answer: a ? { type: a.type, at: a.at, takenAt: a.taken_at, reason: a.reason, event: a.id } : null }; }

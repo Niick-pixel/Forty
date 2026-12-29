@@ -42,10 +42,18 @@ export function trendBody(kind, t, n) {
   return h('div', { class: 'trend trend-card' }, h('div', { class: 'trend-sum' }, h('span', { class: 'figure' }, k.say(avg)), h('span', { class: 'label' }, 'on average')), box, h('footer', { class: 'row', style: { justifyContent: 'space-between' } }, read, goal ? h('span', { class: 'small muted t-key' }, `goal ${k.say(goal)}`) : null));
 }
 
+/** Two groups of days, one dot for each, and a line at each group's average: this is how sure it is. */
+function twoGroups(p, X, Y) {
+  const W = 420; const x = (v) => 104 + ((v - 1) / 4) * (W - 120); const row = (vals, avg, y, cls, name) => { const seen = {}; const g = s('g', { class: cls }); const step = Math.min(5, 78 / Math.max(1, ...Object.values(vals.reduce((o, v) => { o[v] = (o[v] || 0) + 1; return o; }, {}))));
+    for (const v of vals) { const n = seen[v] = (seen[v] || 0) + 1; g.append(s('circle', { cx: x(v) + (n % 2 ? 1 : -1) * Math.floor(n / 2) * step, cy: y, r: 3.4 })); } const t = s('text', { x: 0, y: y + 4 }); t.textContent = name; g.append(t, s('line', { x1: x(avg), x2: x(avg), y1: y - 13, y2: y + 13, class: 'avg' })); return g; };
+  return s('svg', { viewBox: `-2 0 ${W} 74`, class: 'two-groups', role: 'img', 'aria-label': `${Y.name}, one dot for each day. ${p.highs.length} days with more: ${p.high.toFixed(1)} on average. ${p.lows.length} other days: ${p.low.toFixed(1)}.` }, row(p.highs, p.high, 20, 'high', `${p.highs.length} with more`), row(p.lows, p.low, 54, 'low', `${p.lows.length} others`));
+}
+
 export function patternBody(t) {
-  const { found, waiting } = patterns(t.days); const best = waiting.sort((a, b) => b.n - a.n)[0];
-  return h('div', { class: 'goes' },
-    found.map((p) => { const X = KINDS[p.x]; const Y = KINDS[p.y]; return h('p', {}, h('b', {}, p.r > 0 ? `${X.more} goes with ${Y.good}.` : `${X.more} goes with ${Y.good.replace(/^a better/, 'a lower').replace(/^more/, 'less')}.`), ` ${Y.name} was ${p.high.toFixed(1)} on days with ${X.on(p.at)} or more, and ${p.low.toFixed(1)} on the others. From ${p.n} days.`); }),
-    !found.length ? h('p', {}, waiting.length === 6 ? `Too early to say. A pattern needs at least ${MIN_DAYS} days where both things were noted${best.n ? `; ${KINDS[best.x].name.toLowerCase()} and ${KINDS[best.y].name.toLowerCase()} have ${best.n}` : ''}.` : 'Nothing clear in the last year. That’s an answer too.') : null,
+  const own = Object.fromEntries((t.trackers || []).map((x) => [`t:${x.id}`, { name: x.name, more: x.kind === 'yes' ? x.name : `More ${x.name.toLowerCase()}`, on: (v) => (x.kind === 'yes' ? x.name.toLowerCase() : `${Math.round(v * 100) / 100}${x.unit ? ` ${x.unit}` : ''} of ${x.name.toLowerCase()}`), yes: x.kind === 'yes' }])); const all = { ...KINDS, ...own };
+  const { found, waiting, pairs } = patterns(t.days, Object.keys(own)); const best = waiting.sort((a, b) => b.n - a.n)[0];
+  return h('div', { class: `goes ${found.length ? 'many scroll-in' : ''}` },
+    found.map((p) => { const X = all[p.x]; const Y = KINDS[p.y]; return h('div', { class: 'goes-one' }, h('p', {}, h('b', {}, p.r > 0 ? `${X.more} goes with ${Y.good}.` : `${X.more} goes with ${Y.good.replace(/^a better/, 'a lower').replace(/^more/, 'less')}.`), ` ${Y.name} was ${p.high.toFixed(1)} on days with ${X.on(p.at)}${X.yes ? '' : ' or more'}, and ${p.low.toFixed(1)} on the others. From ${p.n} days.`), twoGroups(p, X, Y)); }),
+    !found.length ? h('p', {}, waiting.length === pairs ? `Too early to say. A pattern needs at least ${MIN_DAYS} days where both things were noted${best.n ? `; ${all[best.x].name.toLowerCase()} and ${KINDS[best.y].name.toLowerCase()} have ${best.n}` : ''}.` : 'Nothing clear in the last year. That’s an answer too.') : null,
     h('p', { class: 'small muted', style: { margin: 0 } }, 'Two things going together doesn’t say that one leads to the other. Medicine is never part of this.'));
 }
