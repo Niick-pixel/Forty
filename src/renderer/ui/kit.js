@@ -123,6 +123,19 @@ export function sheet(build, { cls = '', label } = {}) {
   });
 }
 
-/** Nothing to show yet: one line and one thing to do. */
-export const nothing = (text, action = null) => h('div', { class: 'nothing' }, h('p', {}, text), action);
+// What a card will look like once there's something in it, drawn as an outline. Never numbers: only its shape.
+const SHAPES = {
+  line: ['M4 62C30 58 40 34 64 40S104 58 124 34 168 18 196 14', 'M4 74H196'],
+  bars: ['M10 74V50h16v24M38 74V34h16v40M66 74V56h16v18M94 74V24h16v50M122 74V42h16v32M150 74V16h16v58M178 74V36h16v38', 'M4 74H196'],
+  list: ['M14 12a6 6 0 1 0 .1 0M34 18H150', 'M14 34a6 6 0 1 0 .1 0M34 40H180', 'M14 56a6 6 0 1 0 .1 0M34 62H128'],
+  meters: ['M4 12H110M4 24H196', 'M4 40H90M4 52H196', 'M4 66H130M4 76H196'],
+  ring: ['M100 8a32 32 0 1 1-.1 0', 'M100 22a18 18 0 1 1-.1 0'],
+  radar: ['M100 6 134 22 142 52 118 76H82L58 52 66 22Z', 'M100 24 118 32 122 48 110 60H90L78 48 82 32Z'],
+  heat: [0, 1, 2, 3].flatMap((y) => [...Array(10)].map((_, x) => `M${6 + x * 19} ${4 + y * 19}h13v13h-13z`)),
+  lines: ['M4 14H176', 'M4 32H196', 'M4 50H150', 'M4 68H92'],
+};
+const outline = (kind) => { const NS = 'http://www.w3.org/2000/svg'; const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 200 80'); s.setAttribute('class', 'outline'); s.setAttribute('aria-hidden', 'true'); s.append(...SHAPES[kind].map((d) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); return p; })); return s; };
+
+/** Nothing to show yet: the card's shape in outline, one sentence and one thing to do. */
+export const nothing = (text, action = null, shape = null) => h('div', { class: `nothing ${shape ? 'drawn' : ''}`.trim() }, shape ? outline(shape) : null, h('p', {}, text), action);
 export const goTo = (label, href) => h('a', { class: 'btn small', href }, label);

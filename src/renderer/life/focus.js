@@ -1,6 +1,6 @@
 // Focus: pick one thing, start a timer, and see how long it really took.
 import { h, fill, plural, toast } from '../ui/dom.js';
-import { ring, segmented, pill, iconButton } from '../ui/kit.js';
+import { ring, segmented, pill, iconButton, nothing } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { barsChart } from '../ui/charts.js';
 import { pageHead } from '../ui/board.js';
@@ -34,18 +34,19 @@ export function runningCard(s, { small = false } = {}) {
 }
 
 /** Choose a task and minutes. */
-export function startForm(d, { few = 6 } = {}) {
+export function startForm(d, { few = 6, dial = false } = {}) {
   const tasks = tasksOf(d); let pick = null; let min = 25;
   const name = h('input', { type: 'text', placeholder: tasks.length ? 'Or something else' : 'What will you work on?', 'aria-label': 'What will you work on?', maxlength: 200, 'data-keep': 'focus-name', oninput: () => { pick = null; mark(); } });
-  const mins = segmented({ label: 'Minutes', options: MINUTES.map((m) => [m, `${m}`]), value: 25, onChange: (m) => { min = m; } });
-  const rows = tasks.slice(0, few).map((t) => h('button', { class: 'task-pick lg-inset', type: 'button', 'aria-pressed': 'false', onclick: () => { pick = pick === t ? null : t; name.value = ''; if (pick?.min) { min = MINUTES.reduce((a, b) => (Math.abs(b - t.min) < Math.abs(a - t.min) ? b : a)); mins.set(min); } mark(); } }, h('span', { class: 'grow' }, t.title), h('span', { class: 'label' }, t.from)));
+  const mins = segmented({ label: 'Minutes', options: MINUTES.map((m) => [m, `${m}`]), value: 25, onChange: (m) => { min = m; turn(); } });
+  const time = h('div', { class: 'figure focus-time' }); const face = dial ? h('div', { class: 'focus-dial', 'aria-hidden': 'true' }, ring(1, '', time, h('div', { class: 'label' }, 'ready when you are'))) : null; const turn = () => { time.textContent = `${min}:00`; }; turn();
+  const rows = tasks.slice(0, few).map((t) => h('button', { class: 'task-pick lg-inset', type: 'button', 'aria-pressed': 'false', onclick: () => { pick = pick === t ? null : t; name.value = ''; if (pick?.min) { min = MINUTES.reduce((a, b) => (Math.abs(b - t.min) < Math.abs(a - t.min) ? b : a)); mins.set(min); turn(); } mark(); } }, h('span', { class: 'grow' }, t.title), h('span', { class: 'label' }, t.from)));
   const mark = () => rows.forEach((b, i) => b.setAttribute('aria-pressed', String(tasks[i] === pick)));
   const go = act(async (e) => { e.preventDefault(); const t = name.value.trim() ? { title: name.value } : pick; if (!t) { name.focus(); toast('Pick something, or write it down.'); return; } await life.startFocus({ title: t.title, kind: t.kind, refId: t.refId, refDate: t.refDate, plannedMin: min }); });
-  return h('form', { class: 'focus-form', onsubmit: go }, rows.length ? h('div', { class: 'task-list' }, rows) : null, name, h('div', { class: 'row' }, mins, h('span', { class: 'label' }, 'minutes'), h('button', { class: 'btn primary', type: 'submit' }, icon('play'), 'Start')));
+  return h('form', { class: 'focus-form', onsubmit: go }, face, rows.length ? h('div', { class: 'task-list' }, rows) : null, name, h('div', { class: 'row' }, mins, h('span', { class: 'label' }, 'minutes'), h('button', { class: 'btn primary', type: 'submit' }, icon('play'), 'Start')));
 }
 
 export async function renderFocus(view) {
-  const page = h('div', { class: 'life focus-page' }); const main = h('section', { class: 'lg-card focus-main', 'aria-label': 'Focus session' }); const side = h('section', { class: 'lg-card' }); const chart = h('section', { class: 'lg-card focus-chart' });
+  const page = h('div', { class: 'life focus-page fills' }); const main = h('section', { class: 'lg-card focus-main', 'aria-label': 'Focus session' }); const side = h('section', { class: 'lg-card' }); const chart = h('section', { class: 'lg-card focus-chart' });
   page.append(pageHead('Focus', 'One thing at a time. It pauses by itself when the PC sleeps or Forty is closed.'), h('div', { class: 'focus-grid' }, main, side, chart)); view.append(page);
   let gone = false; let run = null; let sig = '';
   async function draw() {
@@ -53,7 +54,7 @@ export async function renderFocus(view) {
     const now = JSON.stringify([f.current && { ...f.current, ms: 0, at: 0 }, f.sessions, f.current ? 0 : tasksOf(d)]); if (now === sig) return; sig = now;
     run?.stop(); run = f.current ? runningCard(f.current) : null;
     const typed = main.querySelector('input[type="text"]')?.value;
-    fill(main, run ? run.el : [h('h2', {}, 'What now?'), startForm(d, { few: 9 })]);
+    fill(main, run ? run.el : [h('h2', {}, 'What now?'), startForm(d, { few: 9, dial: true })]);
     if (typed && !run) main.querySelector('input[type="text"]').value = typed;
     const total = f.sessions.reduce((a, s) => a + s.ms, 0);
     fill(side, h('h2', {}, 'Today'), h('div', { class: 'figure', style: { fontSize: '52px', lineHeight: 1 } }, howLong(Math.round(total / 60000))), h('div', { class: 'label', style: { marginBottom: '10px' } }, f.sessions.length ? `in ${plural(f.sessions.length, 'session')}` : 'No sessions yet.'),
@@ -61,7 +62,7 @@ export async function renderFocus(view) {
         return h('div', { class: 'session' }, h('div', { class: 'item' }, h('span', { class: 'name' }, s.finished ? h('span', { class: 'ok-mark', title: 'Finished' }, icon('check')) : null, s.title), iconButton('close', `Remove “${s.title}”`, act(async () => { const r = await life.removeFocus(s.id); undoToast('Removed.', () => life.restoreFocus(r)); }), { class: 'icon-btn mini' })),
           h('div', { class: 'versus', role: 'img', 'aria-label': `${Math.round(real)} minutes, planned ${s.planned_min}` }, h('i', { class: 'plan', style: { width: `${(s.planned_min / top) * 100}%` } }), h('i', { class: 'real', style: { width: `${(real / top) * 100}%` } })), h('div', { class: 'small muted' }, `${howLong(Math.max(1, Math.round(real)))}, planned ${howLong(s.planned_min)}`)); }),
       h('p', { class: 'small muted', style: { margin: '14px 0 0' } }, f.guess === null ? `Your guesses: after five finished sessions you’ll see whether things take longer than you think, and Today counts with it. ${f.judged} so far.` : Math.abs(f.guess - 1) < 0.1 ? 'Your guesses are close: things take about as long as you plan.' : `Things take you about ${Math.round(Math.abs(f.guess - 1) * 100)} % ${f.guess > 1 ? 'longer' : 'less time'} than you plan (last ${f.judged}).`));
-    fill(chart, h('h2', {}, 'Focused minutes, two weeks'), f.days.some((x) => x.min) ? barsChart(f.days.map((x) => ({ label: nice(x.date), short: x.date.slice(8), value: x.min })), { format: (v) => `${v} min`, ariaLabel: 'Focused minutes per day, last two weeks' }) : h('p', { class: 'muted' }, 'Your first session shows up here.'));
+    fill(chart, h('h2', {}, 'Focused minutes, two weeks'), f.days.some((x) => x.min) ? barsChart(f.days.map((x) => ({ label: nice(x.date), short: x.date.slice(8), value: x.min })), { format: (v) => `${v} min`, ariaLabel: 'Focused minutes per day, last two weeks' }) : nothing('Your first session shows up here.', null, 'bars'));
   }
   await act(draw)();
   const off = window.api.onLifeChanged(draw);

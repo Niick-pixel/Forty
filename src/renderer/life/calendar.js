@@ -56,7 +56,7 @@ function summary(d) {
 
 const fewDone = (d) => 7 - Object.values(d.year).filter((x) => x.done).length;
 function byWeekday(d) {
-  if (fewDone(d) > 0) return nothing(`Your best weekday shows here after 7 days with something done. ${plural(fewDone(d), 'day')} to go.`);
+  if (fewDone(d) > 0) return nothing(`Your best weekday shows here after 7 days with something done. ${plural(fewDone(d), 'day')} to go.`, null, 'bars');
   const rows = NAMES.map((n, i) => { const xs = Object.entries(d.year).filter(([date]) => (weekday(date) + 6) % 7 === i).map(([, x]) => x.done || 0); return { n, count: xs.length, avg: mean(xs) || 0 }; });
   const top = Math.max(1, ...rows.map((r) => r.avg));
   return rows.map((r) => h('div', { class: 'bucket' }, h('div', { class: 'row' }, h('span', { class: 'grow small' }, r.n), h('span', { class: 'figure' }, r.count ? r.avg.toFixed(1) : ''), h('span', { class: 'label' }, `${r.count} d`)), h('div', { class: 'meter' }, h('div', { style: { width: `${(r.avg / top) * 100}%` } }))));
@@ -65,7 +65,7 @@ function byWeekday(d) {
 const CARDS = {
   month: { name: 'Coloured by', w: 14, h: 14, actions: (d) => d.show, part: (d) => [d.month, d.kind, d.days, d.ahead, d.today, d.dates, d.events], draw: (d) => grid(d, d.kind) },
   summary: { name: 'This month', w: 6, h: 6, part: (d) => [d.month, d.days], draw: summary },
-  weekday: { name: 'By day of the week', w: 6, h: 8, part: (d) => d.year, short: (d) => fewDone(d) > 0, draw: byWeekday },
+  weekday: { name: 'By day of the week', w: 6, h: 8, part: (d) => d.year, draw: byWeekday },
   affects: { name: 'What affects what', w: 20, h: 8, part: (d) => d.year, draw: (d) => affects(d.year) },
 };
 const FIRST = [['month', 14, 14], ['summary', 6, 6], ['weekday', 6, 8], ['affects', 20, 8]].map(([id, w, x]) => ({ id, w, h: x }));
@@ -78,7 +78,7 @@ export async function renderCalendar(view, params, tabs = null) {
   const show = segmented({ label: 'Colour the days by', options: Object.entries(VIEWS).map(([id, V]) => [id, V.name]), value: kind, onChange: (v) => { kind = v; try { localStorage.setItem('cal.kind', v); } catch { /* fine */ } if (d) { d.kind = v; board.update(d); } } });
   view.append(h('div', { class: 'life calendar' }, pageHead(title(month), 'Each day, coloured by how it went.', tabs, iconButton('left', 'Previous month', go(-1)), month === now ? null : pill('This month', () => { location.hash = '#/life/plan?view=month'; }), iconButton('right', 'Next month', go(1)), pill('Dates and calendars', () => datesSheet(), { ic: 'flag' }), board.button), board.el));
   const draw = act(async () => { const next = await life.calendar(month); if (gone) return; d = { ...next, kind, show }; board.update(d); });
-  await draw();
+  await draw(); const day = params?.get('day'); if (/^\d{4}-\d\d-\d\d$/.test(day || '')) { history.replaceState(null, '', `#/life/plan?view=month&m=${month}`); act(() => showDay(day))(); } // from Search
   const off = window.api.onLifeChanged(draw);
   return () => { gone = true; off(); board.stop(); };
 }

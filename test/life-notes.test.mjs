@@ -81,6 +81,9 @@ test('trends leave medicine out, and search finds everything in Life', (t) => {
   const tr = s.trends(30); assert.deepEqual(tr.days, { '2026-06-09': { mood: 4 }, '2026-06-10': { habits: 1 } }); assert.ok(!/samplex/i.test(JSON.stringify(tr)));
   s.addPlan({ title: 'Cafe with Ana', date: '2026-01-05', rule: { freq: 'weekly', every: 1, days: [1] } }); s.day.addToList('Buy café'); s.notes.create({ body: 'the cafe on the corner' }); s.day.saveGoal(2026, { title: 'Open a CAFÉ' });
   const m = s.maps.forYear(2026); s.maps.save(m.id, [...m.nodes, { id: 'n1', parent: m.nodes[0].id, text: 'cafe idea' }]);
-  assert.deepEqual(s.find('cafe').map((x) => x.kind), ['Plan, 2026-06-15', 'The List', 'Habit', 'Goal, 2026', 'Note', 'Map, 2026']);
+  assert.deepEqual(s.find('cafe').map((x) => x.kind), ['Plan, 2026-06-15', 'To-do', 'Habit', 'Goal, 2026', 'Note', 'Map, 2026']);
   assert.equal(s.find('sampl')[0].kind, 'Medicine'); assert.deepEqual(s.find('  '), []);
+  // what used to be out of reach: a line of a day, something finished, the three of a day, a book
+  s.day.setLine('2026-06-01', 'Zeppelin over the lake'); const done = s.day.addToList('Zeppelin poster'); s.day.editItem(done, { done: true }); s.day.setTop('2026-06-02', 1, { text: 'Zeppelin model' }); s.day.addBook({ title: 'Zeppelin' });
+  assert.equal(s.find('zeppelin').length, 4);
 });

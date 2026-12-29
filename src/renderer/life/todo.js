@@ -1,6 +1,6 @@
 // To-do: one list, by when. Today, this week, later, someday, and what comes back every day.
 import { h, fill, toast } from '../ui/dom.js';
-import { checkCircle } from '../ui/kit.js';
+import { checkCircle, nothing } from '../ui/kit.js';
 import { pageHead } from '../ui/board.js';
 import { act, nice, habitForm, reason, undoToast } from './forms.js';
 import { todoSheet, editTodo } from './todo-form.js';
@@ -20,7 +20,7 @@ export function renderTodo(view) {
     const mine = ++turn; let d; try { d = await life.todo(); } catch (err) { if (!gone) fill(cols, h('p', { class: 'g-msg bad' }, reason(err))); return; } if (gone || mine !== turn) return;
     const focus = cols.contains(document.activeElement) && document.activeElement.closest('[data-row]')?.dataset.row; const tag = document.activeElement?.tagName; const tops = [...cols.querySelectorAll('.items')].map((x) => x.scrollTop);
     const old = (x) => line(`left:${x.id}`, x.title, `from ${nice(x.on)}`, false, async (on) => { if (!on) return; await life.donePlan(x.id, x.date, true); undoToast('Done.', () => life.donePlan(x.id, x.date, false)); }, () => editTodo('plan', x));
-    const card = (name, rows, none, add) => h('section', { class: 'lg-card todo-card', 'aria-label': name }, h('header', { class: 'row' }, h('h2', { class: 'grow' }, name), h('button', { class: 'btn small', type: 'button', 'aria-label': `Add to ${name}`, onclick: act(add) }, 'Add')), h('div', { class: 'items' }, rows.length ? rows : h('p', { class: 'muted small' }, none)));
+    const card = (name, rows, none, add) => h('section', { class: 'lg-card todo-card', 'aria-label': name }, h('header', { class: 'row' }, h('h2', { class: 'grow' }, name), h('button', { class: 'btn small', type: 'button', 'aria-label': `Add to ${name}`, onclick: act(add) }, 'Add')), h('div', { class: 'items' }, rows.length ? rows : nothing(none, null, 'list')));
     fill(cols,
       card('Today', [...d.left.map(old), ...d.today.map(plan(d)), ...d.sent.map(item())], 'Nothing for today.', () => todoSheet({ date: d.date })),
       card(d.nextWeek ? 'Next week' : 'This week', [...d.week.map(plan(d)), ...d.sentWeek.map(item(d.nextWeek ? 'any day' : 'by Sunday'))], 'Nothing planned.', () => todoSheet({ week: true })),

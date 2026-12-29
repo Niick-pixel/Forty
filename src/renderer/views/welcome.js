@@ -2,7 +2,7 @@
 // changed later in its own place.
 import { h, fill, toast, plural } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { state } from '../state.js';
+import { state, lifeStart } from '../state.js';
 import { choices } from '../ui/kit.js';
 import { addTyped, howOften, soundTest } from '../life/meds.js';
 
@@ -18,7 +18,7 @@ export async function renderWelcome(view) {
   const list = had.length > 1 ? `${had.slice(0, -1).join(', ')} and ${had.at(-1)}` : had[0];
   let at = 0;
   const box = h('section', { class: 'lg-card hero welcome' });
-  const finish = async () => { try { state.settings = await window.api.setSettings({ welcomed: true, knowsName: true, lastSeenVersion: info.version, persistNotice: false }); } catch (err) { said(err); } location.hash = '#/life/today'; };
+  const finish = async () => { try { state.settings = await window.api.setSettings({ welcomed: true, knowsName: true, lastSeenVersion: info.version, persistNotice: false }); } catch (err) { said(err); } location.hash = `#${lifeStart()}`; };
 
   const steps = [
     () => ({
@@ -27,7 +27,7 @@ export async function renderWelcome(view) {
         h('div', {}, h('h3', {}, icon('today'), 'Life'), h('p', {}, 'Your to-dos, habits, reminders and medicine. The medicine alarm keeps ringing until you answer it.')),
         h('div', {}, h('h3', {}, icon('train'), 'Gym'), h('p', {}, `All ${GAMES.length} games, chess, keywords and reviews. Nothing from Gym shows up in Life.`))),
       h('p', { class: 'safe' }, icon('check'), list ? `Mind Gym is now called Forty. Your old training data is safe in Gym: ${list}.` : 'Everything stays on this PC. No account, no tracking.'),
-      h('p', { class: 'muted small' }, 'Switch at the top left, or with Ctrl+1 and Ctrl+2.')],
+      h('p', { class: 'muted small' }, 'Switch at the top left, or with Ctrl+Tab.')],
     }),
     () => {
       const name = h('input', { type: 'text', value: d.me.name || '', maxlength: 60, autocomplete: 'off', placeholder: 'Optional' });
@@ -74,7 +74,7 @@ export async function renderWelcome(view) {
     fill(box, h('p', { class: 'label' }, `${at + 1} of ${n}`), title, s.body,
       h('div', { class: 'actions' }, h('button', { class: 'btn ghost', type: 'button', onclick: finish }, 'Skip the rest'), h('span', { class: 'grow' }),
         at ? h('button', { class: 'btn', type: 'button', onclick: go(-1) }, 'Back') : null,
-        h('button', { class: 'btn primary', type: 'button', onclick: go(1) }, at === n - 1 ? 'Open Today' : 'Next')));
+        h('button', { class: 'btn primary', type: 'button', onclick: go(1) }, at === n - 1 ? 'Start' : 'Next')));
     title.focus({ preventScroll: true });
   }
   view.append(h('div', { class: 'page welcome-page' }, box));

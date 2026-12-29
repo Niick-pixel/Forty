@@ -1,20 +1,20 @@
 // A page made of cards you can move, resize, hide and add. Each card is a function of the page's
 // data; it's only redrawn when its own part changed, and what you're typing stays where it is.
 //   cards: { id: { name, part(d), draw(d, keep), actions?(d), w, h, bare?, whole?, must? } }
-//   short(d): true while there's nothing to show yet, then it's only SHORT rows tall. size(c): its own size now.
+//   size(c): its own size now.
 //   w is in twentieths of the page, h in rows. whole: always full width, and as tall as it says.
-// The page never scrolls: rows stretch to fill the window, and what doesn't fit is on the next page.
+// The page never scrolls and never has a bare corner: rows stretch, cards grow into the room that's left, and
+// what doesn't fit is on the next page.
 import { h, fill } from './dom.js';
 import { iconButton } from './kit.js';
 import { icon } from './icons.js';
 import { motion } from './motion.js';
 import { state } from '../state.js';
-import { COLS, moveCard, sizeCard, pageOut } from '../../shared/look.js';
+import { COLS, moveCard, sizeCard, pageOut, bestPages } from '../../shared/look.js';
 import { pager } from './pages.js';
 import { floatGlass } from './liquid/use.js';
 
 const ROW = [36, 58]; // the smallest and tallest a row gets, gap included, in px
-const SHORT = 3; // one more when the cards are narrow and the button goes under the text
 const narrow = (w) => (w <= 7 ? 10 : COLS);
 
 /** Replaces a card's content but keeps what's being typed, and the cursor. */
@@ -43,16 +43,17 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
   const done = h('button', { class: 'btn small customize', type: 'button', 'aria-pressed': 'false', onclick: () => edit(!editing) }, icon('sliders'), h('span', {}, 'Customize'));
 
   let pages = []; let at = 0; let row = ROW[0]; const me = {};
-  const spanOf = (o) => { const T = cards[o.id]; const c = T.size ? { ...o, ...T.size(o) } : o; const W = grid.clientWidth; const whole = c.whole ?? T.whole; const rows = T.whole ? T.h : c.h || T.h; return { id: c.id, w: whole || W <= 560 ? COLS : W <= 1080 ? narrow(c.w) : c.w, h: !editing && data && T.short?.(data) ? Math.min(SHORT + (W > 1400 ? 0 : 1), rows) : rows, min: T.min, lead: c.lead }; };
+  const spanOf = (o) => { const T = cards[o.id]; const c = T.size ? { ...o, ...T.size(o) } : o; const W = grid.clientWidth; const whole = c.whole ?? T.whole; return { id: c.id, w: whole || W <= 560 ? COLS : W <= 1080 ? narrow(c.w) : c.w, h: T.whole ? T.h : c.h || T.h, min: T.min, lead: c.lead }; };
   const spans = () => {
     const order = [...list]; for (const c of list) { const heir = cards[c.id].heir?.(c); const i = order.findIndex((x) => x.id === heir); if (i >= 0) { const [x] = order.splice(i, 1); order.splice(order.indexOf(c), 0, x); } } // who takes its place when it isn't in it
     const all = order.filter((c) => !box(c.id).el.hidden).map(spanOf); return [...all.filter((c) => c.lead), ...all.filter((c) => !c.lead)]; }; // a card that needs the full width goes first
   /** Puts every card on its page and in its place. The page you're on stays, if it still exists. */
   function layout(move = false) {
     const H = el.clientHeight - (panel.childElementCount ? panel.offsetHeight + gap() : 0); if (!grid.clientWidth || H < 60) return;
-    pages = pageOut(spans(), Math.max(5, Math.floor((H + gap()) / least)));
+    // while you arrange, a card is as big as you make it; otherwise the cards also take the room that's left
+    pages = editing ? pageOut(spans(), Math.max(5, Math.floor((H + gap()) / least))) : bestPages(spans(), H + gap(), { least, most: ROW[1] });
     at = Math.max(0, Math.min(at, pages.length - 1));
-    const now = pages[at] || { rows: 1, cards: [] }; const small = !editing && data && now.cards.some((c) => cards[c.id].short?.(data)); row = Math.min(small ? 42 : ROW[1], (H + gap()) / now.rows);
+    const now = pages[at] || { rows: 1, cards: [] }; row = editing ? Math.min(ROW[1], (H + gap()) / now.rows) : (H + gap()) / now.rows;
     grid.style.gridTemplateRows = `repeat(${now.rows}, ${row}px)`;
     for (const c of list) box(c.id).el.classList.add('away');
     for (const c of now.cards) { const x = box(c.id).el; x.classList.remove('away'); x.style.gridArea = `${c.y + 1} / ${c.x + 1} / span ${c.h} / span ${c.w}`; }
@@ -162,7 +163,7 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
   function edit(on) { editing = on; done.setAttribute('aria-pressed', String(on)); draw(); }
   const clean = (l) => l.filter((c) => cards[c.id]);
   return {
-    el, button: done,
+    el, button: done, fit: () => layout(),
     update(d, layout) { data = d; const next = clean(layout || read()); if (!grid.querySelector('.lifted')) list = next; draw(); },
     get editing() { return editing; },
     stop() { tall.disconnect(); shown.disconnect(); pager.clear(me); boxes.forEach((b) => b.keep.stop?.()); },

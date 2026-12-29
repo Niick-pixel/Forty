@@ -21,6 +21,8 @@ import { openAdd } from './life/add.js';
 import { nowPanel } from './life/now.js';
 import { fit, pager, startPager } from './ui/pages.js';
 import { clearBars } from './ui/board.js';
+import { askBar } from './ui/bar-ask.js';
+import { cleanNav } from '../shared/look.js';
 
 const view = document.getElementById('view');
 const root = document.documentElement;
@@ -53,11 +55,17 @@ const go = (path) => { location.hash = `#${path}`; };
 // ---- the bar
 const brand = h('a', { class: 'brand', href: '#/life/today', title: 'Today' }, logo(), h('span', {}, 'Forty'));
 const sw = glassTabs({ label: 'Space', cls: 'space-switch', onPick: (s) => { if (s !== space || page.startsWith('/settings')) go(last.get(s)); } });
-const dock = glassTabs({ label: 'Pages', cls: 'dock', onPick: (id) => (id === 'more' ? openMore() : go(spaces[space].nav.find((p) => p.id === id).href.slice(1))) });
+const dock = glassTabs({ label: 'Pages', cls: 'dock', onMove: moveTab, onPick: (id) => (id === 'more' ? openMore() : go(spaces[space].nav.find((p) => p.id === id).href.slice(1))) });
 const settingsBtn = iconButton('settings', 'Settings', () => go('/settings'));
 
 // Life: anything on your mind, in one line. Gym: today's training.
 const newBtn = h('button', { class: 'btn primary small new', type: 'button', onclick: () => (space === 'gym' ? go('/gym/train/mix?go=1') : openAdd()) }, icon('plus'), h('span', {}, 'New'));
+
+/** A tab dragged to another place in the bar. Pages that are off keep theirs. */
+async function moveTab(id, before) {
+  const nav = cleanNav(state.settings.nav); const list = nav[space].filter((n) => n.id !== id); const i = before ? list.findIndex((n) => n.id === before) : list.findLastIndex((n) => !n.off) + 1;
+  list.splice(i < 0 ? list.length : i, 0, nav[space].find((n) => n.id === id)); state.settings = await window.api.setSettings({ nav: { ...nav, [space]: list } }); fillDock(); dock.set(lit(nowAt));
+}
 
 function fillDock() {
   const order = state.settings.nav[space].filter((n) => !n.off).map((n) => spaces[space].nav.find((p) => p.id === n.id)).filter(Boolean);
@@ -67,8 +75,8 @@ function fillDock() {
 }
 /** Gym's pages that aren't in the bar. In Life a page you switched off is off: Settings and Search know where it is. */
 const more = () => (space === 'life' ? [] : state.settings.nav[space].filter((n) => n.off).map((n) => spaces[space].nav.find((p) => p.id === n.id)).filter(Boolean));
-/** Which part of the bar a page lights up. Projects are the other side of Goals. */
-const lit = (id) => (!id || id === 'settings' || inBar(space, id) ? id : id === 'projects' && inBar('life', 'year') ? 'year' : more().some((n) => n.id === id) ? 'more' : id);
+/** Which part of the bar a page lights up. */
+const lit = (id) => (!id || id === 'settings' || inBar(space, id) ? id : more().some((n) => n.id === id) ? 'more' : id);
 
 const ABOUT = { home: 'Your training at a glance', chess: 'Play and learn', games: 'All of them', learn: 'Keywords, the map and videos', review: 'Cards that come back', stats: 'Your progress' };
 let nowAt = ''; // the nav id of the page on screen
@@ -113,7 +121,8 @@ const tab = nowPanel();
 let update = null;
 let info = null;
 function showNote() {
-  if (info) showNotice(state.settings, update, info, Boolean(spaceOf(page)) && !isTraining(page) && state.settings.welcomed);
+  askBar(spaceOf(page) === 'life' && page !== '/life/morning' && state.settings.welcomed);
+  if (info) showNotice(state.settings, update, info, !document.querySelector('.bar-ask') && Boolean(spaceOf(page)) && !isTraining(page) && state.settings.welcomed);
 }
 
 // ---- the morning check-in opens by itself the first time you're in Life that day, and only then
@@ -211,8 +220,11 @@ function keys(e) {
     return;
   }
   if (!e.ctrlKey || e.altKey) return;
-  const s = { 1: 'life', 2: 'gym' }[e.key];
-  if (s && !e.shiftKey) { e.preventDefault(); if (s !== space || !spaceOf(page)) go(last.get(s)); }
+  if (e.key === 'Tab') { e.preventDefault(); if (!document.querySelector('dialog[open]')) go(last.get(space === 'life' ? 'gym' : 'life')); return; }
+  if (/^\d$/.test(e.key) && !e.shiftKey && !document.querySelector('dialog[open]')) { // the pages in the bar, from left to right
+    const to = state.settings.nav[space].filter((n) => !n.off)[(Number(e.key) + 9) % 10]; const p = to && spaces[space].nav.find((x) => x.id === to.id);
+    if (p) { e.preventDefault(); go(p.href.slice(1)); }
+  }
   if (e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(e.shiftKey); }
 }
 

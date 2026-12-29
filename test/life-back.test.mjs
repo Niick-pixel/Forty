@@ -10,7 +10,7 @@ import medsModule from '../src/main/life/meds.js';
 import toastsModule from '../src/main/life/toasts.js';
 import storeModule from '../src/main/core/store.js';
 import { nagButtons } from '../src/shared/nag-words.js';
-import { shortNav, cleanNav, SHORT } from '../src/shared/look.js';
+import { shortNav, SHORT, NAV, TODAY, bestPages } from '../src/shared/look.js';
 import { resumePath } from '../src/shared/routes.js';
 
 const D = (d) => `2026-06-${String(d).padStart(2, '0')}`; const T = (d, h, m = 0) => new Date(2026, 5, d, h, m).getTime();
@@ -106,15 +106,36 @@ test('it stays quiet when you were only away for two days, are new, or already a
   assert.equal(space(t, T(10, 9)).today().back, null);
 });
 
-test('five pages, once, and exactly what you had comes back', (t) => {
+test('ten pages after the update, whatever version you come from, and your own bar comes back exactly', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-bar-')); const file = path.join(dir, 'settings.json'); const on = (st) => st.get().nav.life.filter((n) => !n.off).map((n) => n.id);
-  const mine = cleanNav({ life: ['today', 'home', 'meds', 'plan', 'focus', 'year', 'notes', 'me'].map((id) => ({ id })).concat({ id: 'projects', off: true }) });
-  fs.writeFileSync(file, JSON.stringify({ welcomed: true, nav: mine, openOn: 'home', theme: 'day' }));
-  let st = new storeModule.Store(dir); assert.deepEqual(on(st), SHORT); assert.deepEqual([st.get().openOn, st.get().barNote, st.get().theme], ['today', true, 'day']);
-  assert.deepEqual(st.get().nav.gym, mine.gym); const { barBefore } = st.get(); st.set({ ...barBefore, barBefore: null, barNote: false });
-  st = new storeModule.Store(dir); assert.deepEqual(st.get().nav, mine); assert.equal(st.get().openOn, 'home');
-  const few = shortNav({ life: [{ id: 'today' }] }); fs.writeFileSync(file, JSON.stringify({ welcomed: true, nav: few, openOn: 'home' })); st = new storeModule.Store(dir); assert.deepEqual([st.get().nav, st.get().openOn, st.get().barNote], [few, 'today', true]);
-  // 3.0’s bar of four becomes the five too, and can be put back
-  const four = cleanNav({ life: ['today', 'plan', 'year', 'notes'].map((id) => ({ id })).concat(['home', 'todo', 'focus', 'projects', 'cards', 'meds', 'me'].map((id) => ({ id, off: true }))) }); fs.writeFileSync(file, JSON.stringify({ welcomed: true, bar: 3, nav: four, openOn: 'today' })); st = new storeModule.Store(dir); assert.deepEqual(on(st), SHORT); assert.deepEqual(st.get().barBefore.nav, four);
-  assert.deepEqual(on(new storeModule.Store(null)), SHORT);
+  const open = (x) => { fs.writeFileSync(file, JSON.stringify(x)); return new storeModule.Store(dir); };
+  const page = (ids, off = []) => ids.map((id) => ({ id })).concat(off.map((id) => ({ id, off: true })));
+  const cases = {
+    2.6: { nav: { life: page(['calendar', 'home', 'today', 'week', 'focus', 'year', 'maps', 'notes', 'meds', 'me']) }, own: ['plan', 'home', 'today', 'focus', 'year', 'notes', 'meds', 'body'] },
+    2.11: { nav: { life: page(['today', 'home', 'meds', 'plan', 'focus', 'year', 'notes', 'me'], ['projects']) }, own: ['today', 'home', 'meds', 'plan', 'focus', 'year', 'notes', 'body'] },
+    '3.0': { bar: 3, nav: { life: page(['today', 'plan', 'year', 'notes'], ['home', 'todo', 'focus', 'projects', 'cards', 'meds', 'me']) }, own: ['today', 'plan', 'year', 'notes'] },
+    3.1: { bar: 4, nav: { life: page(['today', 'todo', 'plan', 'me', 'meds'], ['home', 'focus', 'projects', 'year', 'notes', 'cards']) }, barBefore: { nav: { life: page(['today', 'home', 'notes'], ['plan', 'todo', 'focus', 'projects', 'year', 'cards', 'meds', 'me']) }, openOn: 'home' }, own: ['today', 'home', 'notes'] },
+  };
+  for (const [v, { own, ...had }] of Object.entries(cases)) {
+    let st = open({ welcomed: true, theme: 'day', openOn: 'today', ...had });
+    assert.deepEqual(on(st), NAV.life, v); assert.deepEqual([st.get().barAsk, st.get().openOn, st.get().theme], [true, 'home', 'day'], v);
+    const back = st.get().barBefore.nav; assert.deepEqual(back.life.filter((n) => !n.off).map((n) => n.id).filter((x) => own.includes(x)), own, v); if (Number(v) >= 2.7) assert.equal(back.life.filter((n) => !n.off && !own.includes(n.id) && !['todo', 'habits'].includes(n.id)).length, 0, v);
+    st.set({ nav: back, barAsk: false }); st = new storeModule.Store(dir); assert.deepEqual([st.get().nav, st.get().barAsk], [back, false], `${v}: asked once`);
+  }
+  assert.deepEqual(shortNav({}).life.filter((n) => !n.off).map((n) => n.id), SHORT); assert.deepEqual([on(new storeModule.Store(null)), new storeModule.Store(null).get().barAsk], [NAV.life, false]);
+});
+
+test('pages without bare corners: every page of cards is full, in every window', () => {
+  for (const room of [430, 520, 600, 700, 800, 900, 1200]) for (const cards of [TODAY, TODAY.slice(0, 9), TODAY.slice(3, 5), [{ id: 'a', w: 5, h: 4 }]]) {
+    const pages = bestPages(cards, room); assert.equal(pages.flatMap((p) => p.cards).length, cards.length);
+    for (const p of pages) { const cell = new Set(); for (const c of p.cards) for (let x = c.x; x < c.x + c.w; x++) for (let y = c.y; y < c.y + c.h; y++) { const k = `${x},${y}`; assert.ok(!cell.has(k), 'cards never overlap'); assert.ok(x >= 0 && x < 20 && y >= 0 && y < p.rows); cell.add(k); } assert.ok(cell.size / (20 * p.rows) > 0.9, `${room}: ${cell.size / (20 * p.rows)}`); }
+  }
+});
+
+test('what you removed comes back for 30 days, habits show their days, and the evening picks tomorrow’s three', (t) => {
+  const s = space(t, T(10, 21)); const h = s.day.addHabit({ name: 'Stretch', rule: { freq: 'daily' } }); s.day.setHabit(h, D(9), true); s.day.setHabit(h, D(10), true);
+  assert.deepEqual(s.day.habitDays(42)[h].days, [D(9), D(10)]); s.day.archiveHabit(h, true); assert.deepEqual(s.removed().habits.map((x) => x.name), ['Stretch']);
+  s.day.archiveHabit(h, false); assert.equal(s.removed().habits.length, 0); assert.deepEqual(s.day.habitDays(42)[h].days, [D(9), D(10)], 'with its days');
+  assert.deepEqual(s.closePage().top, ['', '', '']); s.evening({ top: ['Call the bank', null, null] }); assert.deepEqual(s.day.topThree(D(11)).map((x) => x.text), ['Call the bank', '', '']);
+  assert.equal(s.closePage().top[0], 'Call the bank'); s.evening({ top: [null, 'Run', null] }); assert.deepEqual(s.day.topThree(D(11)).map((x) => x.text), ['Call the bank', 'Run', '']);
 });

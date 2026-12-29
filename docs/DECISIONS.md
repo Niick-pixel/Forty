@@ -248,3 +248,14 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Three reminders are on by default**: 08:00, 13:00 and 21:00. The first two are a nudge, once each. They say nothing on a day with nothing open.
 - **A dose more than an hour early still asks first**, also from the checklist. A tick by accident must not silence an alarm.
 - Rules changed on purpose: Life has no *More*, *Plan tomorrow* is the evening check and no longer asks for a Top 3, and *Me* is Progress.
+
+## 3.2: everything back
+
+- **3.1 cut too deep, so its choices are undone where they removed something.** Kept from it: icons only, `choices`, the checklist, the evening check, three reminders. `docs/V4_PLAN.md` is the plan for 3.2 to 4.0.
+- **The bar is asked about, not decided.** `barAsk` shows three bars in a box that isn't a dialog, so you can look at your pages with each. `barBefore` holds what you had, also from 2.6 on. The question is only for people who used Forty before.
+- **Projects moved into Goals, the map into Notes, Cards into Today, Progress into Body.** Their addresses still open. `NOW` and `HOST` in `shared/look.js` say where an old name went.
+- **`bestPages` lays out cards**: as few pages as possible, then the way whose emptiest page is fullest, then cards grow into what's left. While you arrange, a card is as big as you make it. `min` is how low a card may get.
+- **An empty card shows its shape in outline** (`nothing(text, action, shape)`), never made-up numbers. `scripts/fit-check.cjs` fails when more than a fifth of a page is bare, or a large empty card has no outline. `WHAT=empty` checks a Forty nobody has written in.
+- **Today shows one question at a time** in the checklist, with *more like this* for the rest. Reminders for things that are on the page anyway aren't repeated.
+- **`Ctrl+1` and `Ctrl+2` changed meaning**: they open pages now, and `Ctrl+Tab` switches the space.
+- Tests changed on purpose: the bar after an update (ten instead of five pages), Today's cards (16), the arrangement offer (only for people who arranged Today), the name of The List in search (To-do), and the narrowest card (4 of 20).

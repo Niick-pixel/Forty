@@ -2,7 +2,7 @@
 const path = require('path');
 const { readJson, writeJson } = require('./json-file');
 
-const { LOOK, cleanLook, cleanNav, cleanBoards, cleanSetups, shortNav, SHORT } = require('../../shared/look.js');
+const { LOOK, cleanLook, cleanNav, cleanBoards, cleanSetups, fullNav } = require('../../shared/look.js');
 
 const THEMES = ['night', 'dusk', 'forest', 'sand', 'day'];
 const GLASS = ['auto', 'full', 'balanced', 'off'];
@@ -17,7 +17,7 @@ const DEFAULTS = {
   theme: 'night',
   glass: 'auto', // auto | full | balanced | off
   look: { ...LOOK }, // accents, background, clarity, corners, spacing, size, type
-  nav: shortNav({}), // the order of each bar, and which pages are switched off
+  nav: fullNav({}), // the order of each bar, and which pages are switched off
   boards: {}, // where the cards are: { 'life-home': [{ id, w, h }], ... }; Today's is in life.db
   setups: [], // everything above under a name
   sessionMinutes: 10, // Daily Mix length
@@ -55,10 +55,10 @@ const DEFAULTS = {
   // Difficulty (1.1): 'adaptive' follows your ratings; the others keep levels in a band
   difficultyMode: 'adaptive', // adaptive | easy | medium | hard | expert
 
-  bar: 4, // 4: the five pages of 3.1 were set up once
-  barBefore: null, // { nav, openOn }: what you had before it, so it can be put back
-  barNote: false, // tell about it once
-  openOn: 'today', // home | today | last: the page Forty opens with
+  bar: 5, // 5: the ten pages of 3.2 were set up once
+  barBefore: null, // { nav, openOn }: the bar you had, for "My own" in the question below
+  barAsk: false, // ask once: everything, the short one, or your own
+  openOn: 'home', // home | today | last: the page Forty opens with
   morningCheckin: true, // Life opens with the morning check-in, once a day
   welcomed: false, // the short tour of 2.0 was finished or skipped
   knowsName: false, // was told once that Mind Gym is now called Forty
@@ -210,14 +210,15 @@ class Store {
       if (!times || !raw.dailyReminder || (times.length === 1 && times[0] === '19:00')) delete saved.reminderTimes;
     }
     const fresh = Object.keys(raw).length === 0;
-    // 3.1: Life's bar became five pages, once. The bar you had is kept, so it can be put back.
-    const shorten = !fresh && (Number(raw.bar) || 0) < 4;
-    if (shorten) {
-      const was = { nav: saved.nav || cleanNav({}), openOn: saved.openOn || 'home' };
-      Object.assign(saved, { nav: shortNav(was.nav), openOn: was.openOn === 'home' ? 'today' : was.openOn, barBefore: was, barNote: raw.welcomed === true });
+    // 3.2: all ten pages, and a question which bar you want. 3.0 and 3.1 had cut it down; what you had before
+    // them is only known if you came straight from 2.x, so the question doesn't rely on it.
+    const widen = !fresh && (Number(raw.bar) || 0) < 5;
+    if (widen) {
+      const mine = (Number(raw.bar) || 0) >= 4 && saved.barBefore ? saved.barBefore : { nav: saved.nav || cleanNav({}), openOn: saved.openOn || 'home' };
+      Object.assign(saved, { nav: fullNav(mine.nav), openOn: mine.openOn === 'last' ? 'last' : 'home', barBefore: mine, barAsk: raw.welcomed === true });
     }
-    this.data = { ...structuredClone(DEFAULTS), ...(fresh ? firstRun : {}), ...saved, habitDefaults: HABIT_DEFAULTS, bar: 4 };
-    if (migrate || shorten) writeJson(this.file, this.data);
+    this.data = { ...structuredClone(DEFAULTS), ...(fresh ? firstRun : {}), ...saved, habitDefaults: HABIT_DEFAULTS, bar: 5 };
+    if (migrate || widen) writeJson(this.file, this.data);
   }
 
   get() {
@@ -236,7 +237,7 @@ class Store {
 
   reset() {
     const bounds = this.data.windowBounds;
-    this.data = { ...structuredClone(DEFAULTS), windowBounds: bounds, habitDefaults: HABIT_DEFAULTS, bar: 4 };
+    this.data = { ...structuredClone(DEFAULTS), windowBounds: bounds, habitDefaults: HABIT_DEFAULTS, bar: 5 };
     writeJson(this.file, this.data);
     return this.get();
   }

@@ -36,6 +36,12 @@ The kit is four things in `src/renderer/ui/`: `liquid/glass.js`, `liquid/glass.c
 **Cards with little in them**
 - A card without data gets `short` in its board entry and shows `nothing('One sentence.', oneAction)`. No tall empty box, no lone dash, no chart with one point. Say how many days are missing.
 - Never invent numbers to fill a card.
+- `nothing(text, action, shape)` can draw a faint outline of what will be there: line, bars, list, meters, ring, radar, heat, lines.
+
+**Pages and cards (since 3.2)**
+- Ten pages in Life. All are in the bar; a page that's switched off is still one click away under More.
+- Boards turn pages instead of scrolling. Give a card the smallest height it still works at (`min`), and it goes to the next page before it gets cut.
+- `npm run fit:check` finds pages that scroll, content that's cut off, and empty areas over 20%. `WHAT=empty` does the same for a Forty nobody has written in.
 
 **Good to know**
 - `ui/pages.js` lets a tall page flow into columns. A card that goes on in the next column gets the class `split`: Chromium draws `backdrop-filter` over the text there, so it has a denser fill and no blur.

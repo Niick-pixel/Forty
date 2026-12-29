@@ -9,6 +9,8 @@ const MOVED = [
   [/^\/life\/week$/, '/life/plan?view=week'],
   [/^\/life\/calendar$/, '/life/plan?view=month'],
   [/^\/life\/maps$/, '/life/notes?view=map'],
+  [/^\/life\/cards$/, '/life/today'],
+  [/^\/life\/me$/, '/life/body'],
   [/^\/mix$/, '/gym/train/mix'],
   [/^\/checkin$/, '/gym/train/checkin'],
   [/^\/marathon$/, '/gym/train/marathon'],

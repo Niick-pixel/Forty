@@ -1,5 +1,6 @@
 // How Forty uses the glass kit (glass.js and glass.css next to this file, which stay as they are).
-//   glassTabs({ label, onPick })   a switch with a moving lens; .fill(items), .set(value or null)
+//   glassTabs({ label, onPick, onMove })   a switch with a moving lens; .fill(items), .set(value or null).
+//                                          onMove(value, before): an item was dragged in front of another (null: to the end)
 //   floatGlass(el, options)        a bar, a button, a panel or a dialog; returns the kit's handle
 import { h, fill } from '../dom.js';
 import { glass, light, adapt, glassSwitch } from './glass.js';
@@ -25,9 +26,26 @@ function drop(root) {
 }
 
 /** items: [{ value, label, icon?, title? }]. A pick always tells, also the one you're on: it leads back to its page. */
-export function glassTabs({ label, cls = '', onPick }) {
+export function glassTabs({ label, cls = '', onPick, onMove = null }) {
   const el = h('span', { class: `lg-tabs ${cls}`.trim() }); let root = null; let sw = null; let items = [];
   const at = () => [...root.querySelectorAll('button')].findIndex((b) => b.getAttribute('aria-checked') === 'true');
+  /** Dragging an item moves the item itself. It listens before the kit does, so its lens stays where it is. */
+  function reorder() {
+    root.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('button'); if (!b || e.button || b.dataset.value === 'more') return;
+      e.stopImmediatePropagation(); const x0 = e.clientX; const all = [...root.querySelectorAll('button')].filter((x) => x.dataset.value !== 'more'); let before; let on = false;
+      const move = (ev) => {
+        const by = ev.clientX - x0; if (!on && Math.abs(by) < 8) return; on = true; root.classList.add('moving'); b.classList.add('held'); b.style.translate = `${by}px 0`;
+        const rest = all.filter((x) => x !== b); before = rest.find((x) => { const r = x.getBoundingClientRect(); return ev.clientX < r.left + r.width / 2; }) || null; rest.forEach((x) => x.classList.toggle('drop', x === before)); root.classList.toggle('drop-end', !before);
+      };
+      const end = (ev) => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); root.classList.remove('moving', 'drop-end'); all.forEach((x) => x.classList.remove('held', 'drop')); b.style.translate = '';
+        if (ev.type !== 'pointerup') return; if (on) { onMove(b.dataset.value, before?.dataset.value ?? null); return; }
+        sw.choose(items.findIndex((x) => x.value === b.dataset.value), root.classList.contains('none')); tell();
+      };
+      addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+    }, true);
+  }
   const tell = () => { root.classList.remove('none'); onPick(items[at()].value); };
   return {
     el,
@@ -37,7 +55,7 @@ export function glassTabs({ label, cls = '', onPick }) {
       items = next;
       root = h('div', { class: 'lg-switch none', role: 'radiogroup', 'aria-label': label }, h('span', { class: 'lg-bar' }),
         items.map((x, i) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(i === 0), 'data-value': x.value, title: x.title || null }, x.icon || null, h('span', {}, x.label))), h('span', { class: 'lg-thumb', 'aria-hidden': 'true' }));
-      root.style.setProperty('--n', items.length); fill(el, root); sw = glassSwitch(root); adapt(root.querySelector('.lg-bar'));
+      root.style.setProperty('--n', items.length); fill(el, root); if (onMove) reorder(); sw = glassSwitch(root); adapt(root.querySelector('.lg-bar'));
       // after the kit's own listeners, which have moved the choice by now
       let down = false;
       root.addEventListener('pointerdown', () => { down = true; });
