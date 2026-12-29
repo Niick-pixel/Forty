@@ -54,5 +54,6 @@ export function normalizeResult(r, meta) {
     performance: clamp01(r.performance ?? accuracy),
     timeMs: Math.max(0, Math.round(Number(r.timeMs) || 0)),
     seed: String(r.seed ?? ''),
+    ...(Number.isInteger(r.hints) && r.hints >= 0 ? { hints: r.hints } : {}), // only games that count them
   };
 }

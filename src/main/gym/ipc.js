@@ -15,7 +15,7 @@ const ID = /^[a-z0-9-]{1,80}$/;
  */
 function registerGymIpc({
   ipcMain, dialog, store, stats, ratings, bank, dateKey, getWindow, engines, knowledge, media, srs, ai, reminders,
-  onActivity = () => {}, testReminder = () => {}, providers, learning, sessions,
+  onActivity = () => {}, testReminder = () => {}, providers, learning, sessions, daily, ownChess,
 }) {
   const handle = (channel, fn) => ipcMain.handle(channel, (_e, ...args) => fn(...args));
 
@@ -171,6 +171,17 @@ function registerGymIpc({
   handle('stats:home', () => ({ // the last rounds and a year of days, for Gym's Home, score and calendar
     days: stats.recentDays(365), rounds: stats.history().filter((r) => Date.now() - r.at < 28 * 86400000).map((r) => ({ at: r.at, gameId: r.gameId, accuracy: r.accuracy, skills: r.skills })),
   }));
+  /** What the daily five, the skill paths and the milestones are worked out from. Nothing of it is stored twice. */
+  const played = (r) => ({ gameId: r.gameId, skills: r.skills, difficulty: r.difficulty, performance: r.performance, accuracy: r.accuracy, timeMs: r.timeMs, at: r.at, ...(r.hints === undefined ? {} : { hints: r.hints }) });
+  handle('gym:records', () => ({
+    rounds: stats.history().filter((r) => ID.test(r.gameId || '') && Number.isFinite(r.at)).map(played), ratings: ratings.all(), daily: daily.all(),
+    keywords: Object.values(stats.data.keywords).map((k) => k.first).filter(Number.isFinite), watched: media.list().filter((v) => v.watchedAt && v.recall?.main).map((v) => v.watchedAt),
+    reviews: Object.entries(stats.data.days).filter(([, d]) => d.reviews).sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, d]) => ({ date, n: d.reviews })), lessons: Object.values(store.get().chessProgress || {}).filter((x) => x?.done).length,
+  }));
+  handle('chess:moments', () => ownChess.all());
+  handle('chess:reviewed', (list) => ownChess.add(list));
+  handle('chess:solved', (id) => ownChess.solved(str(id, 40)));
+  handle('daily:save', (date, r = {}) => { if (!ID.test(r.gameId || '')) throw new Error('Unknown game'); const unit = (v) => Math.max(0, Math.min(1, Number(v) || 0)); return daily.save(str(date, 10), { gameId: r.gameId, difficulty: num(r.difficulty, 1, 10, 5), performance: unit(r.performance), accuracy: unit(r.accuracy), timeMs: num(r.timeMs, 0, 86400000, 0), usual: r.usual === null || r.usual === undefined ? null : unit(r.usual) }); });
   handle('stats:streak', () => stats.streak(store.get().restDaysPerWeek));
   handle('stats:curiosity', () => curiosityMap({ bank, explored: stats.data.keywords, now: Date.now() }));
 
@@ -196,16 +207,17 @@ function registerGymIpc({
   handle('stats:record', (result, meta) => {
     if (validateMeta(meta).length) throw new Error('Invalid game meta');
     const r = normalizeResult(result || {}, meta);
-    const { newBest } = stats.record(r);
+    const { newBest, at } = stats.record(r);
     const changes = ratings.record(r);
     onActivity();
-    return { result: r, newBest, changes };
+    return { result: r, newBest, changes, at };
   });
   handle('stats:practice', (ms) => { stats.recordPractice(num(ms, 0, 30 * 60 * 1000, 0)); onActivity(); return true; });
   handle('stats:summary', () => ({ ...stats.summary(), ratings: ratings.all() }));
   handle('stats:reset', () => {
     stats.reset();
     ratings.reset();
+    daily.reset(); ownChess.reset();
     return true;
   });
   handle('stats:export', async (format) => {

@@ -50,6 +50,11 @@ const DEFAULTS = {
   quietEnd: '07:00',
   dailyGoalMinutes: 10, // shown on the taskbar button and in the tray
   taskbarProgress: true,
+  small: false, // the small window for the desktop
+  smallTop: true, // it stays above other windows
+  smallNames: false, // it says which medicine is next, not only when
+  smallAt: null, // where you put it: { x, y }
+  dayLight: false, // the background gets brighter in the morning and warmer in the evening
   uiSounds: false, // soft sounds for a tick and a glass of water
   gameSounds: true, // tones in games like Simon
 
@@ -171,6 +176,7 @@ function sanitize(partial) {
           };
         }
         break;
+      case 'smallAt': if (v === null || (v && Number.isFinite(v.x) && Number.isFinite(v.y))) out[k] = v && { x: Math.round(v.x), y: Math.round(v.y) }; break;
       case 'windowBounds':
         if (v === null || (v && ['x', 'y', 'width', 'height'].every((p) => Number.isFinite(v[p])))) out[k] = v;
         break;

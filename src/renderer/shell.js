@@ -15,6 +15,7 @@ import { tellIssues } from './views/data.js';
 import { renderWhatsNew } from './views/whats-new.js';
 import { renderWelcome } from './views/welcome.js';
 import { showNotice } from './ui/notice.js';
+import { applyDayLight } from './ui/day-light.js';
 import { applyLook } from './ui/look.js';
 import { glassTabs, floatGlass, startGlass, setTone } from './ui/liquid/use.js';
 import { openAdd } from './life/add.js';
@@ -249,7 +250,7 @@ async function main() {
   if (info.dev) routes.push([/^\/dev\/glass$/, 'dev', async (v, p) => (await import('./dev/glass.js')).renderGallery(v, p)]);
 
   startQuality(info);
-  applyLook();
+  applyLook(); applyDayLight();
   startGlass();
   buildBar();
   window.api.onBlur(() => { root.dataset.idle = ''; });
@@ -258,7 +259,7 @@ async function main() {
     const themed = s.theme !== root.dataset.theme; const barred = JSON.stringify(s.nav) !== JSON.stringify(state.settings.nav);
     state.settings = s;
     root.dataset.theme = s.theme;
-    applyLook();
+    applyLook(); applyDayLight();
     if (themed) setTone();
     if (barred) { fillDock(); showSpace(space, page.startsWith('/settings') ? 'settings' : nowAt); }
     applyQuality();

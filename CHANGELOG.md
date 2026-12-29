@@ -1,5 +1,27 @@
 # Changelog
 
+## 4.0.0: Gym, and the finish
+
+The last of five parts. Gym gets the same care as Life, the year gets an ending, and there's a small window for your desktop.
+
+**Every game has its own picture.** 176 of them, drawn for the game, so you find one by looking. The games page also filters by *new to me* and *not for a while*.
+
+**The daily five.** Five short games a day, the same five for everyone on that date, one try each. You play against your own average: bronze, silver or gold. A calendar keeps your days, and you can copy the result as a picture that gives nothing away.
+
+**Skill paths.** Ten levels for each of the nine skills. A level asks for three good rounds, shows which games count, and says what's next. Your past rounds are in it already.
+
+**Milestones.** 68 of them, for real things: the first win at Go, a hundred days, a hard sudoku without hints. They live in Gym's Stats, and a new one is a line in the result, not a pop-up.
+
+**Your own chess games teach you.** Press *Review my game* after playing Stockfish, and the positions where another move was much better become a lesson in the Chess Academy.
+
+**Gym isn't empty at the start.** Before your first round, Home shows five games to try. Train shows the whole session as a row of games, and you can swap any of them.
+
+**A small window for the desktop.** The glass of water, your next thing and your next dose, in the corner you choose. Tick, drink and add from there. It says when the next dose is, not which one, unless you want that. It's off until you turn it on in Settings, Window and startup.
+
+**Your year as a story.** Up to twelve pages: nights, books, moving, runs, best days, your own lines, what you wanted to change each month. The last one is a poster to save as a picture. You choose what's on it, and medicine never is. It's on the Goals page.
+
+**Light that follows the day.** The background gets a little brighter in the morning and warmer in the evening. Off by default, in Settings, Appearance.
+
 ## 3.5.0: from someday to an hour
 
 The fourth of five parts on the way to 4.0. To-dos, the week, goals, focus and notes now work together.

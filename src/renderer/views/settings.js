@@ -71,7 +71,7 @@ export async function renderSettings(el, params) {
   const { reminders, startup } = habitSection(save, field, toggle, number);
   const key = (k, what) => field(what, null, h('span', {}, k.split(' ').map((x) => [h('kbd', {}, x), ' '])));
   const content = {
-    look: [card(field('Theme', 'Day and Sand are light, the others dark.', h('div', { class: 'theme-picks', role: 'radiogroup', 'aria-label': 'Theme' }, THEMES.map(([id, name]) => h('button', { type: 'button', role: 'radio', class: 'theme-pick', 'data-theme': id, 'aria-checked': String(s.theme === id), onclick: async (e) => { for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); await save({ theme: id }); } }, h('i', {}), name))))), glassCard(save, field, glassWhy, showWhy, s), card(field('Small sounds', 'A soft tick when something is done, a pour for a glass of water. Never for medicine.', toggle('uiSounds'))), info.dev ? card(field('Glass gallery', 'Every material and component, with a frame counter.', h('a', { class: 'btn small', href: '#/dev/glass' }, 'Open'))) : null],
+    look: [card(field('Theme', 'Day and Sand are light, the others dark.', h('div', { class: 'theme-picks', role: 'radiogroup', 'aria-label': 'Theme' }, THEMES.map(([id, name]) => h('button', { type: 'button', role: 'radio', class: 'theme-pick', 'data-theme': id, 'aria-checked': String(s.theme === id), onclick: async (e) => { for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); await save({ theme: id }); } }, h('i', {}), name))))), glassCard(save, field, glassWhy, showWhy, s), card(field('Light that follows the day', 'The background is a little brighter in the morning and warmer in the evening. Your theme and colours stay as they are.', toggle('dayLight')), field('Small sounds', 'A soft tick when something is done, a pour for a glass of water. Never for medicine.', toggle('uiSounds'))), info.dev ? card(field('Glass gallery', 'Every material and component, with a frame counter.', h('a', { class: 'btn small', href: '#/dev/glass' }, 'Open'))) : null],
     personal: [personalSection(save, field)],
     bar: [barSection(save)],
     life: [life],
@@ -89,7 +89,11 @@ export async function renderSettings(el, params) {
     card(field('Show streaks', 'Days trained in a row, on Home, Train and in Stats.', toggle('showStreaks')), field('Rest days per week', 'Days off that don’t break a streak (rolling 7 days). Rest is part of training.', select('restDaysPerWeek', [[0, 'None'], [1, 'One'], [2, 'Two'], [3, 'Three']], Number)))],
     checkins: [reminders],
     channels: [channels],
-    window: [startup, h('h3', {}, 'Focus Point'), card(
+    window: [startup, h('h3', {}, 'A small window for the desktop'), card(
+      field('Show it', 'A glass of water, your next thing and your next dose, in a corner you choose. Drag it by its name. It remembers its place.', toggle('small')),
+      field('Keep it above other windows', null, toggle('smallTop')),
+      field('Say which medicine is next', 'Off: it only says when, so nobody reads the name over your shoulder.', toggle('smallNames'))),
+    h('h3', {}, 'Focus Point'), card(
       field('Keep Focus Point breaks working when maximized', 'With an auto-hidden taskbar, a maximized window looks "fullscreen" to Focus Point and it would hold your breaks. This keeps Forty one pixel short of that.', toggle('safeMaximize')),
       field('Allow fullscreen (F11)', 'Warning: true fullscreen makes Focus Point postpone its breaks while you train. Forty is screen time, not rest.', toggle('allowFullscreen'), 'warn'))],
     sources: [online],

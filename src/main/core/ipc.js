@@ -1,6 +1,7 @@
 // IPC shared by both spaces: settings, keys, cache, updates, the window. Arguments are validated here.
 const fs = require('fs');
 const path = require('path');
+const { clipboard, nativeImage, ClipboardItem } = require('electron');
 const { isAllowedLink } = require('./links');
 const { buildExport, readExport, stageImport } = require('./transfer');
 
@@ -67,6 +68,10 @@ function registerCoreIpc({ ipcMain, app, shell, store, secrets, cache, updater, 
 
   // --- app
   handle('app:info', () => ({ version: app.getVersion(), packaged: app.isPackaged, platform: process.platform, ...appInfo() }));
+  handle('app:copyPicture', async (data) => {
+    const m = typeof data === 'string' && data.length < 20e6 && /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(data); if (!m) throw new Error('That isn’t a picture.');
+    const img = nativeImage.createFromBuffer(Buffer.from(m[1], 'base64')); if (img.isEmpty()) throw new Error('That isn’t a picture.'); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([img.toPNG()], { type: 'image/png' }) })]); return true;
+  });
   handle('app:openExternal', (url) => {
     if (!isAllowedLink(url)) return false;
     shell.openExternal(url);

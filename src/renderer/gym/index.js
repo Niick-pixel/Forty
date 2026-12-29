@@ -14,6 +14,9 @@ import { renderMap } from './views/map.js';
 import { renderSkill, renderMarathon, renderPlaylists, renderPlaylist } from './views/modes.js';
 import { renderWatch, renderRecall, renderLearned } from './views/watch.js';
 import { renderCheckin } from './views/checkin.js';
+import { renderFive } from './views/five.js';
+import { renderPaths, renderPath } from './views/paths.js';
+import { renderMilestones } from './views/milestones.js';
 import { renderAcademy, renderLesson } from './views/academy.js';
 
 export const nav = [
@@ -36,6 +39,9 @@ const learn = (tab, render) => (view, params) => {
 export const routes = [
   [/^\/gym\/home$/, 'home', renderHome],
   [/^\/gym\/train$/, 'train', renderTrain],
+  [/^\/gym\/five$/, 'train', renderFive],
+  [/^\/gym\/train\/paths$/, 'train', renderPaths],
+  [/^\/gym\/train\/path\/([a-z-]+)$/, 'train', renderPath],
   [/^\/gym\/train\/mix$/, 'train', renderMix],
   [/^\/gym\/train\/checkin$/, 'train', renderCheckin],
   [/^\/gym\/train\/marathon$/, 'train', renderMarathon],
@@ -54,11 +60,14 @@ export const routes = [
   [/^\/gym\/learn\/learned$/, 'learn', learn('learned', renderLearned)],
   [/^\/gym\/review$/, 'review', renderReview],
   [/^\/gym\/review\/cards$/, 'review', renderCards],
+  [/^\/gym\/stats\/milestones$/, 'stats', renderMilestones],
   [/^\/gym\/stats$/, 'stats', renderStats],
 ];
 
+const PAGES = [['The daily five', '#/gym/five'], ['Skill paths', '#/gym/train/paths'], ['Milestones', '#/gym/stats/milestones']];
 export async function search(q) {
+  const pages = PAGES.filter(([l]) => l.toLowerCase().includes(q.trim().toLowerCase())).map(([label, href]) => ({ label, kind: 'Page', href }));
   const games = searchGames(q).slice(0, 6).map(({ meta }) => ({ label: meta.name, kind: 'Game', href: `#/gym/play/${meta.id}` }));
   const keywords = (await window.api.searchKeywords(q, { limit: 8 })).map((k) => ({ label: k.term, kind: k.domainLabel, href: `#/gym/learn/keyword/${k.id}` }));
-  return [...games, ...keywords];
+  return [...pages, ...games, ...keywords];
 }

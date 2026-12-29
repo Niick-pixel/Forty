@@ -10,7 +10,8 @@ import { SKILLS, SKILL_LABELS } from '../../../shared/game-contract.js';
 import { LENGTHS, MOODS, matches, minutesOf, recentGames } from '../../../shared/browse.js';
 import { parseSeedCode } from '../../../shared/rng.js';
 
-const chosen = { q: '', length: '', mood: '', tab: '' }; // kept while the app is open
+const MET = [['new', 'New to me'], ['long', 'Not for a while']]; const WHILE = 30 * 86400000;
+const chosen = { q: '', length: '', mood: '', met: '', tab: '' }; // kept while the app is open
 
 export function gameCard({ meta }, { favs, onFav, compact = false }) {
   const on = favs.has(meta.id);
@@ -25,6 +26,8 @@ export function gameCard({ meta }, { favs, onFav, compact = false }) {
 
 export async function renderGames(el) {
   const recent = recentGames((await window.api.mixContext()).recent).map(byId).filter(Boolean);
+  const last = new Map(); for (const r of (await window.api.gymRecords()).rounds) last.set(r.gameId, Math.max(r.at, last.get(r.gameId) || 0));
+  const metBefore = (m) => !chosen.met || (chosen.met === 'new' ? !last.has(m.id) : last.has(m.id) && Date.now() - last.get(m.id) > WHILE);
   let favs = new Set(state.settings.favourites || []);
   const onFav = async (id) => {
     const next = new Set(favs); if (!next.delete(id)) next.add(id);
@@ -34,19 +37,19 @@ export async function renderGames(el) {
   const opts = { get favs() { return favs; }, onFav };
   const count = h('span', { class: 'muted', role: 'status' }); const box = shelf({ minW: 216, height: 158, label: 'Games' }); const none = h('div', { class: 'lg-card hero', hidden: true });
   const pick = (key, label, list) => h('select', { 'aria-label': label, onchange: (e) => { chosen[key] = e.target.value; draw(); } }, h('option', { value: '' }, label), list.map(([v, t]) => h('option', { value: v, selected: chosen[key] === v }, t)));
-  const selects = [pick('length', 'Any length', LENGTHS), pick('mood', 'Any mood', MOODS)];
+  const selects = [pick('length', 'Any length', LENGTHS), pick('mood', 'Any mood', MOODS), pick('met', 'Played or not', MET)];
   const filter = h('input', { type: 'search', value: chosen.q, placeholder: 'Find a game', 'aria-label': 'Find a game', oninput: () => { chosen.q = filter.value; draw(); } });
-  const clearBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => { Object.assign(chosen, { q: '', length: '', mood: '', tab: '' }); filter.value = ''; selects.forEach((s) => { s.value = ''; }); draw(); filter.focus(); } }, 'Clear');
+  const clearBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => { Object.assign(chosen, { q: '', length: '', mood: '', met: '', tab: '' }); filter.value = ''; selects.forEach((s) => { s.value = ''; }); draw(); filter.focus(); } }, 'Clear');
 
   const tatham = (g) => g.meta.id.startsWith('tatham-');
   const TABS = { '': { name: 'All', has: () => true }, recent: { name: 'Recent', has: (g) => recent.includes(g) }, fav: { name: 'Favourites', has: (g) => favs.has(g.meta.id) }, ...Object.fromEntries(SKILLS.map((s) => [s, { name: SKILL_LABELS[s], has: (g) => !tatham(g) && g.meta.skills[0] === s }])), tatham: { name: 'Simon Tatham', has: tatham } };
   const tabs = new Map(Object.entries(TABS).map(([id, t]) => [id, h('button', { class: 'chip', type: 'button', onclick: () => { chosen.tab = id; draw(); } }, t.name, h('span', { class: 'n' }))]));
 
   function draw(keep = false) {
-    const fits = GAMES.filter((g) => matches(g.meta, { q: chosen.q, length: chosen.length, mood: chosen.mood })); const tab = TABS[chosen.tab] || TABS[''];
+    const fits = GAMES.filter((g) => matches(g.meta, { q: chosen.q, length: chosen.length, mood: chosen.mood }) && metBefore(g.meta)); const tab = TABS[chosen.tab] || TABS[''];
     for (const [id, b] of tabs) { const n = fits.filter(TABS[id].has).length; b.lastChild.textContent = ` ${n}`; b.setAttribute('aria-pressed', String(id === chosen.tab)); }
     const found = chosen.tab === 'recent' ? recent.filter((g) => fits.includes(g)) : fits.filter(tab.has);
-    clearBtn.hidden = !(chosen.q.trim() || chosen.length || chosen.mood || chosen.tab);
+    clearBtn.hidden = !(chosen.q.trim() || chosen.length || chosen.mood || chosen.met || chosen.tab);
     count.textContent = `${found.length} of ${GAMES.length} games`;
     none.hidden = found.length > 0; fill(none, h('p', {}, chosen.tab === 'fav' && !favs.size ? 'No favourites yet. The heart on a game adds it here.' : chosen.tab === 'recent' && !recent.length ? 'Games you play turn up here.' : 'No game fits all of that. Take one filter away.'));
     box.show(found, (g) => gameCard(g, { ...opts, favs, compact: true }), { keep });

@@ -4,11 +4,13 @@ import { byId } from '../games/registry.js';
 import { makeRng, randomSeed, formatSeedCode } from '../../../shared/rng.js';
 import { SKILL_LABELS } from '../../../shared/game-contract.js';
 import { state } from '../../state.js';
+import { finished } from './milestones.js';
 import { levelName, applyMode, MODE_LABELS } from '../../../shared/difficulty.js';
 
 /**
  * @param {HTMLElement} el
  * @param {{ gameId: string, seed?: string, difficulty?: number, autostart?: boolean,
+ *           once?: boolean (one try at a fixed level), onResult?: (result) => Promise,
  *           onDone?: (outcome: object|null) => void, doneLabel?: string, subtitle?: string }} opts
  * @returns {() => void} cleanup
  */
@@ -59,18 +61,19 @@ export async function mountGame(el, opts) {
       presets.forEach((b, i) => b.setAttribute('aria-pressed', String(levelName(difficulty) === MODE_LABELS[bands[i]])));
       updateSeed();
     };
+    const level = opts.once ? h('p', { class: 'muted' }, `Level ${difficulty}, ${levelName(difficulty).toLowerCase()}. The same for everyone today.`) : null;
     const startBtn = h('button', { class: 'btn primary', type: 'button', onclick: play }, 'Start (Enter)');
     const overlay = h('div', { class: 'play-overlay' }, h('div', { class: 'play-panel' },
       h('p', {}, meta.blurb),
       h('ul', {}, meta.howTo.map((x) => h('li', {}, x))),
-      h('div', { class: 'row', style: { justifyContent: 'center', marginBottom: '16px' } },
+      level || h('div', { class: 'row', style: { justifyContent: 'center', marginBottom: '16px' } },
         h('span', { class: 'muted' }, 'Level'),
         h('span', { class: 'stepper' },
           h('button', { class: 'btn small', type: 'button', 'aria-label': 'Easier', onclick: () => set(difficulty - 1) }, '−'),
           out,
           h('button', { class: 'btn small', type: 'button', 'aria-label': 'Harder', onclick: () => set(difficulty + 1) }, '+')),
         name),
-      h('div', { class: 'chips level-presets', role: 'group', 'aria-label': 'Difficulty' }, presets),
+      level ? null : h('div', { class: 'chips level-presets', role: 'group', 'aria-label': 'Difficulty' }, presets),
       startBtn));
     fill(stage, overlay);
     set(difficulty);
@@ -155,11 +158,14 @@ export async function mountGame(el, opts) {
       toast(`Could not save the result: ${err.message}`);
     }
     game?.destroy();
+    await opts.onResult?.(saved?.result || raw);
+    const line = h('p', { class: 'stone-line', role: 'status', hidden: true });
+    if (saved?.at) finished(saved.at).then((xs) => { if (!xs.length) return; line.hidden = false; line.textContent = `Milestone: ${xs.map((a) => a.title.toLowerCase()).join(', ')}.`; }).catch(() => {});
     const r = saved?.result || raw;
     const change = saved?.changes?.[meta.skills[0]];
     const delta = change ? change.after - change.before : 0;
     const again = h('button', { class: 'btn primary', type: 'button', onclick: () => { seed = randomSeed(); updateSeed(); play(); } }, opts.onDone ? 'Play again' : 'Play again (Enter)');
-    const buttons = [again,
+    const buttons = opts.once ? [] : [again,
       h('button', { class: 'btn', type: 'button', onclick: () => play() }, 'Replay this seed')];
     if (opts.onDone) {
       const next = h('button', { class: 'btn primary', type: 'button', onclick: () => opts.onDone(saved) }, opts.doneLabel || 'Continue');
@@ -173,6 +179,7 @@ export async function mountGame(el, opts) {
         h('div', {}, h('div', { class: 'num' }, pct(r.accuracy)), h('div', { class: 'muted small' }, 'accuracy')),
         h('div', {}, h('div', { class: 'num' }, fmtSeconds(r.timeMs)), h('div', { class: 'muted small' }, 'active time'))),
       change ? h('p', { class: 'muted' }, `${SKILL_LABELS[meta.skills[0]]} rating ${change.after} (${delta >= 0 ? '+' : ''}${delta})`) : null,
+      line,
       h('div', { class: 'row', style: { justifyContent: 'center' } }, buttons))));
     buttons[0].focus();
   }

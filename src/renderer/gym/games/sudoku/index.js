@@ -177,7 +177,7 @@ export function start(root, ctx) {
       const timeMs = time.ms();
       msg.textContent = 'Solved!';
       msg.className = 'g-msg ok';
-      ctx.onFinish({ ...scoreRound({ d, timeMs, mistakes, hints, solved: true }), timeMs, difficulty: d });
+      ctx.onFinish({ ...scoreRound({ d, timeMs, mistakes, hints, solved: true }), timeMs, hints, difficulty: d });
     }
 
     function onKey(e) {
