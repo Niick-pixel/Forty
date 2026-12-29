@@ -18,20 +18,25 @@ export function rankCorrelation(xs, ys) {
   return aa && bb ? ab / Math.sqrt(aa * bb) : 0;
 }
 
-/** days: { 'YYYY-MM-DD': { sleep_min?, mood?, ... } } → { found: [...], waiting: [...] } */
-export function patterns(days) {
-  const found = []; const waiting = [];
-  for (const [x, y] of PAIRS) {
+/** How clear a link has to be. The more pairs are looked at together, the stricter, so luck doesn't pass for a pattern. */
+export const bar = (pairs) => 2.65 + 0.32 * Math.log(Math.max(1, pairs / PAIRS.length));
+
+/**
+ * days: { 'YYYY-MM-DD': { sleep_min?, mood?, 't:ID'?, … } }, own: the ids of what you count yourself →
+ * { found: [{ x, y, r, n, at, high, low, highs, lows }], waiting: [{ x, y, n }], pairs }
+ */
+export function patterns(days, own = []) {
+  const found = []; const waiting = []; const all = [...PAIRS, ...own.flatMap((id) => [[id, 'mood'], [id, 'energy']])]; const line = bar(all.length);
+  for (const [x, y] of all) {
     const both = Object.values(days).filter((d) => d[x] != null && d[y] != null);
     if (both.length < MIN_DAYS) { waiting.push({ x, y, n: both.length }); continue; }
     const r = rankCorrelation(both.map((d) => d[x]), both.map((d) => d[y]));
-    // Six pairs are checked at once, so each has to pass a stricter line than usual (about 1 in 120 by luck).
-    if (Math.abs(r) < 2.65 / Math.sqrt(both.length - 1)) continue;
-    const at = median(both.map((d) => d[x])); const high = both.filter((d) => d[x] >= at); const low = both.filter((d) => d[x] < at);
+    if (Math.abs(r) < line / Math.sqrt(both.length - 1)) continue;
+    const xs = both.map((d) => d[x]); let at = median(xs); if (!xs.some((v) => v < at)) at = Math.min(...xs.filter((v) => v > at)); // mostly the same value: split above it
+    const high = both.filter((d) => d[x] >= at); const low = both.filter((d) => d[x] < at);
     if (high.length < 5 || low.length < 5) continue;
-    const [a, b] = [mean(high.map((d) => d[y])), mean(low.map((d) => d[y]))];
-    if (Math.sign(a - b) !== Math.sign(r)) continue;
-    found.push({ x, y, n: both.length, at, high: a, low: b, r });
+    if (Math.sign(mean(high.map((d) => d[y])) - mean(low.map((d) => d[y]))) !== Math.sign(r)) continue;
+    found.push({ x, y, r, n: both.length, at, high: mean(high.map((d) => d[y])), low: mean(low.map((d) => d[y])), highs: high.map((d) => d[y]), lows: low.map((d) => d[y]) });
   }
-  return { found: found.sort((a, b) => Math.abs(b.r) - Math.abs(a.r)), waiting };
+  return { found: found.sort((a, b) => Math.abs(b.r) - Math.abs(a.r)), waiting, pairs: all.length };
 }

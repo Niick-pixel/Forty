@@ -22,13 +22,16 @@ import { dayLoad, estimate } from '../../shared/realistic.js';
 import { openOptions } from './options.js';
 import { eveningCheck } from './evening.js';
 import { dateFacts } from '../../shared/date-facts.js';
+import { drunk, drunkSay, drinkSheet, drinkDay, sleepSheet, usualTimes, moveSheet } from './measure.js';
+import { countCard } from './count.js';
+import { habitControl, habitPic, habitSay, amountSay } from './habit-parts.js';
 import { addDays } from '../../shared/recurrence.js';
 import { TODAY } from '../../shared/look.js';
 
 const life = window.api.life;
-export const NAMES = { hero: 'Date', meds: 'Medicine', plan: 'Your day', dump: 'Clear your head', water: 'Water', habits: 'Habits', list: 'The List', sleep: 'Sleep', move: 'Move', reading: 'Reading', checkin: 'Check-in', streaks: 'Days since', line: 'One line a day', year: 'My year', three: 'The three that matter', tomorrow: 'Tomorrow', routine: 'Routines', soon: 'Next', countdown: 'Countdown', photo: 'A photo', words: 'A sentence of your own' };
+export const NAMES = { hero: 'Date', meds: 'Medicine', plan: 'Your day', dump: 'Clear your head', water: 'Water', habits: 'Habits', list: 'The List', sleep: 'Sleep', move: 'Move', reading: 'Reading', checkin: 'Check-in', streaks: 'Days since', line: 'One line a day', year: 'My year', three: 'The three that matter', tomorrow: 'Tomorrow', routine: 'Routines', soon: 'Next', countdown: 'Countdown', photo: 'A photo', words: 'A sentence of your own', count: 'What you count' };
 export const GROUPS = ['Day', 'Body', 'Goals', 'Looking back', 'Yours'];
-const GROUP = { hero: 'Day', plan: 'Day', three: 'Day', tomorrow: 'Day', soon: 'Day', routine: 'Day', dump: 'Day', list: 'Day', habits: 'Day', water: 'Body', sleep: 'Body', move: 'Body', checkin: 'Body', year: 'Goals', reading: 'Goals', countdown: 'Goals', line: 'Looking back', streaks: 'Looking back', photo: 'Yours', words: 'Yours' };
+const GROUP = { hero: 'Day', plan: 'Day', three: 'Day', tomorrow: 'Day', soon: 'Day', routine: 'Day', dump: 'Day', list: 'Day', habits: 'Day', water: 'Body', sleep: 'Body', move: 'Body', checkin: 'Body', year: 'Goals', reading: 'Goals', countdown: 'Goals', line: 'Looking back', streaks: 'Looking back', photo: 'Yours', words: 'Yours', count: 'Body' };
 const big = (text, size = 52) => h('div', { class: 'figure', 'data-roll': '1', style: { '--fs': `${size}px` } }, text);
 const small = (label, onclick, cls = '') => h('button', { class: `btn small ${cls}`, type: 'button', onclick: act(onclick) }, label);
 const none = (text) => h('p', { class: 'muted empty' }, text);
@@ -93,16 +96,17 @@ const count = (xs, say = '') => (xs.length ? `${xs.filter(Boolean).length} of ${
 
 /** The glass, for any page: pour with a tap, or drag the water to where it is. d needs date, water, goals, waterBehind. */
 export function waterTile() {
-  const say = (d) => (d.waterBehind ? `${d.waterBehind} behind` : d.water >= d.goals.water ? 'Goal reached' : `${d.goals.water - d.water} to go`);
+  const say = (d) => (d.waterBehind ? `${drunk(d, d.waterBehind)} behind` : d.water >= d.goals.water ? 'Goal reached' : `${drunk(d, d.goals.water - d.water)} to go`);
   return {
-    icon: 'drop', fact: say, sized: { S: [150, 190], L: [330, 330] }, part: (d) => [d.date, d.water, d.goals.water, d.waterBehind, d.drinks],
+    icon: 'drop', fact: say, sized: { S: [150, 190], L: [330, 330] }, part: (d) => [d.date, d.water, d.goals.water, d.waterBehind, d.drinks, d.drinkSettings, d.sleepTimes?.[d.date]],
+    actions: (d) => iconButton('more', 'Another size, coffee, and today’s drinks', () => drinkSheet(d), { class: 'icon-btn mini' }),
     draw(d, keep, size) {
-      keep.date = d.date; const label = `${d.water} of ${plural(d.goals.water, 'glass', 'glasses')} of water`;
+      keep.date = d.date; const label = `${drunk(d, d.water)} of ${drunkSay(d, d.goals.water)} of water`;
       keep.glass ||= waterGlass({ level: d.water / d.goals.water, marks: d.goals.water, onDrag: (n) => act(() => life.metric(keep.date, 'water', n || null))() });
       keep.stop = () => keep.glass.stop(); keep.glass.set(d.water / d.goals.water, d.goals.water); keep.glass.el.setAttribute('aria-label', label);
-      return h('div', { class: 'drink' }, keep.glass.el, h('div', { class: 'drink-say' }, h('div', {}, big(String(d.water), 64), h('div', { class: 'label' }, `of ${d.goals.water} glasses`)),
+      return h('div', { class: 'drink' }, keep.glass.el, h('div', { class: 'drink-say' }, h('div', {}, big(drunk(d, d.water), 64), h('div', { class: 'label' }, `of ${drunkSay(d, d.goals.water)}`)),
         h('div', { class: 'row pour' }, iconButton('minus', 'One less glass', act(() => life.addMetric(d.date, 'water', -1))), h('button', { class: 'btn primary', type: 'button', 'aria-label': 'One more glass', onclick: act(() => { uiSound('pour'); return life.addMetric(d.date, 'water', 1); }) }, icon('plus'), h('span', {}, 'Glass'))),
-        size === 'L' && d.drinks?.some((x) => x.at) ? h('p', { class: 'small muted drank' }, 'At ', [...new Set(d.drinks.filter((x) => x.at).map((x) => new Date(x.at).toTimeString().slice(0, 5)))].slice(-8).join(', ')) : null));
+        size === 'L' && d.drinks?.some((x) => x.at) ? drinkDay(d) : null));
     },
   };
 }
@@ -175,8 +179,8 @@ const TILES = {
     part: (d) => [d.habits, d.habitDays, d.off, d.date, d.mood, d.energy, new Date().getHours() >= 20],
     actions: (d) => [iconButton('pause', 'Days off', act(() => daysOff(d.date))), iconButton('plus', 'New habit', () => habitForm(null, d.date))],
     sized: { S: [215, 135], L: [420, 330] },
-    draw: (d, keep, size) => (d.habits.length ? h('div', { class: 'items' }, d.habits.toSorted((a, b) => b.due - a.due).map((x) => h('div', { class: `item habit ${x.done ? 'did' : ''} ${x.due ? '' : 'rest'}` }, checkCircle(`${x.name}, done today`, x.done, act((on) => life.habit(x.id, d.date, on))),
-      h('a', { class: 'name', href: `#/life/habit/${x.id}` }, x.name, h('span', { class: 'label' }, x.didSmall ? `Smaller version: ${x.small}` : x.rule.freq === 'times' ? `${x.week} of ${x.rule.times} this week` : x.due ? (x.run.n ? `${plural(x.run.n, x.run.unit)} in a row` : 'Today') : d.off ? (x.run.n ? `Day off. ${plural(x.run.n, x.run.unit)} in a row wait` : 'Day off') : 'Not today')), x.small && !x.done && x.due && hardDay(d, x) ? h('button', { class: 'chip', type: 'button', title: `Counts too: ${x.small}`, onclick: act(() => life.habit(x.id, d.date, true, 'small')) }, x.small) : null, levelMark(x), size === 'L' ? fiveWeeks(d, x) : dots(x.last7, `${x.last7.filter(Boolean).length} of the last 7 days`)))) : nothing('Something small you want to do often.', h('button', { class: 'btn small', type: 'button', onclick: () => habitForm(null, d.date) }, 'Add a habit'), 'list')),
+    draw: (d, keep, size) => (d.habits.length ? h('div', { class: 'items' }, d.habits.toSorted((a, b) => b.due - a.due).map((x) => h('div', { class: `item habit ${x.done ? 'did' : ''} ${x.due ? '' : 'rest'}` }, x.kind === 'tick' ? habitControl(x, d.date) : habitPic(x),
+      h('a', { class: 'name', href: `#/life/habit/${x.id}` }, x.name, h('span', { class: 'label' }, x.kind === 'tick' ? habitSay(x, d) : amountSay(x))), x.kind === 'tick' ? null : habitControl(x, d.date, { short: true }), x.small && !x.done && x.due && hardDay(d, x) ? h('button', { class: 'chip', type: 'button', title: `Counts too: ${x.small}`, onclick: act(() => life.habit(x.id, d.date, true, 'small')) }, x.small) : null, levelMark(x), size === 'L' ? fiveWeeks(d, x) : dots(x.last7, `${x.last7.filter(Boolean).length} of the last 7 days`)))) : nothing('Something small you want to do often.', h('button', { class: 'btn small', type: 'button', onclick: () => habitForm(null, d.date) }, 'Add a habit'), 'list')),
   },
 
   list: {
@@ -192,21 +196,21 @@ const TILES = {
 
   sleep: {
     icon: 'moon', fact: (d) => { const n = d.sleepWeek.map((x) => x.value).filter((v) => v !== null); return n.length > 1 ? `${(n.reduce((a, b) => a + b, 0) / n.length / 60).toFixed(1)} h on average` : ''; },
-    part: (d) => [d.sleepWeek, d.recent.map((x) => x.sleep), d.goals.sleepMin], sized: { S: [180, 130], L: [360, 300] },
+    part: (d) => [d.sleepWeek, d.recent.map((x) => x.sleep), d.goals.sleepMin, d.sleepTimes, d.bedtime], sized: { S: [180, 130], L: [360, 300] },
     draw(d, keep, size) {
       const week = size === 'L' ? d.recent.map((x) => ({ date: x.date, value: x.sleep })) : d.sleepWeek; const nights = week.map((x) => x.value).filter((v) => v !== null); const top = Math.max(d.goals.sleepMin * 1.15, ...nights);
-      const by = (n) => act(() => life.metric(d.date, 'sleep_min', (d.sleep ?? d.goals.sleepMin) + n));
-      return [h('div', { class: 'nap' }, h('div', { class: 'row side' }, d.sleep === null ? null : big(`${Math.floor(d.sleep / 60)}:${String(d.sleep % 60).padStart(2, '0')}`), h('div', {}, h('div', { class: 'label' }, d.sleep === null ? 'How long did you sleep?' : 'last night'), h('div', { class: 'row', style: { gap: '4px' } }, iconButton('minus', '15 minutes less', by(-15)), d.sleep === null ? small(`${d.goals.sleepMin / 60} h`, by(0)) : null, iconButton('plus', '15 minutes more', by(15))))),
+      const by = (n) => act(() => life.metric(d.date, 'sleep_min', (d.sleep ?? d.goals.sleepMin) + n)); const [bed, up] = usualTimes(d);
+      return [h('div', { class: 'nap' }, h('div', { class: 'row side' }, d.sleep === null ? null : big(`${Math.floor(d.sleep / 60)}:${String(d.sleep % 60).padStart(2, '0')}`), h('div', {}, h('div', { class: 'label' }, d.sleep === null ? 'How long did you sleep?' : 'last night'), h('div', { class: 'row', style: { gap: '4px' } }, iconButton('minus', '15 minutes less', by(-15)), d.sleep === null ? small(`${d.goals.sleepMin / 60} h`, by(0)) : null, iconButton('plus', '15 minutes more', by(15)), iconButton('clock', 'Say when you went to bed and got up', () => sleepSheet(d.date, { bed, up, goal: d.goals.sleepMin, sleep: d.sleep }))))),
         nights.length && size !== 'S' ? h('div', { class: 'grow' }, h('div', { class: 'nights', role: 'img', 'aria-label': `The last ${week.length === 7 ? 'seven' : week.length} nights: ${week.map((x) => (x.value === null ? 'no data' : `${(x.value / 60).toFixed(1)} hours`)).join(', ')}`, style: { '--goal': `${(1 - d.goals.sleepMin / top) * 100}%` } }, week.map((x) => h('i', { title: x.value === null ? nice(x.date) : `${nice(x.date)}: ${(x.value / 60).toFixed(1)} h`, class: x.value === null ? 'no' : null, style: { height: `${((x.value || 0) / top) * 100}%` } }))), h('div', { class: 'night-days label', 'aria-hidden': 'true' }, week.map((x) => h('span', {}, new Date(`${x.date}T12:00`).toLocaleDateString('en', { weekday: 'narrow' }))))) : null)];
     },
   },
 
   move: {
     icon: 'gauge', fact: (d) => (d.move >= d.goals.moveMin ? 'Goal reached' : `${d.goals.moveMin - d.move} min to go`),
-    part: (d) => [d.move, d.goals.moveMin],
+    part: (d) => [d.move, d.goals.moveMin, d.moves, d.moveKinds],
     draw(d) {
       const by = (n) => h('button', { class: 'btn small', type: 'button', 'aria-label': `${n > 0 ? 'Add' : 'Take away'} ${Math.abs(n)} minutes`, onclick: act(() => life.addMetric(d.date, 'move_min', n)) }, n > 0 ? `+${n}` : `−${-n}`);
-      return h('div', { class: 'mover' }, h('div', { class: 'mid', style: { width: '132px' } }, ring(d.move / d.goals.moveMin, 'Move', big(String(d.move), 42), h('div', { class: 'label' }, `of ${d.goals.moveMin} min`))), h('div', { class: 'line' }, big(String(d.move), 42), h('div', { class: 'grow' }, h('div', { class: 'label' }, `of ${d.goals.moveMin} min`), h('div', { class: 'meter' }, h('div', { style: { width: `${Math.min(1, d.move / d.goals.moveMin) * 100}%` } })))), h('div', { class: 'row by' }, by(-10), by(-5), by(5), by(10)));
+      return h('div', { class: 'mover' }, h('div', { class: 'mid', style: { width: '132px' } }, ring(d.move / d.goals.moveMin, 'Move', big(String(d.move), 42), h('div', { class: 'label' }, `of ${d.goals.moveMin} min`))), h('div', { class: 'line' }, big(String(d.move), 42), h('div', { class: 'grow' }, h('div', { class: 'label' }, `of ${d.goals.moveMin} min`), h('div', { class: 'meter' }, h('div', { style: { width: `${Math.min(1, d.move / d.goals.moveMin) * 100}%` } })))), h('div', { class: 'row by' }, by(-10), by(5), by(10), h('button', { class: 'btn small', type: 'button', onclick: () => moveSheet(d) }, 'What?')));
     },
   },
 
@@ -239,7 +243,7 @@ const TILES = {
     part: (d) => d.counters,
     draw(d) {
       const input = h('input', { type: 'text', placeholder: 'Days since… no scrolling in bed', 'aria-label': 'New counter', maxlength: 120, 'data-keep': 'counter' });
-      return [d.counters.length ? null : nothing('Count the days since something you quit, or began.', null, 'ring'), d.counters.map((c) => h('div', { class: 'counter' }, big(String(c.current), 48), h('div', { class: 'grow' }, h('b', {}, c.name), h('div', { class: 'label' }, `${plural(c.current, 'day')} · next ${c.next} · best ${c.best}`), h('div', { class: 'meter' }, h('div', { style: { width: `${(c.current / c.next) * 100}%` } }))),
+      return [d.counters.length ? null : nothing('Count the days since something you quit, or began.', null, 'ring'), d.counters.map((c) => h('div', { class: 'counter' }, big(String(c.current), 48), h('div', { class: 'grow' }, h('button', { class: 'plain', type: 'button', title: 'Its history', onclick: () => counterSheet(c) }, h('b', {}, c.name)), h('div', { class: 'label' }, `${plural(c.current, 'day')} · next ${c.next} · best ${c.best}`), h('div', { class: 'meter' }, h('div', { style: { width: `${(c.current / c.next) * 100}%` } }))),
         small('Slipped', async () => { const at = await life.slip(c.id); undoToast(`Day one again. Your best, ${plural(c.best, 'day')}, stays.`, () => life.unslip(c.id, at)); }),
         iconButton('close', `Remove “${c.name}”`, act(async () => { if (await sheet((close) => [h('h2', {}, `Remove “${c.name}”?`), h('p', {}, 'Its history goes too.'), h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Keep it'), h('button', { class: 'btn danger', type: 'button', onclick: () => close(true) }, 'Remove'))], { label: 'Remove counter' })) await life.removeCounter(c.id); }), { class: 'icon-btn mini' }))),
       h('form', { class: 'quick', onsubmit: act(async (e) => { e.preventDefault(); if (!input.value.trim()) return; const n = input.value; input.value = ''; await life.addCounter(n); }) }, input, h('button', { class: 'btn', type: 'submit' }, 'Start'))];
@@ -266,7 +270,15 @@ const TILES = {
   },
 };
 
-Object.assign(TILES, { routine: routineCard, soon: { ...soonCard, sized: { S: [200, 150], L: [280, 330] } }, countdown: countdownCard, photo: photoCard, words: wordsCard });
+Object.assign(TILES, { routine: routineCard, soon: { ...soonCard, sized: { S: [200, 150], L: [280, 330] } }, countdown: countdownCard, photo: photoCard, words: wordsCard, count: countCard });
+
+/** Every stretch of a counter so far, the longest one strongest. */
+function counterSheet(c) {
+  const marks = [c.started, ...(c.history || []).map((x) => x.at ?? x)]; const runs = marks.map((m, i) => ({ from: m, days: Math.max(0, Math.floor(((marks[i + 1] ?? Date.now()) - m) / 86400000)), now: i === marks.length - 1 })); const top = Math.max(1, ...runs.map((r) => r.days));
+  return sheet((close) => [h('h2', {}, c.name), h('p', { class: 'muted' }, runs.length > 1 ? `${plural(runs.length, 'stretch', 'stretches')}. A slip starts a new one, and none of the days before are lost.` : `Since ${nice(new Date(c.started).toLocaleDateString('en-CA'))}, without a break.`),
+    h('div', { class: 'items scroll' }, runs.toReversed().map((r) => h('div', { class: 'bucket' }, h('div', { class: 'row' }, h('span', { class: 'grow small' }, `From ${nice(new Date(r.from).toLocaleDateString('en-CA'))}${r.now ? ', still going' : ''}`), h('span', { class: 'label' }, plural(r.days, 'day'))), h('div', { class: 'meter' }, h('div', { style: { width: `${(r.days / top) * 100}%` } }))))),
+    h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Done'))], { label: c.name });
+}
 
 /** Five weeks of a habit, a column a week. */
 const fiveWeeks = (d, x) => { const done = new Set(d.habitDays[x.id]?.days || []); const days = Array.from({ length: 35 }, (_, i) => addDays(d.date, i - 34)); return h('span', { class: 'weeks5', role: 'img', 'aria-label': `${days.filter((q) => done.has(q)).length} of the last 35 days` }, days.map((q) => h('i', { class: [done.has(q) && 'on', q === d.date && 'today'].filter(Boolean).join(' ') || null, title: nice(q) }))); };
@@ -306,8 +318,8 @@ export function medCard(emptyText = null, { home = false, narrow } = {}) {
 }
 
 // How low a card may get before it goes to the next page.
-const MIN = { routine: 5, countdown: 4, photo: 4, words: 3, soon: 3, plan: 9, water: 6, habits: 5, sleep: 4, list: 6, reading: 5, move: 5, streaks: 4, year: 5 };
-const SIZE = { routine: [5, 7], soon: [4, 5], countdown: [4, 5], photo: [5, 8], words: [6, 4], plan: [8, 13], water: [4, 9], line: [7, 7], streaks: [7, 7] };
+const MIN = { count: 5, routine: 5, countdown: 4, photo: 4, words: 3, soon: 3, plan: 9, water: 6, habits: 5, sleep: 4, list: 6, reading: 5, move: 5, streaks: 4, year: 5 };
+const SIZE = { count: [6, 7], routine: [5, 7], soon: [4, 5], countdown: [4, 5], photo: [5, 8], words: [6, 4], plan: [8, 13], water: [4, 9], line: [7, 7], streaks: [7, 7] };
 export const CARDS = Object.fromEntries(Object.entries(NAMES).map(([id, name]) => [id, { name, w: id === 'hero' ? 20 : id === 'meds' ? 20 : (SIZE[id] || [5])[0], h: id === 'hero' ? 4 : id === 'meds' ? 3 : (SIZE[id] || [0, 7])[1], must: id === 'meds', min: MIN[id], group: GROUP[id], ...TILES[id] }]));
 
 export function renderToday(view, params) {

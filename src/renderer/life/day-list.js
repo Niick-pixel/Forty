@@ -3,6 +3,7 @@
 import { h, fill, toast, plural } from '../ui/dom.js';
 import { checkCircle, iconButton, nothing } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
+import { amountSay } from './habit-parts.js';
 import { act, nice, undoToast } from './forms.js';
 import { askDose, clock, dayAnd, logTaken, reason } from './med-strip.js';
 import { todoSheet, editTodo } from './todo-form.js';
@@ -59,7 +60,7 @@ export function rowsOf(d, p, redraw, top = true) {
     ...d.sent.map((x) => ({ key: `item:${x.id}`, move: x.done_at ? null : moveItem(x, d.date), part: 'day', time: '', title: x.text, says: '', done: Boolean(x.done_at), set: (on) => life.editItem(x.id, { done: on }), open: () => editTodo('item', x), away: x.done_at ? null : async () => { await life.editItem(x.id, { sendTo: addDays(d.date, 1) }); undoToast('Moved to tomorrow.', () => life.editItem(x.id, { sendTo: d.date })); } })),
     ...(d.routines || []).filter((x) => x.done || (x.due && (x.at || x.days))).map((x) => ({ key: `routine:${x.id}`, part: partOf(x.at), time: x.at || '', title: x.name, says: x.done?.min ? `${x.done.min} min` : `${x.steps.length === 1 ? '1 step' : `${x.steps.length} steps`}, ${x.usual || x.min} min`, done: Boolean(x.done), set: (on) => life.tickRoutine(x.id, d.date, on), open: () => { location.hash = `#/life/routine/${x.id}`; }, play: x.done ? null : () => play(x), ...later('routine', x.id) })),
     ...d.left.map((x) => ({ key: `left:${x.id}`, part: 'day', time: '', title: x.title, says: `from ${nice(x.on)}`, done: false, set: async (on) => { if (!on) return; await life.donePlan(x.id, x.date, true); undoToast('Done.', () => life.donePlan(x.id, x.date, false)); }, open: () => editTodo('plan', x) })),
-    ...d.habits.filter((x) => (x.rule.freq === 'times' ? true : x.due || x.done)).map((x) => ({ key: `habit:${x.id}`, part: partOf(x.remindAt), time: x.remindAt || '', title: x.name, says: x.run.n > 1 ? plural(x.run.n, x.run.unit) : x.remindAt ? soon(x.remindAt) : x.rule.freq === 'times' ? `${x.rule.times} times a week` : REPEAT[x.rule.freq] || '', done: Boolean(x.done), set: (on) => life.habit(x.id, d.date, on), open: () => { location.hash = `#/life/habit/${x.id}`; }, ...later('habit', x.id) })),
+    ...d.habits.filter((x) => (x.rule.freq === 'times' ? true : x.due || x.done)).map((x) => ({ key: `habit:${x.id}`, part: partOf(x.remindAt), time: x.remindAt || '', title: x.name, sub: x.kind === 'tick' ? null : amountSay(x), ...(x.kind !== 'tick' && !x.done ? { extra: [`+${x.step || 1}`, () => life.habitValue(x.id, d.date, (x.value || 0) + (x.step || 1))] } : {}), says: x.run.n > 1 ? plural(x.run.n, x.run.unit) : x.remindAt ? soon(x.remindAt) : x.rule.freq === 'times' ? `${x.rule.times} times a week` : REPEAT[x.rule.freq] || '', done: Boolean(x.done), set: (on) => life.habit(x.id, d.date, on), open: () => { location.hash = `#/life/habit/${x.id}`; }, ...later('habit', x.id) })),
   ];
 }
 

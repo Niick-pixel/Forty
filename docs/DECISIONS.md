@@ -271,3 +271,17 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **"Your best week" needs six weeks** with five noted days each. Below that Home says what changed instead, or nothing.
 - **Two lines, each on its own scale**, and the chart says so. They're there to look at, and never say that one causes the other.
 - `npm run life:check` runs its ten parts in two waves: all at once was too much for the build machine.
+
+## 3.4: Body, habits and medicine
+
+- **A drink is a row with a time and an amount**, and the day's glasses are their sum, in tenths. Taking one back takes exactly that one back.
+- **Sleep times and sleep hours are two things.** The clock writes both. Setting the hours by hand forgets the times, so they never contradict each other. The night belongs to the day you woke up on.
+- **The week's goal for moving is five times the day's.** Two rest days are part of it.
+- **Words for a day are compared, not explained.** *Good days often had* needs 20 days with a mood and a word, and only names what's clearly more common on days with a 4 or 5.
+- **A number of your own is never the thing explained**, only one of the things that go together with mood, energy or sleep. Medicine is part of none of this.
+- **A limit counts once you've noted something.** An empty day isn't a success, so there's a *None* button.
+- **Archived counters and habits keep every day.** Removing a book gives back its pages with Undo.
+- **"Lasts until" counts the real doses ahead**, not an average, and says nothing for medicine without a number or without set times.
+- **The sheet for the doctor is only what you answered**: on time, over an hour late, skipped, no answer. No percentage, no verdict. It's made in the window and printed or saved from there.
+- **A visit is a plan** with a place and notes, so the week, reminders and Undo work as for any plan.
+- Tests changed on purpose: the shelf has 21 cards, and Water on Home opens its own page.

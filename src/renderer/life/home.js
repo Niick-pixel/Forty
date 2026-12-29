@@ -115,7 +115,7 @@ Object.assign(CARDS, {
 });
 const FIRST = [['meds', 8, 4], ['done', 4, 4], ['sleep', 4, 4], ['habits', 4, 4], ['water', 4, 9], ['trend', 11, 9], ['score', 5, 9], ['three', 5, 5], ['goals', 5, 5], ['dates', 5, 5], ['memory', 5, 5],
   ['week', 10, 9], ['streaks', 10, 9], ['heat', 10, 9], ['projects', 5, 9], ['focus', 5, 9], ['affects', 20, 8]].map(([id, w, x]) => ({ id, w, h: x }));
-const HREF = { done: 'today', sleep: 'body', water: 'body', habits: 'habits', trend: 'body', week: 'plan?view=week', plan: 'today', streaks: 'habits', goals: 'year', heat: 'plan?view=month', affects: 'body', focus: 'focus', mood: 'body', three: 'plan?view=week', memory: 'notes', projects: 'projects', meds: 'meds' };
+const HREF = { done: 'today', sleep: 'body/sleep_min', water: 'body/water', habits: 'habits', trend: 'body', week: 'plan?view=week', plan: 'today', streaks: 'habits', goals: 'year', heat: 'plan?view=month', affects: 'body', focus: 'focus', mood: 'body/mood', three: 'plan?view=week', memory: 'notes', projects: 'projects', meds: 'meds' };
 for (const [id, to] of Object.entries(HREF)) if (CARDS[id]) CARDS[id].href = `#/life/${to}`;
 CARDS.dates.open = () => datesSheet(); CARDS.score.open = (d) => explainScore(scoreOf(d));
 const MIN = { water: 6, trend: 6, score: 6, week: 6, streaks: 5, heat: 5, projects: 5, focus: 7, affects: 6 };

@@ -3,6 +3,7 @@ import { h, toast } from '../ui/dom.js';
 import { sheet } from '../ui/kit.js';
 import { act, LEVELS, warnNever } from './forms.js';
 import { calendarBox } from './calendars.js';
+import { drinkSettings } from './measure.js';
 
 const NAMES = { CommandOrControl: 'Ctrl', Control: 'Ctrl', Super: 'Win' };
 export const keyName = (k) => k.split('+').map((p) => NAMES[p] || p).join(' + ');
@@ -32,7 +33,8 @@ export function lifeOptions(d, cap, morning = null) {
     morning ? row('Morning check-in', 'Opens the first time you’re in Life each morning.', morning) : null,
     row('Your name', 'Only for the greeting.', h('input', { type: 'text', value: me.name, maxlength: 60, 'aria-label': 'Your name', onchange: act((e) => life.me({ name: e.target.value })) })),
     row('You wake up at', null, time('wake', 'Wake time')), row('Bedtime', 'A warning comes 30 minutes before.', time('bed', 'Bedtime'), level('bedLevel', 4, 'Bedtime reminder')),
-    row('Water', 'Spread over the hours you’re awake. It reminds you when you’re two glasses behind.', num('water', 'Glasses a day', 1, { min: 1, max: 30 }), 'glasses', level('waterLevel', 3, 'Water reminder')),
+    row('Water', 'Spread over the hours you’re awake. It reminds you when you’re two glasses behind.', h('button', { class: 'btn small', type: 'button', onclick: act(() => drinkSettings(d)) }, 'Sizes, goal and coffee'), level('waterLevel', 3, 'Water reminder')),
+    row('Wind down', 'A quiet reminder in the evening, with a short routine if you have one. Empty turns it off.', time('windAt', 'Wind down at'), h('select', { 'aria-label': 'Wind down with', onchange: act((e) => life.me({ windRoutine: e.target.value || null })) }, h('option', { value: '' }, 'Only the reminder'), (d.routines || []).map((r) => h('option', { value: r.id, selected: r.id === me.windRoutine }, r.name)))),
     row('Sleep goal', null, num('sleepMin', 'Hours of sleep', 60, { min: 3, max: 15, step: 0.25 }), 'hours'), row('Move goal', null, num('moveMin', 'Minutes of moving', 1, { min: 5, max: 600 }), 'minutes'), row('Reading goal', null, num('pages', 'Pages a day', 1, { min: 1, max: 500 }), 'pages'),
     row('Three looks at the day', 'Morning: your check-in. Midday: what’s left. Evening: move what’s left. Empty turns one off.', time('checkIn', 'Morning reminder'), time('midday', 'Midday reminder'), time('closeOut', 'Evening reminder')),
     row('Weekly review', 'Five minutes: what went well, what slipped, three things for next week.', h('select', { 'aria-label': 'Day of the weekly review', onchange: act((e) => life.me({ reviewDay: e.target.value === '' ? null : Number(e.target.value) })) }, [['', 'Off'], [5, 'Friday'], [6, 'Saturday'], [0, 'Sunday'], [1, 'Monday']].map(([v, t]) => h('option', { value: v, selected: v === (me.reviewDay ?? '') }, t))), time('reviewAt', 'Time of the weekly review')),

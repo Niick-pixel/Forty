@@ -44,7 +44,7 @@ function waterBehind({ now, had, goal, wake = '07:00', bed = '23:00' }) {
   const d = new Date(now); let m = d.getHours() * 60 + d.getMinutes();
   const a = toMin(wake); let b = toMin(bed); if (b <= a) b += 1440; if (m < a) m += 1440;
   if (m > b) return 0;
-  return Math.max(0, Math.floor(goal * Math.min(1, (m - a) / Math.max(60, b - a - 60))) - had);
+  return Math.max(0, Math.floor(goal * Math.min(1, (m - a) / Math.max(60, b - a - 60))) - Math.floor(had + 0.05));
 }
 
 module.exports = { decide, waterBehind, inQuiet, MIN };

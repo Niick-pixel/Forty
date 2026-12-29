@@ -10,7 +10,7 @@ const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const { readJsonl, appendJsonl, keepCorrupt } = require('../core/json-file');
 
-const MIGRATIONS = [require('./migrations/001'), require('./migrations/002'), require('./migrations/003'), require('./migrations/004'), require('./migrations/005'), require('./migrations/006'), require('./migrations/007')];
+const MIGRATIONS = [require('./migrations/001'), require('./migrations/002'), require('./migrations/003'), require('./migrations/004'), require('./migrations/005'), require('./migrations/006'), require('./migrations/007'), require('./migrations/008')];
 const EVENT_COLUMNS = ['id', 'dose_key', 'medicine_id', 'schedule_id', 'due_at', 'due_local', 'type', 'at', 'taken_at', 'reason', 'source'];
 
 const versionOf = (db) => db.prepare('PRAGMA user_version').get().user_version;
@@ -87,7 +87,8 @@ class LifeDb {
   }
 
   tx(fn) {
-    this.db.exec('BEGIN IMMEDIATE');
+    if (this.inTx) return fn(); // part of a bigger one
+    this.db.exec('BEGIN IMMEDIATE'); this.inTx = true;
     try {
       const out = fn();
       this.db.exec('COMMIT');
@@ -95,7 +96,7 @@ class LifeDb {
     } catch (err) {
       this.db.exec('ROLLBACK');
       throw err;
-    }
+    } finally { this.inTx = false; }
   }
 
   // --- doses

@@ -1,9 +1,11 @@
 // Meds: what you take and when, today's doses, the full history, and proof that the alarm works.
 import { h, fill, toast, plural } from '../ui/dom.js';
-import { sheet, choices, nothing } from '../ui/kit.js';
+import { sheet, choices, nothing, segmented } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
+import { undoToast } from './forms.js';
 import { describeRule } from '../../shared/recurrence.js';
 import { phoneRow } from './phone.js';
+import { monthView, doctorView, lastsText } from './med-month.js';
 import { medStrip, dayAnd, clock, reason, reasonText, askDose, logTaken, noUnit } from './med-strip.js';
 
 const api = window.api.meds;
@@ -112,7 +114,7 @@ function medicineCard(m, page, redraw) {
       m.status !== 'active' ? h('span', { class: 'chip' }, { draft: 'Draft: doesn’t ring yet', paused: 'Paused', ended: 'Ended' }[m.status]) : null),
     h('p', { style: { margin: '10px 0 2px' } }, howOften(m.schedule), m.schedule.valid_to ? `, until ${new Date(`${m.schedule.valid_to}T12:00`).toLocaleDateString('en', { day: 'numeric', month: 'long' })}` : ''),
     h('p', { class: 'small muted', style: { margin: 0 } }, [m.next ? `Next ${dayAnd(m.next.at)}` : null, m.last?.type === 'taken' ? `last taken ${dayAnd(m.last.takenAt)}` : null].filter(Boolean).join(' · ')),
-    m.stockLeft !== null ? h('p', { class: 'small', style: { margin: '4px 0 0', color: m.refill ? 'var(--warn)' : null } }, m.refill ? `Time to refill: ${m.stockLeft} left` : `${m.stockLeft} left`) : null,
+    m.stockLeft !== null ? h('p', { class: 'small', style: { margin: '4px 0 0', color: m.refill ? 'var(--warn)' : null } }, m.refill ? `Time to refill: ${m.stockLeft} left` : `${m.stockLeft} left`, m.lasts ? `. ${lastsText(m)}` : null, m.lasts ? h('button', { class: 'btn small ghost', type: 'button', style: { marginLeft: '6px' }, onclick: act(async () => { const id = await window.api.life.addItem(`Refill ${m.name}`); undoToast('On your to-do list.', () => window.api.life.removeItem(id)); }) }, 'Add “refill” to my to-dos') : null) : null,
     m.notes ? h('p', { class: 'small muted', style: { margin: '6px 0 0', whiteSpace: 'pre-wrap' } }, m.notes) : null,
     h('div', { class: 'row', style: { marginTop: '12px' } },
       m.status === 'draft' ? [h('button', { class: 'btn small primary', type: 'button', onclick: edit }, 'Check and start'), h('button', { class: 'btn small', type: 'button', onclick: act(async () => { await api.removeDraft(m.id); redraw(); }) }, 'Delete draft')] : [
@@ -191,6 +193,8 @@ async function pauseAll(page, redraw) {
 }
 
 export async function renderMeds(view, params) {
+  const at = params?.get('view'); const tabs = segmented({ label: 'Show', options: [['', 'Medicines'], ['month', 'Month'], ['doctor', 'For the doctor']], value: ['month', 'doctor'].includes(at) ? at : '', onChange: (v) => { location.hash = v ? `#/life/meds?view=${v}` : '#/life/meds'; } });
+  if (at === 'month') return monthView(view, tabs); if (at === 'doctor') return doctorView(view, tabs);
   let ask = params?.get('edit'); // Home asks what a dose is made of
   const quick = h('input', { type: 'text', placeholder: 'Type it: “Name 50 mg, 1 tablet every day at 8am”', 'aria-label': 'Add a medicine by typing', style: { flex: 1, minWidth: '240px' }, maxlength: 300 });
   const strip = h('div', {}); const todo = h('div', {}); const list = h('div', { class: 'med-grid' }); const health = h('section', { class: 'lg-card med-health' }); const hist = h('div', {});
@@ -223,7 +227,7 @@ export async function renderMeds(view, params) {
   const stop = medStrip(strip, { emptyText: 'No doses today.', onPage: show });
   const redraw = () => { sig = ''; return stop.draw(); };
   const mine = h('section', { class: 'lg-card med-mine' }, h('h2', {}, 'Your medicines'), list);
-  view.append(h('div', { class: 'page meds fills' }, h('div', { class: 'page-head' }, h('div', {}, h('h1', { style: { marginBottom: 0 } }, 'Meds'), next), pauseBtn),
+  view.append(h('div', { class: 'page meds fills' }, h('div', { class: 'page-head' }, h('div', {}, h('h1', { style: { marginBottom: 0 } }, 'Meds'), next), h('div', { class: 'row' }, tabs, pauseBtn)),
     h('div', { class: 'med-cols' },
       h('div', { class: 'med-left' }, typed, todo, h('section', { class: 'lg-card med-today' }, h('h2', {}, 'Today'), strip), mine),
       h('div', { class: 'med-right' }, health, h('section', { class: 'lg-card med-hist' }, h('h2', {}, 'History'), hist),

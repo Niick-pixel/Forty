@@ -509,7 +509,15 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
       if (Date.now() - lastPlan > 10 * 60000) { lastPlan = Date.now(); helpers.planWake().catch((err) => console.error('wake task:', err.message)); }
     },
   });
+  /** The page as it prints (only the sheet for the doctor, see body.css), saved where you say. */
+  const savePdf = async (sender, name) => {
+    const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), `${name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim() || 'Forty'}.pdf`), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    if (canceled || !filePath) return null;
+    fs.writeFileSync(filePath, await sender.printToPDF({ pageSize: 'A4', margins: { top: 0.6, bottom: 0.6, left: 0.6, right: 0.6 } }));
+    return path.basename(filePath);
+  };
   registerLifeIpc({
+    savePdf,
     ipcMain: ipc, meds, alarms, alarmWindows, helpers, isWindows, phone,
     health: () => {
       const s = meds.settings();

@@ -9,6 +9,8 @@ const DAY = 86400000;
 const LIMITS = { water: [0, 40], sleep_min: [0, 1440], sleep_q: [1, 3], move_min: [0, 1440], mood: [1, 5], energy: [1, 5] };
 const MILESTONES = [1, 3, 7, 14, 21, 30, 60, 90, 120, 180, 270, 365, 500, 730, 1000, 1500, 2000];
 const GOALS = { water: 8, sleepMin: 480, moveMin: 30, pages: 20 };
+const PARTS = ['morning', 'day', 'evening'];
+const COLOURS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'];
 const AREAS = ['body', 'mind', 'work', 'money', 'love', 'family', 'fun', 'growth'];
 const text = (v, max, ask) => { const s = String(v ?? '').trim().slice(0, max); if (!s && ask) throw new Error(ask); return s; };
 const date = (v) => { if (!isDate(v)) throw new Error('That isn’t a date.'); return v; };
@@ -38,19 +40,22 @@ class Day {
     if (!lim) throw new Error('Unknown number.');
     date(day);
     if (value === null) { this.#q('DELETE FROM metrics WHERE date = ? AND kind = ?').run(day, kind); if (kind === 'water') this.#q('DELETE FROM drinks WHERE date = ?').run(day); return null; }
-    const v = Math.min(lim[1], Math.max(lim[0], Math.round(Number(value))));
+    const v = Math.min(lim[1], Math.max(lim[0], kind === 'water' ? Math.round(Number(value) * 10) / 10 : Math.round(Number(value))));
     if (!Number.isFinite(v)) throw new Error('That isn’t a number.');
-    if (kind === 'water') this.#drank(day, v - (this.metric(day, kind) || 0));
+    if (kind === 'water') this.#drank(day, v - (this.metric(day, kind) || 0)); else if (kind === 'sleep_min') this.#q('DELETE FROM sleep_times WHERE date = ?').run(day); // hours by hand: the clock doesn't fit any more
     this.#q('INSERT INTO metrics VALUES (?, ?, ?, ?) ON CONFLICT(date, kind) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at').run(day, kind, v, this.now());
     return v;
   }
+
+  /** Only the number, for those who keep the detail themselves (body.js). */
+  putMetric(day, kind, v) { if (v === null) this.#q('DELETE FROM metrics WHERE date = ? AND kind = ?').run(day, kind); else this.#q('INSERT INTO metrics VALUES (?, ?, ?, ?) ON CONFLICT(date, kind) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at').run(day, kind, v, this.now()); }
 
   addMetric(day, kind, by) { return this.setMetric(day, kind, (this.metric(day, kind) || 0) + Number(by)); }
 
   /** Each glass keeps its time. Taking some back removes the last ones. */
   #drank(day, by) {
-    if (by > 0) { const at = day === this.today() ? this.now() : null; for (let i = 0; i < by; i++) this.#q("INSERT INTO drinks (date, at, kind, ml, glasses) VALUES (?, ?, 'water', NULL, 1)").run(day, at); }
-    for (let left = -by; left > 0;) { const r = this.#q('SELECT id, glasses FROM drinks WHERE date = ? ORDER BY id DESC LIMIT 1').get(day); if (!r) break; this.#q('DELETE FROM drinks WHERE id = ?').run(r.id); left -= r.glasses; }
+    if (by > 0) { const at = day === this.today() ? this.now() : null; for (let left = by; left > 0.05; left -= 1) this.#q("INSERT INTO drinks (date, at, kind, ml, glasses) VALUES (?, ?, 'water', NULL, ?)").run(day, at, Math.round(Math.min(1, left) * 10) / 10); }
+    for (let left = -by; left > 0.05;) { const r = this.#q('SELECT id, glasses FROM drinks WHERE date = ? AND glasses > 0 ORDER BY id DESC LIMIT 1').get(day); if (!r) break; if (r.glasses > left + 0.05) this.#q('UPDATE drinks SET glasses = ?, ml = NULL WHERE id = ?').run(Math.round((r.glasses - left) * 10) / 10, r.id); else this.#q('DELETE FROM drinks WHERE id = ?').run(r.id); left -= r.glasses; }
   }
 
   drinks(day) { return this.#q('SELECT id, at, kind, ml, glasses FROM drinks WHERE date = ? ORDER BY id').all(day).map((r) => ({ ...r })); }
@@ -106,22 +111,39 @@ class Day {
   addHabit(input) {
     const id = crypto.randomUUID();
     const pos = this.#q('SELECT max(position) m FROM habits').get().m ?? 0;
-    this.#q('INSERT INTO habits (id, name, rule_json, annoy, gym_minutes, position, created_at, archived_at, remind_at, small) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)').run(id, ...Object.values(this.#habit(input)).slice(0, 4), pos + 1, this.now(), this.#habit(input).remind_at, this.#habit(input).small);
+    const row = { id, ...this.#habit(input), position: pos + 1, created_at: this.now() };
+    this.#q(`INSERT INTO habits (${Object.keys(row).join(', ')}) VALUES (${Object.keys(row).map(() => '?').join(', ')})`).run(...Object.values(row));
     return id;
   }
 
   #habit(x) {
-    const h = { name: text(x.name, 120, 'What’s the habit?'), rule_json: JSON.stringify(cleanRule(x.rule) || { freq: 'daily', every: 1 }), annoy: LEVELS.includes(x.annoy) ? x.annoy : 'quiet', gym_minutes: x.gymMinutes ? Math.min(600, Math.max(1, Math.round(Number(x.gymMinutes)) || 0)) || null : null, remind_at: TIME.test(x.remindAt || '') ? x.remindAt : null, small: text(x.small, 120) || null };
+    const h = { name: text(x.name, 120, 'What’s the habit?'), rule_json: JSON.stringify(cleanRule(x.rule) || { freq: 'daily', every: 1 }), annoy: LEVELS.includes(x.annoy) ? x.annoy : 'quiet', gym_minutes: x.gymMinutes ? Math.min(600, Math.max(1, Math.round(Number(x.gymMinutes)) || 0)) || null : null, remind_at: TIME.test(x.remindAt || '') ? x.remindAt : null, small: text(x.small, 120) || null,
+      kind: ['number', 'limit'].includes(x.kind) ? x.kind : 'tick', target: null, unit: null, step: null, icon: text(x.icon, 20) || null, colour: COLOURS.includes(x.colour) ? x.colour : null, part: PARTS.includes(x.part) ? x.part : null };
+    if (h.kind !== 'tick') { h.target = Number(x.target); if (!(h.target > 0 && h.target <= 100000)) throw new Error(h.kind === 'number' ? 'How many should it be?' : 'What’s the most it may be?'); h.unit = text(x.unit, 16) || null; h.step = Number(x.step) > 0 ? Number(x.step) : h.target >= 20 ? 10 : 1; }
     if (h.annoy !== 'quiet' && !h.remind_at) throw new Error('Choose a time, so it knows when to remind you.');
     return h;
   }
 
-  editHabit(id, x) { const h = this.#habit(x); this.#q('UPDATE habits SET name = ?, rule_json = ?, annoy = ?, gym_minutes = ?, remind_at = ?, small = ? WHERE id = ?').run(...Object.values(h), id); }
+  editHabit(id, x) { const h = this.#habit(x); this.#q(`UPDATE habits SET ${Object.keys(h).map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).run(...Object.values(h), id); }
+
+  /** A number for the day. A habit with a number is done from its target on; one with a limit as long as it's noted and within. */
+  setHabitValue(id, day, value) {
+    date(day); const h = this.#q('SELECT * FROM habits WHERE id = ?').get(id); if (!h || h.kind === 'tick') throw new Error('That habit has no number.');
+    const v = value === null || value === '' ? null : Math.round(Number(value) * 100) / 100; if (v !== null && !(v >= 0 && v <= 1e6)) throw new Error('That isn’t a number.');
+    this.life.tx(() => {
+      if (v === null || (v === 0 && h.kind === 'number')) this.#q('DELETE FROM habit_values WHERE habit_id = ? AND date = ?').run(id, day); else this.#q('INSERT INTO habit_values VALUES (?, ?, ?) ON CONFLICT(habit_id, date) DO UPDATE SET value = excluded.value').run(id, day, v);
+      const done = v !== null && (h.kind === 'number' ? v >= h.target : v <= h.target); this.#q('DELETE FROM habit_small WHERE habit_id = ? AND date = ?').run(id, day);
+      if (done) this.#q('INSERT OR IGNORE INTO habit_log VALUES (?, ?, ?)').run(id, day, this.now()); else this.#q('DELETE FROM habit_log WHERE habit_id = ? AND date = ?').run(id, day);
+    });
+    return v;
+  }
+
+  habitValue(id, day) { return this.#q('SELECT value FROM habit_values WHERE habit_id = ? AND date = ?').get(id, day)?.value ?? null; }
 
   /** For each habit the days it was done in the last n, and when it began. */
   habitDays(n) {
     const from = addDays(this.today(), 1 - n); const out = {};
-    for (const r of this.#q('SELECT id, created_at FROM habits WHERE archived_at IS NULL').all()) out[r.id] = { start: keyOf(new Date(r.created_at)), days: this.#q('SELECT date FROM habit_log WHERE habit_id = ? AND date >= ? ORDER BY date').all(r.id, from).map((x) => x.date) };
+    for (const r of this.#q('SELECT id, created_at FROM habits WHERE archived_at IS NULL').all()) out[r.id] = { start: keyOf(new Date(r.created_at)), days: this.#q('SELECT date FROM habit_log WHERE habit_id = ? AND date >= ? ORDER BY date').all(r.id, from).map((x) => x.date), valueDays: this.#q('SELECT date FROM habit_values WHERE habit_id = ? AND date >= ? AND value > 0').all(r.id, from).map((x) => x.date) };
     return out;
   }
 
@@ -131,6 +153,7 @@ class Day {
   setHabit(id, day, on, small = false) {
     date(day);
     if (on && small) this.#q('INSERT OR IGNORE INTO habit_small VALUES (?, ?)').run(id, day); else this.#q('DELETE FROM habit_small WHERE habit_id = ? AND date = ?').run(id, day);
+    const h = this.#q("SELECT kind, target FROM habits WHERE id = ? AND kind <> 'tick'").get(id); if (h && !small) { const v = this.habitValue(id, day); if (!on) this.#q('DELETE FROM habit_values WHERE habit_id = ? AND date = ?').run(id, day); else if (h.kind === 'number' && (v === null || v < h.target)) this.#q('INSERT INTO habit_values VALUES (?, ?, ?) ON CONFLICT(habit_id, date) DO UPDATE SET value = excluded.value').run(id, day, h.target); }
     if (on) this.#q('INSERT OR IGNORE INTO habit_log VALUES (?, ?, ?)').run(id, day, this.now());
     else this.#q('DELETE FROM habit_log WHERE habit_id = ? AND date = ?').run(id, day);
   }
@@ -168,7 +191,7 @@ class Day {
       const done = new Set(this.#q('SELECT date FROM habit_log WHERE habit_id = ?').all(r.id).map((x) => x.date));
       const start = [keyOf(new Date(r.created_at)), ...done].sort()[0];
       const week = [...Array(7)].map((_, i) => addDays(weekStart(day), i)).filter((d) => done.has(d)).length;
-      return { id: r.id, name: r.name, rule, annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, small: r.small, didSmall: Boolean(r.small && this.#q('SELECT 1 FROM habit_small WHERE habit_id = ? AND date = ?').get(r.id, day)), done: done.has(day), due: isDue(rule, start, day) && !off.has(day), since: start, week, last7: [...Array(7)].map((_, i) => done.has(addDays(day, i - 6))), run: runOf(rule, start, done, day, off) };
+      return { id: r.id, name: r.name, rule, kind: r.kind, target: r.target, unit: r.unit, step: r.step, icon: r.icon, colour: r.colour, part: r.part, value: r.kind === 'tick' ? null : this.habitValue(r.id, day), annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, small: r.small, didSmall: Boolean(r.small && this.#q('SELECT 1 FROM habit_small WHERE habit_id = ? AND date = ?').get(r.id, day)), done: done.has(day), due: isDue(rule, start, day) && !off.has(day), since: start, week, last7: [...Array(7)].map((_, i) => done.has(addDays(day, i - 6))), run: runOf(rule, start, done, day, off) };
     });
   }
 
@@ -177,7 +200,7 @@ class Day {
     const r = this.#q('SELECT * FROM habits WHERE id = ?').get(id); if (!r) throw new Error('That habit isn’t here any more.');
     const rule = JSON.parse(r.rule_json); const done = this.#q('SELECT date FROM habit_log WHERE habit_id = ? ORDER BY date').all(id).map((x) => x.date); const small = this.#q('SELECT date FROM habit_small WHERE habit_id = ? ORDER BY date').all(id).map((x) => x.date);
     const start = [keyOf(new Date(r.created_at)), ...done].sort()[0]; const set = new Set(done); const off = this.off();
-    return { id, name: r.name, rule, annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, small: r.small, archived: Boolean(r.archived_at), today, start, days: done, smallDays: small, done: set.has(today), due: isDue(rule, start, today) && !off.has(today), offDays: [...off], run: runOf(rule, start, set, today, off), stats: habitStats({ rule, start, done, small, today, off: [...off] }) };
+    return { id, name: r.name, rule, kind: r.kind, target: r.target, unit: r.unit, step: r.step, icon: r.icon, colour: r.colour, part: r.part, value: r.kind === 'tick' ? null : this.habitValue(id, today), values: r.kind === 'tick' ? null : this.#q('SELECT date, value FROM habit_values WHERE habit_id = ? AND date >= ? ORDER BY date').all(id, addDays(today, -89)).map((x) => ({ ...x })), annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, small: r.small, archived: Boolean(r.archived_at), today, start, days: done, smallDays: small, done: set.has(today), due: isDue(rule, start, today) && !off.has(today), offDays: [...off], run: runOf(rule, start, set, today, off), stats: habitStats({ rule, start, done, small, today, off: [...off] }) };
   }
 
   /** The optional link with Gym: habits you asked to be ticked after N minutes of training. */
@@ -195,7 +218,19 @@ class Day {
     return { book: b ? { ...b } : null, today: sum(day), week: sum(weekStart(day)), finished: this.#q('SELECT * FROM books WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 20').all().map((x) => ({ ...x })) };
   }
 
-  addBook(x) { const id = crypto.randomUUID(); this.#q('INSERT INTO books VALUES (?, ?, ?, ?, 0, NULL)').run(id, text(x.title, 200, 'Which book?'), text(x.author, 120) || null, x.pages ? Math.min(20000, Math.max(1, Math.round(Number(x.pages)) || 1)) : null); return id; }
+  /** Every book, with how many pages a day it's been lately. */
+  shelf(day = this.today()) {
+    return this.#q('SELECT * FROM books ORDER BY finished_at IS NOT NULL, finished_at DESC, rowid DESC').all().map((b) => { const log = this.#q('SELECT date, pages FROM reading_log WHERE book_id = ? AND pages > 0 ORDER BY date').all(b.id); const from = log.length ? [log[0].date, addDays(day, -20)].sort()[1] : day; const lately = log.filter((x) => x.date >= from); const span = Math.max(1, Math.round((Date.parse(`${day}T12:00Z`) - Date.parse(`${from}T12:00Z`)) / DAY) + 1); return { ...b, days: log.length, first: log[0]?.date || null, pace: lately.length >= 3 ? lately.reduce((a, x) => a + x.pages, 0) / span : null }; });
+  }
+
+  editBook(id, x) { const b = this.#q('SELECT * FROM books WHERE id = ?').get(id); if (!b) throw new Error('That book isn’t here any more.'); const pages = x.pages ? Math.min(20000, Math.max(1, Math.round(Number(x.pages)) || 1)) : null; this.#q('UPDATE books SET title = ?, author = ?, pages = ? WHERE id = ?').run(text(x.title, 200, 'Which book?'), text(x.author, 120) || null, pages, id); }
+
+  /** Returns the book and its days, so it can be put back. */
+  removeBook(id) { const b = this.#q('SELECT * FROM books WHERE id = ?').get(id); if (!b) return null; const log = this.#q('SELECT date, pages FROM reading_log WHERE book_id = ?').all(id).map((r) => ({ ...r })); this.#q('DELETE FROM books WHERE id = ?').run(id); return { book: { ...b }, log }; }
+
+  restoreBook(x) { const b = x?.book || {}; const id = text(b.id, 60, 'Empty.'); this.life.tx(() => { this.#q('INSERT OR IGNORE INTO books (id, title, author, pages, current_page, finished_at) VALUES (?, ?, ?, ?, ?, ?)').run(id, text(b.title, 200, 'Empty.'), text(b.author, 120) || null, b.pages ? Math.round(Number(b.pages)) : null, Math.max(0, Math.round(Number(b.current_page)) || 0), b.finished_at ? Number(b.finished_at) : null); for (const r of (Array.isArray(x.log) ? x.log : []).slice(0, 5000)) if (isDate(r?.date)) this.#q('INSERT OR IGNORE INTO reading_log VALUES (?, ?, ?)').run(id, r.date, Math.round(Number(r.pages)) || 0); }); }
+
+  addBook(x) { const id = crypto.randomUUID(); this.#q('INSERT INTO books (id, title, author, pages, current_page, finished_at) VALUES (?, ?, ?, ?, 0, NULL)').run(id, text(x.title, 200, 'Which book?'), text(x.author, 120) || null, x.pages ? Math.min(20000, Math.max(1, Math.round(Number(x.pages)) || 1)) : null); return id; }
 
   read(id, pages, day = this.today()) {
     const b = this.#q('SELECT * FROM books WHERE id = ?').get(id);
@@ -218,7 +253,7 @@ class Day {
       const slips = this.#q('SELECT at FROM counter_slips WHERE counter_id = ? ORDER BY at').all(c.id).map((s) => s.at);
       const marks = [c.started_at, ...slips]; const days = (a, b) => Math.max(0, Math.floor((b - a) / DAY));
       const current = days(marks.at(-1), this.now());
-      return { id: c.id, name: c.name, current, best: Math.max(current, ...marks.slice(1).map((m, i) => days(marks[i], m))), next: MILESTONES.find((m) => m > current) || current + 500, slips: slips.length };
+      return { id: c.id, name: c.name, current, best: Math.max(current, ...marks.slice(1).map((m, i) => days(marks[i], m))), started: c.started_at, history: slips.slice(-40), next: MILESTONES.find((m) => m > current) || current + 500, slips: slips.length };
     });
   }
 

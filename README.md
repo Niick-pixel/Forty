@@ -27,8 +27,9 @@ Ten pages, each just its icon until you open it. Drag them into your order, or s
 - **Today.** The day as one checklist in the middle, with the glass of water, sleep, habits, mood, the three that matter and tomorrow around it. A red line says what runs now or how long you’re free; drag a plan to another hour. Twenty-one cards you can move, resize and hide, and different ones for the weekend or a day off.
 - **To-do.** Everything by when: today, this week, later, someday, every day.
 - **Plan.** The week by the hour, with its numbers below, and the month. Type a plan as you'd say it. Your calendar can be shown in it.
-- **Habits.** Today's ticks, six weeks of every habit, and the days since something.
-- **Body.** The glass, last night, mood, energy and moving, each with its line over time, and what goes with what.
+- **Habits.** Five weeks of every habit side by side, by part of the day; ticks, numbers and limits; thirty ready-made ones; and the days since something.
+- **Body.** The glass, a clock for the night, mood with a why, moving, books, and anything else you want to count. Each has its own page where any day can be put right.
+- **Meds** also shows a month of doses, and makes a sheet for the doctor.
 - **Meds.** An alarm that rings until you answer. It says plainly what a PC can't do.
 - **Goals.** Your word for the year, up to five goals with their paths, the life wheel, and your projects.
 - **Focus.** One thing, with a timer.
