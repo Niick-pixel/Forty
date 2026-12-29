@@ -13,13 +13,14 @@ if (process.env.PART > '1') require('electron').globalShortcut.register = () => 
 const [W, H] = (process.env.SIZE || '1280x820').split('x').map(Number);
 fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, bar: 5, morningCheckin: ['5', '7'].includes(process.env.PART), knowsName: true, windowBounds: { x: 0, y: 0, width: W, height: H }, theme: process.env.THEME || 'night' }));
 if (['3', '6'].includes(process.env.PART) && process.platform === 'linux') Object.assign(require('electron').safeStorage, { isEncryptionAvailable: () => true, encryptString: (x) => Buffer.from(x).reverse(), decryptString: (b) => Buffer.from(b).reverse().toString() }); // no keyring on a build machine
-const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0; let good = 0; const PART = process.env.PART;
+const SLOW = process.env.CI ? 1.6 : 1; // a build machine draws several windows with one slow processor
+const wait = (ms) => new Promise((r) => setTimeout(r, ms * SLOW)); let bad = 0; let good = 0; const PART = process.env.PART;
 if (['5', '7'].includes(process.env.PART)) { // the check-in, at any hour of the day the check happens to run
   const { Morning } = require('../src/main/life/morning.js'); Morning.prototype.due = function due() { return Boolean(global.itIsMorning) && this.life.getSetting('morning', {}).done !== this.day.today(); };
 }
 // the new year is set up in December and January; the check runs in any month
 const NY = { year: new Date().getMonth() < 6 ? new Date().getFullYear() : new Date().getFullYear() + 1 }; if (process.env.PART === '9') require('../src/main/life/new-year.js').NewYear.prototype.year = () => NY.year;
-setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 80000);
+setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, SLOW > 1 ? 150000 : 80000);
 let started = false;
 app.on('browser-window-created', (_e, win) => { win.webContents.on('console-message', (m) => { if ((m.level === 'error' || m.level === 'warning') && !require('./not-ours.cjs')(m)) { console.log('page:', m.message); bad++; } }); if (started || ['Medicine', 'Quick capture'].includes(win.getTitle())) return; started = true; win.webContents.once('did-finish-load', () => go(win).then(() => require('./leave.cjs')(bad ? 1 : 0), (e) => { console.log('FAIL', e); app.exit(1); })); });
 async function go(win) {
