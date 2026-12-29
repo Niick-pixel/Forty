@@ -429,7 +429,8 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
   meds = new Meds({ getLife: () => life, dir });
   const isWindows = process.platform === 'win32';
   space = life ? new LifeSpace({ life, meds, changed: () => broadcast('life:changed'), onFocusTime: (s) => {
-    notify({ title: 'Time’s up', body: `${s.title}: ${s.plannedMin} minutes done. Finish it, or take a few more.`, silent: true }, () => { showWindow(); broadcast('navigate', '#/life/focus'); });
+    const [title, body] = s.rest ? ['The break is over', `Round ${s.round + 1} of ${s.rounds} is ready when you are.`] : s.then === 'break' ? [`Round ${s.round} of ${s.rounds} done`, `${s.title}. Take ${s.restMin} minutes off.`] : s.then === 'over' ? ['All rounds done', `${s.title}: that was round ${s.rounds} of ${s.rounds}.`] : ['Time’s up', `${s.title}: ${s.plannedMin} minutes done. Finish it, or take a few more.`];
+    notify({ title, body, silent: true }, () => { showWindow(); broadcast('navigate', '#/life/focus'); });
     const set = store.get(); broadcast('life:nag', { sound: set.reminderSound === 'none' ? 'chime' : set.reminderSound, volume: set.reminderVolume });
   } }) : null;
   if (space) {

@@ -65,9 +65,10 @@ export function waterGlass({ level = 0, marks = 0, label = 'Water', onDrag = nul
   }
   const go = () => { if (calm.matches) { shown = target; draw(); } else if (!raf) raf = requestAnimationFrame(step); };
 
-  function set(next, n = marks) {
+  /** still: no stream from above, for a level that creeps up by itself (the focus timer). */
+  function set(next, n = marks, { still = false } = {}) {
     const to = clamp(next, 0, 1); const rise = to - target; const changed = n !== marks; marks = n; if (!rise && !changed) return; target = to;
-    if (!hold && !calm.matches) { if (rise > 0) { pour = POUR; if (to === 1) glow = 90; } else for (let i = 0; i < N; i++) v[i] += (i / (N - 1) - 0.5) * 6; }
+    if (!hold && !calm.matches) { if (still) { for (let i = 0; i < N; i++) v[i] += Math.sin((i / N) * 9 + to * 400) * 0.35; if (to === 1) glow = 90; } else if (rise > 0) { pour = POUR; if (to === 1) glow = 90; } else for (let i = 0; i < N; i++) v[i] += (i / (N - 1) - 0.5) * 6; }
     go();
   }
 

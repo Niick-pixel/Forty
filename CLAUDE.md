@@ -43,6 +43,7 @@ The kit is four things in `src/renderer/ui/`: `liquid/glass.js`, `liquid/glass.c
 - Boards turn pages instead of scrolling. Give a card the smallest height it still works at (`min`), and it goes to the next page before it gets cut.
 - A card with more to say when it's bigger has `sized: { S: [w, h], L: [w, h] }` in `ui/board.js` and draws S, M or L; `group` puts it on the shelf; `href` or `open` is where a click leads.
 - Today can have several arrangements (`main/life/boards.js`). Medicine is on every one.
+- A to-do's list, weight, length and steps live in `main/life/todos.js`, keyed by `item:id` or `plan:id`. Turn one into the other with `turn`, so they come along.
 - `npm run fit:check` finds pages that scroll, content that's cut off, and empty areas over 20%. `WHAT=empty` does the same for a Forty nobody has written in.
 
 **Good to know**

@@ -4,6 +4,7 @@ import { h, fill, toast, plural } from '../ui/dom.js';
 import { sheet, checkCircle, iconButton, slider, nothing } from '../ui/kit.js';
 import { act, undoToast, nice } from './forms.js';
 import { showDay } from './day.js';
+import { numberShare, say } from './goal-number.js';
 import { makeBoard, toolbar } from '../ui/board.js';
 import { AREAS, claudePrompt } from '../../shared/claude-prompt.js';
 import { addDays, weekday } from '../../shared/recurrence.js';
@@ -71,7 +72,7 @@ export async function renderYear(view, params) {
     const title = h('input', { type: 'text', class: 'plain', value: g.title, 'aria-label': 'Goal', maxlength: 200 }); const next = h('input', { type: 'text', class: 'plain', value: g.next_action || '', placeholder: 'The next small step', 'aria-label': `Next step for ${g.title}`, maxlength: 200 });
     const save = (done = Boolean(g.done_at)) => act(() => life.saveGoal(y, { id: g.id, title: title.value.trim() || g.title, nextAction: next.value, done }))();
     title.addEventListener('change', () => save()); next.addEventListener('change', () => save());
-    return h('div', { class: `goal ${g.done_at ? 'done' : ''}` }, checkCircle(`${g.title}, reached`, g.done_at, (on) => save(on)), h('div', { class: 'grow' }, title, next, h('a', { class: 'path-link small', href: `#/life/year/goal/${g.id}` }, h('span', { class: 'meter' }, h('div', { style: { width: `${(g.done_at ? 1 : d.paths[g.id]?.share || 0) * 100}%` } })), d.paths[g.id]?.total ? `${d.paths[g.id].done} of ${plural(d.paths[g.id].total, 'step')}` : 'Make a path')),
+    return h('div', { class: `goal ${g.done_at ? 'done' : ''}` }, checkCircle(`${g.title}, reached`, g.done_at, (on) => save(on)), h('div', { class: 'grow' }, title, next, h('a', { class: 'path-link small', href: `#/life/year/goal/${g.id}` }, h('span', { class: 'meter' }, h('div', { style: { width: `${(g.done_at ? 1 : d.paths[g.id]?.number ? numberShare(d.paths[g.id].number) : d.paths[g.id]?.share || 0) * 100}%` } })), d.paths[g.id]?.number ? `${say(d.paths[g.id].number.now)} of ${say(d.paths[g.id].number.target)} ${d.paths[g.id].number.unit}` : d.paths[g.id]?.total ? `${d.paths[g.id].done} of ${plural(d.paths[g.id].total, 'step')}` : 'Make a path')),
       h('button', { class: 'chip', type: 'button', 'aria-pressed': String(d.mainGoalId === g.id), onclick: act(() => life.mainGoal(y, d.mainGoalId === g.id ? null : g.id)) }, 'Main'),
       iconButton('arrow', 'Send the next step to today', act(async () => { if (!next.value.trim()) { next.focus(); toast('Write the next step first.'); return; } await life.addItem(next.value, { sendTo: d.today }); toast('Added to today.'); }), { class: 'icon-btn mini' }),
       iconButton('close', `Remove “${g.title}”`, act(async () => { const old = await life.removeGoal(g.id); undoToast('Removed.', () => life.restoreGoal(old)); }), { class: 'icon-btn mini' }));

@@ -16,6 +16,9 @@ const { Boards } = require('./boards');
 const { Pictures } = require('./pictures');
 const { Body } = require('./body');
 const { Doctor } = require('./doctor');
+const { Todos } = require('./todos');
+const { Again } = require('./again');
+const { planForMe, overlay } = require('../../shared/plan-for-me.js');
 const { decide, waterBehind } = require('./nags');
 const { parseLine, parseDump } = require('./capture');
 const { at: momentOf } = require('../core/alarms/schedule');
@@ -53,6 +56,8 @@ class LifeSpace {
     this.pictures = new Pictures(life, { now });
     this.body = new Body(life, { day: this.day, now });
     this.doctor = new Doctor(life, this.plans, { now });
+    this.todos = new Todos(life, { day: this.day, plans: this.plans, now });
+    this.again = new Again(life, { now });
     this.calendars = null; // your real calendar, if there is one (see main.js)
     this.version = 0;
   }
@@ -149,7 +154,7 @@ class LifeSpace {
       habits, reading: this.day.reading(day), counters: this.day.counters(), line: this.day.line(day), lines: this.day.recentLines(day),
       year: this.day.year(Number(day.slice(0, 4))), tomorrow: { plans: this.plans.between(addDays(day, 1), addDays(day, 1)), top: this.day.topThree(addDays(day, 1)) }, inBed: this.life.getSetting('inBed', null) === this.#night(), closed: this.life.getSetting('closedOut', null) === day, nags: this.waiting(),
       canUndo: this.plans.undos.length > 0, focus: this.focus.current(),
-      load: this.load(day), events: this.events(day, day), dates: this.dates.list(day).filter((x) => x.days >= 0).slice(0, 12), tasks: this.projects.next(day).filter((t) => t.planned !== day), byPlan: this.projects.byPlan(), review: this.reviews.due(day, this.me().reviewDay), three: this.reviews.three(weekStart(day)),
+      load: this.load(day), events: this.events(day, day), dates: this.dates.list(day).filter((x) => x.days >= 0).slice(0, 12), tasks: this.projects.next(day).filter((t) => t.planned !== day), byPlan: this.projects.byPlan(), month: this.monthDue(day), lists: this.todos.lists(), more: this.todos.all(), review: this.reviews.due(day, this.me().reviewDay), three: this.reviews.three(weekStart(day)),
     };
   }
 
@@ -220,7 +225,7 @@ class LifeSpace {
     }
     const must = doses.filter((d) => !d.asNeeded && d.due);
     return {
-      days, today, plans, doses, me: this.me(), events: this.events(start, end), dates: this.dates.between(start, end), off: Object.fromEntries(days.filter((d) => off.has(d)).map((d) => [d, this.day.offOn(d)])), three: this.reviews.three(start), byPlan: this.projects.byPlan(),
+      days, today, plans, doses, me: this.me(), events: this.events(start, end), dates: this.dates.between(start, end), more: this.todos.all(), lists: this.todos.lists(), goals: this.day.year(Number(end.slice(0, 4))).goals.map((g) => ({ id: g.id, title: g.title })), loose: [...this.day.list(today).filter((x) => !x.done_at).map((x) => ({ id: x.id, text: x.text, sent_to: x.sent_to, postponed: x.postponed }))], normal: this.normalWeek().length, off: Object.fromEntries(days.filter((d) => off.has(d)).map((d) => [d, this.day.offOn(d)])), three: this.reviews.three(start), byPlan: this.projects.byPlan(),
       load: Object.fromEntries(days.filter((d) => d >= today).map((d) => { const l = this.load(d); const open = plans.filter((p) => p.on === d && !p.doneAt).map((p) => ({ title: p.title, min: p.durationMin })); return [d, dayLoad({ items: open, ...l })]; })),
       numbers: {
         plans: [plans.filter((p) => p.doneAt).length, plans.filter((p) => p.on <= today).length], habits: [did, due], sleep: of('sleep_min').length ? sum(of('sleep_min')) / of('sleep_min').length : null, move: sum(of('move_min')), water: of('water').length ? sum(of('water')) / of('water').length : null,
@@ -319,7 +324,9 @@ class LifeSpace {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('That isn’t a month.');
     const from = `${month}-01`; const to = addDays(addDays(from, 31).slice(0, 8) + '01', -1); const today = this.day.today();
     const ahead = {}; for (const p of to > today ? this.plans.between(from > today ? from : addDays(today, 1), to) : []) ahead[p.on] = (ahead[p.on] || 0) + 1;
-    return { month, from, to, ...this.history(from, to), to, ahead, events: this.events(from, to).reduce((o, e) => { o[e.date] = (o[e.date] || 0) + 1; return o; }, {}), dates: this.dates.between(from, to), year: this.history(addDays(today, -364), today).days, me: this.me() };
+    const some = {}; for (const p of this.plans.between(from, to)) (some[p.on] ||= []).push({ title: p.title, time: p.time, done: Boolean(p.doneAt) }); for (const k of Object.keys(some)) some[k] = some[k].slice(0, 5);
+    const habit = {}; for (const r of this.life.db.prepare('SELECT date d, count(*) n FROM habit_log WHERE date BETWEEN ? AND ? GROUP BY date').all(from, to)) habit[r.d] = r.n;
+    return { month, from, to, ...this.history(from, to), to, ahead, some, habit, events: this.events(from, to).reduce((o, e) => { o[e.date] = (o[e.date] || 0) + 1; return o; }, {}), dates: this.dates.between(from, to), year: this.history(addDays(today, -364), today).days, me: this.me() };
   }
 
   /** Searches everything in Life. Accents and capitals don't matter. */
@@ -423,7 +430,64 @@ class LifeSpace {
       date: day, weekEnd: end, nextWeek: weekday(day) === 0, left,
       today: plans.filter((p) => p.on === day), week: plans.filter((p) => p.on > day && p.on <= end), later: plans.filter((p) => p.on > end),
       sent: list.filter((x) => x.sent_to === day), sentWeek: list.filter((x) => x.sent_to > day && !x.done_at), someday: list.filter((x) => !x.sent_to), habits: this.day.habits(day),
+      lists: this.todos.lists(), more: this.todos.all(), again: this.again.page().filter((l) => l.open).map((l) => ({ id: l.id, name: l.name, done: l.open.items.filter((x) => x.done).length, total: l.open.items.length })),
     };
+  }
+
+  /** What "Plan it for me" would do with a week. Nothing is changed: you see it, change it, and then place() does it. */
+  planForMe(start) {
+    const today = this.day.today(); const first = weekStart(isDate(start) ? start : today); const days = Array.from({ length: 7 }, (_, i) => addDays(first, i)).filter((d) => d >= today); if (!days.length) throw new Error('That week is over.');
+    const me = this.me(); const more = this.todos.all(); const has = (kind, id) => more[`${kind}:${id}`] || { priority: 0, minutes: null }; const { learned } = this.#learned(); const d = new Date(this.now());
+    const plans = this.plans.between(first, addDays(first, 6)).filter((p) => !p.doneAt && p.on >= today); const events = this.events(first, addDays(first, 6)); const long = (title, min) => min || estimate({ title, min: null }, learned).min || null;
+    const items = [
+      ...plans.filter((p) => !p.time).map((p) => ({ key: `plan:${p.id}:${p.date}`, title: p.title, minutes: long(p.title, p.durationMin), priority: has('plan', p.id).priority, postponed: p.postponed, day: p.on })),
+      ...this.back.left(today, 7).map((p) => ({ key: `plan:${p.id}:${p.date}`, title: p.title, minutes: long(p.title, p.durationMin), priority: has('plan', p.id).priority, postponed: p.postponed || 1 })),
+      ...this.day.list(today).filter((x) => !x.done_at).map((x) => ({ key: `item:${x.id}`, title: x.text, minutes: long(x.text, has('item', x.id).minutes), priority: has('item', x.id).priority, postponed: x.postponed, ...(x.sent_to === today && { day: today }) })),
+    ];
+    const busy = (on) => [...plans.filter((p) => p.on === on && p.time).map((p) => [minutesOf(p.time), minutesOf(p.time) + (p.durationMin || 30)]), ...events.filter((e) => e.date === on && e.busy && !e.allDay).map((e) => [minutesOf(e.time), minutesOf(e.time) + e.durationMin])];
+    return { from: first, today, ...planForMe(items.slice(0, 60), days.map((on) => ({ date: on, busy: busy(on), off: Boolean(this.day.offOn(on)) })), { wake: me.wake, bed: me.bed, now: { date: today, time: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` } }) };
+  }
+
+  /** Your normal week: what you keep every week, laid over an empty one with a click. */
+  normalWeek() { return this.life.getSetting('normalWeek', []); }
+
+  keepNormal(start) {
+    const first = weekStart(isDate(start) ? start : this.day.today()); const xs = this.plans.between(first, addDays(first, 6)).filter((p) => p.time && !p.repeats).slice(0, 100).map((p) => ({ weekday: ((weekday(p.on) + 6) % 7) + 1, title: p.title, time: p.time, minutes: p.durationMin })); const old = this.normalWeek();
+    if (!xs.length) throw new Error('There’s nothing with an hour in this week that doesn’t repeat already.'); this.life.setSetting('normalWeek', xs); return { n: xs.length, old };
+  }
+
+  putNormal(xs) { this.life.setSetting('normalWeek', (Array.isArray(xs) ? xs : []).slice(0, 100).filter((x) => x?.weekday >= 1 && x.weekday <= 7 && TIME.test(x.time) && x.title).map((x) => ({ weekday: Math.round(x.weekday), title: str(x.title, 300), time: x.time, minutes: Number(x.minutes) || null }))); }
+
+  layNormal(start) {
+    const first = weekStart(isDate(start) ? start : this.day.today()); const r = overlay(this.normalWeek(), first, this.plans.between(first, addDays(first, 6)), this.day.today());
+    return { n: r.add.length, clash: r.clash, there: r.there, undo: r.add.length ? this.todos.place(r.add) : null };
+  }
+
+  /** One day with hours: what's on it, its note and the free time between. */
+  dayPage(on) {
+    const d = isDate(on) ? on : this.day.today(); const today = this.day.today(); const me = this.me(); const note = this.life.db.prepare('SELECT id, title, body FROM notes WHERE daily_date = ?').get(d); const list = this.day.list(today);
+    return { date: d, today, me, plans: this.plans.between(d, d), events: this.events(d, d), dates: this.dates.between(d, d)[d] || [], off: this.day.offOn(d), habits: this.day.habits(d).filter((x) => x.done || x.due), line: this.day.line(d), note: note ? { id: note.id, ...this.notes.short(note) } : null, more: this.todos.all(), lists: this.todos.lists(), sent: list.filter((x) => x.sent_to === d), loose: list.filter((x) => x.sent_to !== d && !x.done_at), byPlan: this.projects.byPlan(), day: d <= today ? this.dayView(d) : null };
+  }
+
+  /** A month looked back on: what the month in review shows. Medicine isn't part of it. */
+  monthReview(month) {
+    const today = this.day.today(); const m = /^\d{4}-(0[1-9]|1[0-2])$/.test(month || '') ? month : addDays(`${today.slice(0, 7)}-01`, -1).slice(0, 7); const from = `${m}-01`; const to = addDays(`${addDays(from, 31).slice(0, 8)}01`, -1); const prev = addDays(from, -1).slice(0, 7);
+    const h = this.history(from, to).days; const before = this.history(`${prev}-01`, addDays(from, -1)).days; const f = this.focus.month(from, to);
+    let run = 0; let longest = { n: 0, to: null }; for (let d = from; d <= to; d = addDays(d, 1)) { run = h[d]?.done ? run + 1 : 0; if (run > longest.n) longest = { n: run, to: d }; }
+    const best = Object.entries(h).reduce((a, [date, x]) => (x.done > (a?.done || 0) ? { date, done: x.done } : a), null); const r = this.life.db.prepare('SELECT change, done_at FROM monthly_reviews WHERE month = ?').get(m);
+    const habits = this.life.db.prepare('SELECT h.name, count(*) days FROM habit_log l JOIN habits h ON h.id = l.habit_id WHERE l.date BETWEEN ? AND ? GROUP BY h.id ORDER BY days DESC LIMIT 5').all(from, to).map((r) => ({ ...r }));
+    const q = (sql, ...a) => this.life.db.prepare(sql).get(...a).n;
+    return { month: m, from, to, today, days: h, before, best, longest, focus: f, habits,
+      books: q('SELECT count(*) n FROM books WHERE finished_at >= ? AND finished_at < ?', momentOf(from, '00:00'), momentOf(addDays(to, 1), '00:00')), pages: q('SELECT coalesce(sum(pages), 0) n FROM reading_log WHERE date BETWEEN ? AND ?', from, to), move: q("SELECT coalesce(sum(value), 0) n FROM metrics WHERE kind = 'move_min' AND date BETWEEN ? AND ?", from, to), notes: q('SELECT count(*) n FROM notes WHERE created_at >= ? AND created_at < ?', momentOf(from, '00:00'), momentOf(addDays(to, 1), '00:00')),
+      change: r?.change || '', doneAt: r?.done_at || null, lastChange: this.life.db.prepare("SELECT month, change FROM monthly_reviews WHERE month < ? AND change <> '' ORDER BY month DESC LIMIT 1").get(m) || null };
+  }
+
+  saveMonth(month, change) { if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month || '')) throw new Error('That isn’t a month.'); this.life.db.prepare('INSERT INTO monthly_reviews VALUES (?, ?, ?) ON CONFLICT(month) DO UPDATE SET change = excluded.change, done_at = excluded.done_at').run(month, str(change, 300).trim(), this.now()); }
+
+  /** On the 1st to the 5th: the month before, if there's something in it and you haven't looked yet. */
+  monthDue(day = this.day.today()) {
+    if (Number(day.slice(8)) > 5) return null; const last = addDays(`${day.slice(0, 7)}-01`, -1); const m = last.slice(0, 7); if (this.life.getSetting('monthSkipped', null) === m || this.life.db.prepare('SELECT 1 FROM monthly_reviews WHERE month = ?').get(m)) return null;
+    return Object.values(this.history(`${m}-01`, last).days).filter((x) => x.done).length >= 3 ? m : null;
   }
 
   /** "This week" is until Sunday. On a Sunday it's the next one. */

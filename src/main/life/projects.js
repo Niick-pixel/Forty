@@ -20,7 +20,7 @@ class Projects {
   tasks(id) {
     return this.#q(`SELECT t.*, p.deleted_at AS gone, p.id AS there, (SELECT done_at FROM plan_done d WHERE d.plan_id = t.plan_id AND d.date = p.start_date) AS plan_done, p.start_date AS plan_on
       FROM project_tasks t LEFT JOIN plans p ON p.id = t.plan_id WHERE t.project_id = ? ORDER BY t.position`).all(id)
-      .map((r) => { const linked = Boolean(r.plan_id && r.there && r.gone === null); return { id: r.id, title: r.title, done: Boolean(r.done_at || (linked && r.plan_done)), planned: linked ? r.plan_on : null }; });
+      .map((r) => { const linked = Boolean(r.plan_id && r.there && r.gone === null); return { id: r.id, title: r.title, done: Boolean(r.done_at || (linked && r.plan_done)), doing: Boolean(r.doing_at), planned: linked ? r.plan_on : null }; });
   }
 
   #short(p, today) {
@@ -44,6 +44,9 @@ class Projects {
     return id;
   }
 
+  /** A project that starts with tasks: a move, a trip. The words come from the page, so you can change them first. */
+  fromTemplate(x) { return this.life.tx(() => { const id = this.create(x); for (const t of (Array.isArray(x.tasks) ? x.tasks : []).slice(0, 60)) if (String(t ?? '').trim()) this.addTask(id, t); return id; }); }
+
   edit(id, x) {
     const p = this.#row(id); const has = (k) => Object.hasOwn(x, k);
     if (has('due') && x.due && !isDate(x.due)) throw new Error('That isn’t a date.');
@@ -61,6 +64,14 @@ class Projects {
     const tid = crypto.randomUUID(); const pos = this.#q('SELECT max(position) m FROM project_tasks WHERE project_id = ?').get(id).m ?? 0;
     this.#q('INSERT INTO project_tasks (id, project_id, title, position, created_at) VALUES (?, ?, ?, ?, ?)').run(tid, id, t, pos + 1, this.now());
     return tid;
+  }
+
+  /** column: 'todo' | 'doing' | 'done'. before: the task it lands above, or none for the end. */
+  moveTask(id, column, before = null) {
+    const t = this.#task(id); if (!['todo', 'doing', 'done'].includes(column)) throw new Error('That isn’t a column.');
+    if ((column === 'done') !== this.tasks(t.project_id).find((x) => x.id === id).done) this.editTask(id, { done: column === 'done' });
+    const ids = this.tasks(t.project_id).map((x) => x.id).filter((x) => x !== id); const i = ids.indexOf(before); ids.splice(i < 0 ? ids.length : i, 0, id);
+    this.life.tx(() => { this.#q('UPDATE project_tasks SET doing_at = ? WHERE id = ?').run(column === 'doing' ? t.doing_at || this.now() : null, id); ids.forEach((x, n) => this.#q('UPDATE project_tasks SET position = ? WHERE id = ?').run(n + 1, x)); });
   }
 
   editTask(id, { title, done, first }) {

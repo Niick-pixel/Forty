@@ -1,7 +1,10 @@
 // The week: drag to move, drag the lower edge to resize, click empty space to create. Everything also
 // works with the keyboard: arrows pick a block up and move it, Enter drops it, Esc puts it back.
 import { h, fill, toast } from '../ui/dom.js';
-import { iconButton } from '../ui/kit.js';
+import { iconButton, sheet, segmented, pill, nothing } from '../ui/kit.js';
+import { dot, moreOf, listOf, COLOURS } from './todo-more.js';
+import { editTodo } from './todo-form.js';
+import { daySide } from './day-side.js';
 import { toolbar } from '../ui/board.js';
 import { icon } from '../ui/icons.js';
 import { act, planForm, askScope, undoToast, howLong, nice, loadText, sortSheet } from './forms.js';
@@ -17,14 +20,22 @@ const HOUR = 52; // pixels
 const px = (min) => (min / 60) * HOUR;
 const keyFor = (p) => `${p.id}|${p.date}`;
 
-export function renderWeek(view, params, tabs = null) {
-  let start = weekStart(/^\d{4}-\d\d-\d\d$/.test(params?.get('from') || '') ? params.get('from') : keyOf(new Date()));
+const kept = (k, d) => { try { return localStorage.getItem(`week.${k}`) || d; } catch { return d; } }; const keep = (k, v) => { try { localStorage.setItem(`week.${k}`, v); } catch { /* fine */ } };
+
+/** The week, or one day of it with its own side: { one: true }. */
+export function renderWeek(view, params, tabs = null, { one = false } = {}) {
+  const at = (d) => (one ? d : weekStart(d)); const step = one ? 1 : 7; const asked = params?.get(one ? 'day' : 'from') || ''; let start = at(/^\d{4}-\d\d-\d\d$/.test(asked) ? asked : keyOf(new Date()));
+  let colourBy = kept('colour', 'list'); let only = null; let tray = kept('tray', 'yes') === 'yes'; const side = one ? daySide() : null;
+  /** Reads the days shown: seven, or the one. */
+  const load = async () => { const next = await life.week(weekStart(start)); if (one) { next.days = [start]; next.doses = next.doses.filter((x) => x.date === start); } return next; };
+  const groupOf = (p) => (colourBy === 'goal' ? w.goals.findIndex((g) => g.id === p.goalId) : w.lists.findIndex((l) => l.id === moreOf(w, 'plan', p.id).list)); const groups = () => (colourBy === 'goal' ? w.goals.map((g, i) => ({ ...g, name: g.title, colour: COLOURS[(i * 3 + 3) % 8] })) : w.lists);
+  const tone = (p) => { const g = groups()[groupOf(p)]; return `${g?.colour ? `toned own-${g.colour}` : ''} ${only && g?.id !== only ? 'dim' : ''}`; };
   let w = null; let moving = null; let focusKey = null; let gone = false; let turn = 0; let sig = '';
   const title = h('h1', { style: { marginBottom: 0 } });
   const say = h('p', { class: 'sr', role: 'status', 'aria-live': 'polite' });
   const heads = h('div', { class: 'wk-heads' }); const cols = h('div', { class: 'wk-cols', tabindex: 0, 'aria-label': 'Week. Arrow keys choose a time, Enter adds a plan there.' }); const scroll = h('div', { class: 'wk-scroll' }, h('div', { class: 'wk-hours', 'aria-hidden': 'true' }, [...Array(23)].map((_, i) => h('span', { style: { top: `${px((i + 1) * 60)}px` } }, `${String(i + 1).padStart(2, '0')}:00`))), cols);
   const nums = h('dl', { class: 'wk-nums' });
-  const go = (n) => { closePlanCard(true); start = n === 0 ? weekStart(keyOf(new Date())) : addDays(start, n); sig = ''; draw(); };
+  const go = (n) => { closePlanCard(true); start = n === 0 ? at(keyOf(new Date())) : addDays(start, n); if (one) history.replaceState(null, '', `#/life/plan?view=day&day=${start}`); sig = ''; draw(); };
 
   async function commit(p, patch) {
     if ((patch.date ?? p.on) === p.on && (patch.time ?? p.time) === p.time && (patch.durationMin ?? p.durationMin) === p.durationMin) { redraw(); return; }
@@ -53,12 +64,48 @@ export function renderWeek(view, params, tabs = null) {
     const { made, undo } = await life.save([r]); line.value = ''; line.focus(); const id = made[0][1]; await fetchNow();
     let p = w.plans.find((x) => x.id === id); const text = (x) => `${x.title}: ${nice(x.on || x.date)}${x.time ? `, ${x.time}` : ''}.`; say.textContent = text(p || r);
     if (p) { fly(p); undoToast(text(p), () => life.undo(undo)); return; }
-    const box = h('span', {}, text(r), ' ', h('button', { class: 'btn small', type: 'button', style: { marginLeft: '10px' }, onclick: async (e) => { e.currentTarget.closest('.toast').remove(); start = weekStart(r.date); await fetchNow(); p = w.plans.find((x) => x.id === id); if (p) fly(p); } }, 'Show it')); undoToast(box, () => life.undo(undo));
+    const box = h('span', {}, text(r), ' ', h('button', { class: 'btn small', type: 'button', style: { marginLeft: '10px' }, onclick: async (e) => { e.currentTarget.closest('.toast').remove(); start = at(r.date); await fetchNow(); p = w.plans.find((x) => x.id === id); if (p) fly(p); } }, 'Show it')); undoToast(box, () => life.undo(undo));
   });
-  const typing = h('form', { class: 'wk-type', onsubmit: (e) => { e.preventDefault(); type(); } }, line, h('button', { class: 'btn', type: 'submit' }, 'Add'), h('span', { class: 'label' }, 'For example'), EXAMPLES.map((t) => h('button', { class: 'chip', type: 'button', onclick: () => { line.value = t; line.focus(); } }, t)));
+  const legend = h('div', { class: 'row wk-legend' }); const typing = h('form', { class: 'wk-type', onsubmit: (e) => { e.preventDefault(); type(); } }, line, h('button', { class: 'btn', type: 'submit' }, 'Add'), legend);
+  /** What the colours mean; tapping one shows only that. Until there's a list or a goal: how to type. */
+  function paintLegend() {
+    const gs = groups(); const both = w.lists.length && w.goals.length; const f = legend.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+    fill(legend, both ? segmented({ label: 'Colour the plans by', options: [['list', 'Lists'], ['goal', 'Goals']], value: colourBy, onChange: (v) => { colourBy = v; keep('colour', v); only = null; paint(); } }) : null, gs.length ? gs.slice(0, 8).map((g) => h('button', { class: 'chip', type: 'button', 'data-k': g.id, 'aria-pressed': String(only === g.id), title: `Show only ${g.name}`, onclick: () => { only = only === g.id ? null : g.id; paint(); } }, dot(g.colour), h('span', {}, g.name))) : [h('span', { class: 'label' }, 'For example'), EXAMPLES.map((t) => h('button', { class: 'chip', type: 'button', onclick: () => { line.value = t; line.focus(); } }, t))]);
+    if (f) legend.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus();
+  }
+
+  // --- the tray: what has no hour yet, to drag onto one
+  const trayBox = h('aside', { class: 'wk-tray', 'aria-label': 'Without a day' });
+  function paintTray() {
+    trayBox.hidden = !tray; trayBtn.setAttribute('aria-pressed', String(tray)); if (!tray) return; const top = trayBox.querySelector('.items')?.scrollTop || 0; const xs = w.loose.filter((x) => !only || colourBy === 'goal' || moreOf(w, 'item', x.id).list === only).sort((a, b) => moreOf(w, 'item', b.id).priority - moreOf(w, 'item', a.id).priority);
+    fill(trayBox, h('header', { class: 'row' }, h('h3', { class: 'grow' }, 'To plan'), xs.length ? h('span', { class: 'label' }, String(xs.length)) : null), h('div', { class: 'items' }, xs.length ? xs.map((x) => { const m = moreOf(w, 'item', x.id); const l = listOf(w, m); const p = { title: x.text, durationMin: m.minutes || 30, ref: { kind: 'item', id: x.id }, minutes: m.minutes };
+      return h('button', { class: 'tray-item', type: 'button', title: 'Drag it onto an hour, or tap it to pick a day', onclick: (e) => { if (!e.currentTarget.dataset.dragged) editTodo('item', x); }, onpointerdown: (e) => dragAny(p, e.currentTarget, e, (to) => act(async () => { const n = await life.placeTodos([{ ref: p.ref, date: to.date, time: to.time || '', minutes: p.minutes }]); undoToast(`Planned: ${nice(to.date)}${to.time ? `, ${to.time}` : ''}.`, () => life.undoTodos(n)); })()) }, dot(l?.colour), h('span', { class: 'grow' }, x.text), m.minutes ? h('span', { class: 'label' }, howLong(m.minutes)) : null); }) : nothing('Every to-do has its day.', null, 'list')));
+    trayBox.querySelector('.items').scrollTop = top;
+  }
+  const trayBtn = h('button', { class: 'btn small', type: 'button', 'aria-pressed': 'true', title: 'To-dos without a day, to drag onto an hour', onclick: () => { tray = !tray; keep('tray', tray ? 'yes' : 'no'); paintTray(); } }, icon('list'), ' To plan');
+
+  // --- "Plan it for me": you see it first
+  const planIt = act(async () => {
+    const r = await life.planForMe(start); if (!r.plan.length) { toast(r.left.length ? 'There’s no room left in this week.' : 'Everything has its hour already.', 4000); return; }
+    const rows = r.plan.map((x) => ({ ...x, on: true })); const dates = Array.from({ length: 7 }, (_, i) => addDays(r.from, i)).filter((x) => x >= r.today);
+    const ok = await sheet((close) => {
+      const go2 = h('button', { class: 'btn primary', type: 'submit' }); const count = () => { const n = rows.filter((x) => x.on).length; go2.textContent = n ? `Put ${n} into the week` : 'Nothing chosen'; go2.disabled = !n; }; count();
+      return h('form', { class: 'plan-me', onsubmit: (e) => { e.preventDefault(); close(true); } }, h('h2', {}, 'This is how it could fit'), h('p', { class: 'muted' }, 'Important things first, then what was put off, then the long ones. Half of every day stays free. Nothing is planned until you say so.'),
+        h('div', { class: 'items plan-me-list' }, rows.map((x) => { const row = h('div', { class: 'item' }, h('input', { type: 'checkbox', class: 'check still', checked: true, 'aria-label': `Plan “${x.title}”`, onchange: (e) => { x.on = e.target.checked; row.classList.toggle('rest', !x.on); count(); } }), h('span', { class: 'name' }, x.title), h('span', { class: 'label' }, `${x.guessed ? 'about ' : ''}${howLong(x.minutes)}`), h('select', { 'aria-label': `Day for “${x.title}”`, onchange: (e) => { x.date = e.target.value; } }, dates.map((q) => h('option', { value: q, selected: q === x.date }, nice(q)))), h('input', { type: 'time', value: x.time, required: true, 'aria-label': `Time for “${x.title}”`, onchange: (e) => { if (e.target.value) x.time = e.target.value; } })); return row; })),
+        r.left.length ? h('p', { class: 'small muted' }, `Left out: ${r.left.slice(0, 6).map((x) => `${x.title} (${x.why})`).join(', ')}${r.left.length > 6 ? `, and ${r.left.length - 6} more` : ''}.`) : null, h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), go2));
+    }, { cls: 'wide', label: 'Plan it for me' });
+    if (!ok) return; const chosen = rows.filter((x) => x.on); const n = await life.placeTodos(chosen.map((x) => { const [kind, id, date] = x.key.split(':'); return { ref: { kind, id, ...(date && { date }) }, date: x.date, time: x.time, minutes: x.guessed ? null : x.minutes }; }));
+    undoToast(`Planned: ${chosen.length}.`, () => life.undoTodos(n));
+  });
+  const normal = act(async () => {
+    const n = w.normal; const pick = await sheet((close) => [h('h2', {}, 'Your normal week'), h('p', { class: 'muted' }, n ? `It has ${n} ${n === 1 ? 'plan' : 'plans'}. Laid over a week, it skips days that are over and anything that would clash.` : 'Fill one week the way it usually goes and keep it. After that, one click lays it over an empty week.'), h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), h('button', { class: `btn ${n ? '' : 'primary'}`, type: 'button', onclick: () => close('keep') }, n ? 'Keep this week instead' : 'Keep this week as normal'), n ? h('button', { class: 'btn primary', type: 'button', onclick: () => close('lay') }, 'Lay it over this week') : null)], { label: 'Your normal week' });
+    if (pick === 'keep') { const r = await life.keepNormal(start); undoToast(`Kept: ${r.n} ${r.n === 1 ? 'plan' : 'plans'}.`, () => life.putNormal(r.old)); }
+    if (pick === 'lay') { const r = await life.layNormal(start); const rest = r.clash ? ` ${r.clash} would have clashed.` : ''; if (r.undo) undoToast(`Added ${r.n}.${rest}`, () => life.undoTodos(r.undo)); else toast(rest ? `Nothing added.${rest}` : 'It’s all there already, or the week is over.', 4000); }
+  });
+
 
   /** A plan without a time, dragged from the top of its day onto an hour (or another day). */
-  function dragAny(p, el, e) {
+  function dragAny(p, el, e, land = (to) => commit(p, to)) {
     if (e.button !== 0) return; const [x0, y0] = [e.clientX, e.clientY]; let copy = null; let ghost = null; let to = null; let last = e; const long = p.durationMin || 30;
     const move = (ev) => {
       last = ev; if (!copy && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
@@ -69,7 +116,7 @@ export function renderWeek(view, params, tabs = null) {
       aim(to?.date);
     };
     const edge = setInterval(() => { if (!copy) return; const r = scroll.getBoundingClientRect(); const d = last.clientY > r.bottom - 36 ? 12 : last.clientY > r.top && last.clientY < r.top + 36 ? -12 : 0; if (d) { scroll.scrollTop += d; move(last); } }, 16);
-    const end = (done) => { clearInterval(edge); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('keydown', esc, true); if (!copy) return; document.body.style.cursor = ''; copy.remove(); ghost.remove(); aim(null); el.dataset.dragged = '1'; setTimeout(() => delete el.dataset.dragged, 50); if (done && to) commit(p, to); };
+    const end = (done) => { clearInterval(edge); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('keydown', esc, true); if (!copy) return; document.body.style.cursor = ''; copy.remove(); ghost.remove(); aim(null); el.dataset.dragged = '1'; setTimeout(() => delete el.dataset.dragged, 50); if (done && to) land(to); };
     const up = () => end(true); const esc = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); end(false); } }; addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('keydown', esc, true);
   }
   /** The day something would land on lights up. */
@@ -84,7 +131,9 @@ export function renderWeek(view, params, tabs = null) {
     Object.assign(m.el.style, { top: `${px(m.start)}px`, height: `${px(m.length)}px`, left: '2px', width: 'calc(100% - 6px)' });
     m.el.querySelector('.t').textContent = `${toTime(m.start)}–${toTime(Math.min(1439, m.start + m.length))}`;
   }
-  function drop() { const m = moving; moving = null; m.ghost.remove(); aim(null); m.el.classList.remove('lifted', 'sizing'); commit(m.p, { date: m.date, time: toTime(m.start), ...(m.resized && { durationMin: m.length }) }); }
+  /** Alt while dropping: this one stays and a copy goes there. */
+  const copyTo = act(async (p, to) => { const more = moreOf(w, 'plan', p.id); const id = await life.addPlan({ title: p.title, ...to, durationMin: to.durationMin || p.durationMin, goalId: p.goalId, notes: p.notes }); if (more.list || more.priority) await life.todoMore({ kind: 'plan', id }, { list: more.list, priority: more.priority }); redraw(); undoToast(`Copied to ${nice(to.date)}, ${to.time}.`, () => life.removePlan(id, to.date, 'all')); });
+  function drop(copy = false) { const m = moving; if (copy && !m.resized && (m.date !== m.p.on || toTime(m.start) !== m.p.time)) { moving = null; m.ghost.remove(); aim(null); m.el.classList.remove('lifted', 'sizing'); copyTo(m.p, { date: m.date, time: toTime(m.start) }); return; } moving = null; m.ghost.remove(); aim(null); m.el.classList.remove('lifted', 'sizing'); commit(m.p, { date: m.date, time: toTime(m.start), ...(m.resized && { durationMin: m.length }) }); }
   function cancel() { if (!moving) return; moving.ghost.remove(); aim(null); moving = null; say.textContent = 'Put back.'; redraw(); }
 
   function dragStart(p, el, e) {
@@ -107,7 +156,7 @@ export function renderWeek(view, params, tabs = null) {
       const r = scroll.getBoundingClientRect(); const d = last.clientY < r.top + 36 ? -12 : last.clientY > r.bottom - 36 ? 12 : 0;
       if (d) { scroll.scrollTop += d; move(last); }
     }, 16);
-    const end = (done) => { clearInterval(edge); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('keydown', esc, true); document.body.style.cursor = ''; if (on) { el.dataset.dragged = '1'; setTimeout(() => delete el.dataset.dragged, 50); if (moving) { if (done) drop(); else cancel(); } } };
+    const end = (done) => { clearInterval(edge); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('keydown', esc, true); document.body.style.cursor = ''; if (on) { el.dataset.dragged = '1'; setTimeout(() => delete el.dataset.dragged, 50); if (moving) { if (done) drop(last.altKey); else cancel(); } } };
     const up = () => end(true); const esc = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); end(false); } };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('keydown', esc, true);
   }
@@ -127,7 +176,7 @@ export function renderWeek(view, params, tabs = null) {
 
   function block({ p, start: s, end, col, cols: n }) {
     if (p.event) return h('div', { class: `wk-block event ${end - s <= 30 ? 'short' : ''}`, title: `${p.title}, from ${p.calendar}${p.where ? `, ${p.where}` : ''}`, style: { top: `${px(s)}px`, height: `${px(end - s)}px`, left: `calc(${(col / n) * 100}% + 2px)`, width: `calc(${100 / n}% - ${n > 1 ? 4 : 6}px)` } }, h('b', {}, p.title), ' ', h('span', { class: 't' }, p.time), h('span', { class: 'sr' }, `, ${nice(p.date)}, from ${p.calendar}`));
-    const el = h('div', { class: `wk-block ${p.doneAt ? 'done' : ''} ${end - s <= 30 ? 'short' : ''}`, role: 'button', tabindex: 0, 'data-key': keyFor(p), 'aria-label': `${p.title} ${p.time}, ${nice(p.on)}${p.durationMin ? `, ${howLong(p.durationMin)}` : ''}${p.repeats ? ', repeats' : ''}${p.doneAt ? ', done' : ''}`, 'aria-keyshortcuts': 'ArrowUp ArrowDown Shift+ArrowDown Enter Space Delete',
+    const el = h('div', { class: `wk-block ${tone(p)} ${p.doneAt ? 'done' : ''} ${end - s <= 30 ? 'short' : ''}`, role: 'button', tabindex: 0, 'data-key': keyFor(p), 'aria-label': `${p.title} ${p.time}, ${nice(p.on)}${p.durationMin ? `, ${howLong(p.durationMin)}` : ''}${p.repeats ? ', repeats' : ''}${p.doneAt ? ', done' : ''}`, 'aria-keyshortcuts': 'ArrowUp ArrowDown Shift+ArrowDown Enter Space Delete',
       style: { top: `${px(s)}px`, height: `${px(end - s)}px`, left: `calc(${(col / n) * 100}% + 2px)`, width: `calc(${100 / n}% - ${n > 1 ? 4 : 6}px)` },
       onclick: (e) => { e.stopPropagation(); if (!el.dataset.dragged) edit(p, el); }, onpointerdown: (e) => dragStart(p, el, e), onkeydown: (e) => blockKeys(p, el, e), onblur: () => { if (moving?.el === el && !moving.quiet && !document.body.style.cursor) cancel(); } },
       h('b', {}, p.title), ' ', h('span', { class: 't' }, p.time), p.repeats ? icon('repeat') : null, h('i', { class: 'edge-grip', 'aria-hidden': 'true' }));
@@ -141,7 +190,7 @@ export function renderWeek(view, params, tabs = null) {
   cols.addEventListener('keydown', (e) => {
     if (e.target !== cols) return;
     const d = { ArrowUp: [0, -30], ArrowDown: [0, 30], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
-    if (d) { e.preventDefault(); cursor.day = Math.max(0, Math.min(6, cursor.day + d[0])); cursor.min = Math.max(0, Math.min(1410, cursor.min + d[1])); showCursor(); } else if (e.key === 'Enter') { e.preventDefault(); create(w.days[cursor.day], cursor.min); }
+    if (d) { e.preventDefault(); cursor.day = Math.max(0, Math.min(w.days.length - 1, cursor.day + d[0])); cursor.min = Math.max(0, Math.min(1410, cursor.min + d[1])); showCursor(); } else if (e.key === 'Enter') { e.preventDefault(); create(w.days[cursor.day], cursor.min); }
   });
   cols.addEventListener('focus', () => { if (cols.matches(':focus-visible')) showCursor(); });
   cols.addEventListener('blur', () => { mark.hidden = true; });
@@ -155,11 +204,12 @@ export function renderWeek(view, params, tabs = null) {
   const loadMark = (l) => (l?.likely ? h('span', { class: `wk-load ${l.why ? 'full' : ''}`, title: loadText(l) || `About ${howLong(l.likely)} planned` }, l.why ? `${howLong(l.likely)}, too much` : howLong(l.likely)) : null);
   const allDay = (xs) => [...xs.slice(0, 2).map((e) => h('span', { class: 'wk-any event', title: `${e.title}, from ${e.calendar}` }, e.title)), xs.length > 2 ? h('span', { class: 'small muted', title: xs.slice(2).map((e) => e.title).join(', ') }, `and ${xs.length - 2} more`) : null];
   function paint() {
-    const [a, b] = [w.days[0], w.days[6]].map((d) => new Date(`${d}T12:00`)); const mon = (d) => d.toLocaleDateString('en', { month: 'long' });
-    title.textContent = a.getMonth() === b.getMonth() ? `${a.getDate()} to ${b.getDate()} ${mon(b)}` : `${a.getDate()} ${mon(a)} to ${b.getDate()} ${mon(b)}`;
-    fill(heads, h('span', {}), w.days.map((d) => { const x = new Date(`${d}T12:00`); return h('div', { class: d === w.today ? 'today' : '' }, h('div', { class: 'wk-date' }, h('span', { class: 'label' }, x.toLocaleDateString('en', { weekday: 'short' })), h('span', { class: 'figure' }, String(x.getDate())), iconButton('plus', `New plan on ${nice(d)}`, () => planForm({ date: d }), { class: 'icon-btn mini' })), w.off[d] ? h('button', { class: 'wk-off label', type: 'button', onclick: act(() => daysOff(w.today, d)) }, offText(w.off[d])) : null, loadMark(w.load[d]),
+    const [a, b] = [w.days[0], w.days.at(-1)].map((d) => new Date(`${d}T12:00`)); const mon = (d) => d.toLocaleDateString('en', { month: 'long' });
+    heads.style.setProperty('--days', w.days.length); cols.style.setProperty('--days', w.days.length); paintLegend(); paintTray(); side?.draw(start); planBtn.hidden = addDays(weekStart(start), 6) < w.today;
+    title.textContent = one ? a.toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' }) : a.getMonth() === b.getMonth() ? `${a.getDate()} to ${b.getDate()} ${mon(b)}` : `${a.getDate()} ${mon(a)} to ${b.getDate()} ${mon(b)}`;
+    fill(heads, h('span', {}), w.days.map((d) => { const x = new Date(`${d}T12:00`); return h('div', { class: d === w.today ? 'today' : '' }, h('div', { class: 'wk-date' }, one ? h('span', { class: 'grow small muted' }, 'Any time') : h('a', { class: 'wk-day-link', href: `#/life/plan?view=day&day=${d}`, title: 'Open this day' }, h('span', { class: 'label' }, x.toLocaleDateString('en', { weekday: 'short' })), ' ', h('span', { class: 'figure' }, String(x.getDate()))), iconButton('plus', `New plan on ${nice(d)}`, () => planForm({ date: d }), { class: 'icon-btn mini' })), w.off[d] ? h('button', { class: 'wk-off label', type: 'button', onclick: act(() => daysOff(w.today, d)) }, offText(w.off[d])) : null, loadMark(w.load[d]),
       (w.dates[d] || []).map((y) => h('button', { class: 'wk-any date', type: 'button', title: y.title, onclick: act(async () => { const all = await life.dates(); const one = all.find((z) => z.id === y.id); if (one) await dateForm(one); }) }, icon(kindIcon(y.kind)), y.title)), allDay(w.events.filter((e) => e.date === d && e.allDay)),
-      w.plans.filter((p) => p.on === d && !p.time).map((p) => h('button', { class: `wk-any ${p.doneAt ? 'done' : ''}`, type: 'button', title: `${p.title}. Drag it onto an hour to give it a time.`, 'data-key': keyFor(p), onclick: (e) => { if (!e.currentTarget.dataset.dragged) edit(p, e.currentTarget); }, onpointerdown: (e) => dragAny(p, e.currentTarget, e) }, p.title))); }));
+      w.plans.filter((p) => p.on === d && !p.time).map((p) => h('button', { class: `wk-any ${tone(p)} ${p.doneAt ? 'done' : ''}`, type: 'button', title: `${p.title}. Drag it onto an hour to give it a time.`, 'data-key': keyFor(p), onclick: (e) => { if (!e.currentTarget.dataset.dragged) edit(p, e.currentTarget); }, onpointerdown: (e) => dragAny(p, e.currentTarget, e) }, p.title))); }));
     fill(cols, w.days.map((d) => h('div', { class: `wk-day ${d === w.today ? 'today' : ''}`, 'data-day': d, onclick: (e) => { if (e.target !== e.currentTarget) return; create(d, Math.max(0, Math.min(1410, Math.floor(((e.clientY - e.currentTarget.getBoundingClientRect().top) / HOUR) * 2) * 30))); } },
       layoutDay([...w.plans.filter((p) => p.on === d), ...w.events.filter((e) => e.date === d && !e.allDay).map((e) => ({ ...e, event: true }))]).map(block),
       w.doses.filter((x) => x.date === d && x.time).map((x) => h('div', { class: `wk-dose ${x.state}`, style: { top: `${px(toMin(x.time))}px` }, title: `${x.time} ${x.name}: ${{ taken: 'taken', skipped: 'skipped', open: 'not answered', later: 'later' }[x.state] || x.state}` })))));
@@ -169,24 +219,25 @@ export function renderWeek(view, params, tabs = null) {
     if (focusKey) { cols.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true }); focusKey = null; }
   }
   /** Reads and shows the week now, whatever else is on its way. */
-  const fetchNow = async () => { const mine = ++turn; const next = await life.week(start); if (gone) return; turn = Math.max(turn, mine) + 1; w = next; sig = ''; paint(); };
+  const fetchNow = async () => { const mine = ++turn; const next = await load(); if (gone) return; turn = Math.max(turn, mine) + 1; w = next; sig = ''; paint(); };
   const redraw = () => { sig = ''; return draw(); };
   async function draw() {
-    const mine = ++turn; const next = await life.week(start);
+    const mine = ++turn; const next = await load();
     if (gone || mine !== turn || moving) return;
-    const s = JSON.stringify([next.days, next.today, next.plans, next.doses, next.numbers, next.events, next.dates, next.load]);
-    if (s === sig) { nowLine(); return; }
+    const s = JSON.stringify([next.days, next.today, next.plans, next.doses, next.numbers, next.events, next.dates, next.load, next.more, next.lists, next.goals, next.loose]);
+    if (s === sig) { nowLine(); side?.draw(start); return; }
     const kept = document.activeElement?.dataset?.key; if (kept && !focusKey) focusKey = kept;
     sig = s; w = next; paint();
   }
 
   const keys = (e) => { if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.closest('input, textarea') && !document.querySelector('dialog[open]')) { e.preventDefault(); act(async () => { const x = await life.undo(); toast(x ? `Took back: ${x}.` : 'Nothing to undo.'); })(); } };
   document.addEventListener('keydown', keys);
-  view.append(h('div', { class: 'life week fills' }, h('div', { class: 'page-head' }, title, toolbar(tabs, iconButton('left', 'The week before', () => go(-7)), h('button', { class: 'btn small', type: 'button', onclick: () => go(0) }, 'This week'), iconButton('right', 'The week after', () => go(7)), h('button', { class: 'btn small', type: 'button', onclick: () => datesSheet() }, icon('flag'), ' Dates and calendars'))),
-    h('section', { class: 'lg-card wk' }, typing, heads, scroll), h('section', { class: 'lg-card wk-week', 'aria-label': 'The week in numbers' }, nums), say, h('p', { class: 'sr' }, 'Keyboard: Tab to a plan, arrows move it, Shift+arrows change its length, Space ticks it, Delete removes it, Ctrl+Z undoes.')));
-  scroll.scrollTop = px(Math.max(0, start === weekStart(keyOf(new Date())) ? new Date().getHours() - 2 : 7) * 60); // around now
+  const planBtn = pill(one ? 'Plan the week for me' : 'Plan it for me', planIt, { ic: 'spark', title: 'Fits what’s open into free hours. You see it first.' }); planBtn.hidden = true;
+  view.append(h('div', { class: `life week fills ${one ? 'one' : ''}` }, h('div', { class: 'page-head' }, title, toolbar(tabs, iconButton('left', one ? 'The day before' : 'The week before', () => go(-step)), h('button', { class: 'btn small', type: 'button', onclick: () => go(0) }, one ? 'Today' : 'This week'), iconButton('right', one ? 'The day after' : 'The week after', () => go(step)), trayBtn, planBtn, one ? null : pill('Normal week', normal, { ic: 'copy' }), one ? null : iconButton('flag', 'Dates and calendars', () => datesSheet()))),
+    h('div', { class: 'wk-row' }, h('section', { class: 'lg-card wk' }, typing, h('div', { class: 'wk-in' }, h('div', { class: 'wk-main' }, heads, scroll), trayBox)), side?.el), one ? null : h('section', { class: 'lg-card wk-week', 'aria-label': 'The week in numbers' }, nums), say, h('p', { class: 'sr' }, 'Keyboard: Tab to a plan, arrows move it, Shift+arrows change its length, Space ticks it, Delete removes it, Ctrl+Z undoes.')));
+  scroll.scrollTop = px(Math.max(0, start === at(keyOf(new Date())) ? new Date().getHours() - 2 : 7) * 60); // around now
   draw();
   const offs = [window.api.onLifeChanged(draw), window.api.onMedsChanged(draw)]; const timer = setInterval(draw, 30000);
-  return () => { closePlanCard(true); gone = true; clearInterval(timer); offs.forEach((f) => f()); document.removeEventListener('keydown', keys); };
+  return () => { closePlanCard(true); gone = true; side?.stop(); clearInterval(timer); offs.forEach((f) => f()); document.removeEventListener('keydown', keys); };
 }
 

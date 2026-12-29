@@ -45,7 +45,7 @@ export const openParts = new Set();
 const movePlan = (x, today) => async (to) => { if (to === 'tomorrow') { const n = await life.postpone(x.id, x.date, addDays(today, 1)); undoToast('Moved to tomorrow.', () => life.undo(n)); return; } if ((x.time || '') === to) return; const { undo } = await life.editPlan(x.id, x.date, { time: to || null }, 'one'); undoToast(to ? `Moved to ${to}.` : 'Any time today.', () => life.undo(undo)); };
 const moveItem = (x, today) => async (to) => {
   if (to === 'tomorrow') { await life.editItem(x.id, { sendTo: addDays(today, 1) }); undoToast('Moved to tomorrow.', () => life.editItem(x.id, { sendTo: today })); return; }
-  if (!to) return; const plan = await life.addPlan({ title: x.text, date: today, time: to }); const was = await life.removeItem(x.id); undoToast(`Planned at ${to}.`, async () => { await life.removePlan(plan, today, 'all'); await life.restoreItem(was); });
+  if (!to) return; const n = await life.placeTodos([{ ref: { kind: 'item', id: x.id }, date: today, time: to }]); undoToast(`Planned at ${to}.`, () => life.undoTodos(n));
 };
 
 /** Everything of the day as rows: { key, part, time, title, says, done, set(on), open() }. */

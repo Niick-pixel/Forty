@@ -18,12 +18,14 @@ export function inline(text) {
   return out;
 }
 
-/** Blocks: h (level), p, code, quote, hr, item (depth, n for numbered, check true/false/null, line number). */
+/** Blocks: pic (a picture's id), table (head, rows), h (level), p, code, quote, hr, item (depth, n for numbered, check true/false/null, line number). */
 export function blocks(source) {
   const lines = source.split('\n'); const out = []; let para = [];
   const flush = () => { if (para.length) { out.push({ t: 'p', lines: para }); para = []; } };
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i]; let m;
+    if ((m = /^\s*!\[([^\]\n]*)\]\(pic:([\w-]{1,60})\)\s*$/.exec(l))) { flush(); out.push({ t: 'pic', id: m[2], alt: m[1] }); continue; }
+    if (/^\s*\|.*\|\s*$/.test(l) && /^\s*\|(\s*:?-{2,}:?\s*\|)+\s*$/.test(lines[i + 1] || '')) { flush(); const cells = (x) => x.trim().slice(1, -1).split('|').slice(0, 12).map((c) => c.trim()); const rows = []; const head = cells(l); i += 2; while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(cells(lines[i++])); i--; out.push({ t: 'table', head, rows }); continue; }
     if (/^\s*```/.test(l)) { flush(); const code = []; while (++i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i]); out.push({ t: 'code', text: code.join('\n') }); } else if (!l.trim()) flush();
     else if ((m = /^(#{1,4})\s+(.+)$/.exec(l))) { flush(); out.push({ t: 'h', level: m[1].length, text: m[2] }); } else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { flush(); out.push({ t: 'hr' }); } else if ((m = /^(\s*)(?:[-*+]|(\d{1,4})[.)])\s+(?:\[([ xX])\]\s+)?(.*)$/.exec(l))) { flush(); out.push({ t: 'item', depth: Math.min(5, Math.floor(m[1].replace(/\t/g, '  ').length / 2)), n: m[2] ? Number(m[2]) : null, check: m[3] === undefined ? null : m[3] !== ' ', text: m[4], line: i }); } else if ((m = /^>\s?(.*)$/.exec(l))) { flush(); const last = out.at(-1); if (last?.t === 'quote' && last.end === i - 1) { last.lines.push(m[1]); last.end = i; } else out.push({ t: 'quote', lines: [m[1]], end: i }); } else para.push(l);
   }
