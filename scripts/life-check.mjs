@@ -1,4 +1,4 @@
-// npm run life:check: all nine parts of the Life check, at the same time, each in its own folder.
+// npm run life:check: all nine parts of the Life check, in two waves, each part in its own folder.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 const electron = createRequire(import.meta.url)('electron');
@@ -7,5 +7,8 @@ const run = (part) => new Promise((done) => {
   p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
   p.on('close', (code) => { const ok = code === 0 && /^done: /m.test(out); console.log(out.split('\n').filter((l) => /^(ok|BAD|page:|FAIL|TIMEOUT|done)/.test(l)).join('\n')); if (!ok) console.log(`FAIL part ${part}, exit ${code}`, /^done: /m.test(out) ? '' : out.slice(-1500)); done(ok); });
 });
-// all start together: a window that opens later would take the keyboard from the others
-process.exit((await Promise.all(['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(run))).every(Boolean) ? 0 : 1);
+// Two waves: nine at once is too much for a small machine, and a window that opens later takes the keyboard from
+// the ones already at work, so a wave starts together and the next one waits for all of it.
+let good = true;
+for (const wave of [['1', '2', '4', '6', '8'], ['3', '5', '7', '9']]) good = (await Promise.all(wave.map(run))).every(Boolean) && good;
+process.exit(good ? 0 : 1);
