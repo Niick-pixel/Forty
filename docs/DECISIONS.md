@@ -285,3 +285,15 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **The sheet for the doctor is only what you answered**: on time, over an hour late, skipped, no answer. No percentage, no verdict. It's made in the window and printed or saved from there.
 - **A visit is a plan** with a place and notes, so the week, reminders and Undo work as for any plan.
 - Tests changed on purpose: the shelf has 21 cards, and Water on Home opens its own page.
+
+## 3.5: from someday to an hour
+
+- **Lists, weight, length and steps sit next to a to-do, not in it.** They follow when a to-do gets a day or loses it, so nothing is lost on the way.
+- **"Plan it for me" is arithmetic, not AI**: weight first, then what was put off, then the long ones, and half of every day stays free. It shows its plan and waits.
+- **Shift chooses, so Shift+drag doesn't draw a box.** Every move of several is one Undo.
+- **The focus room is a layer over its page.** Esc leaves the room, never the session. A break begins by itself, the next round waits for you. Breaks aren't counted as focus.
+- **Sounds are made from noise in the window**, so there are no files. They stop when the session pauses and whenever a medicine waits for an answer.
+- **The pace of a goal needs two entries and two weeks.** Before that there's no line, because it would be a guess.
+- **Pictures in notes are written as `![name](pic:id)`** and only ever read from your own data. A picture from the web is never loaded.
+- **Deleting a note leaves its pictures in the data**, so Undo and other notes that use them keep working.
+- Tests changed on purpose: a running session opens the focus room, so the check for the Now panel leaves the room first.

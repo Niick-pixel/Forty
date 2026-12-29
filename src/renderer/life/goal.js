@@ -3,6 +3,7 @@ import { h, fill, plural, toast } from '../ui/dom.js';
 import { ring, checkCircle, iconButton, pill } from '../ui/kit.js';
 import { pageHead } from '../ui/board.js';
 import { act, undoToast, nice } from './forms.js';
+import { numberCard, nextStop, numberShare, say } from './goal-number.js';
 import { monthsLeft, weeksOf, stepShare } from '../../shared/goal-path.js';
 import { addDays } from '../../shared/recurrence.js';
 
@@ -10,7 +11,8 @@ const life = window.api.life;
 const monthName = (m) => new Date(`${m}-15T12:00`).toLocaleDateString('en', { month: 'long' });
 
 export async function renderGoal(view, params) {
-  const id = params.id; const page = h('div', { class: 'life goal-page' }); view.append(page); let gone = false; let sig = ''; const open = new Set();
+  const id = params.id; const page = h('div', { class: 'life goal-page' }); view.append(page); let gone = false; let sig = ''; const open = new Set(); const num = { edit: false, log: false };
+  const redraw = () => { sig = ''; draw(true); }; const toWeek = (s, day) => act(async () => { await life.scheduleStep(s.id, day); toast(`In your week: ${nice(day)}. Ticking it there finishes this stop.`, 4000); })();
   const adder = (d, period, parentId, text) => { const i = h('input', { type: 'text', placeholder: text, 'aria-label': `${text}, ${parentId ? `week of ${nice(period)}` : monthName(period)}`, maxlength: 200, 'data-key': `${parentId || ''}${period}` });
     return h('form', { class: 'quick', onsubmit: act(async (e) => { e.preventDefault(); const t = i.value.trim(); if (!t) return; i.value = ''; if (parentId) open.add(parentId); await life.addStep(id, { title: t, period, parentId }); }) }, i, h('button', { class: 'btn small', type: 'submit' }, 'Add')); };
   function step(d, s, kids) {
@@ -32,18 +34,18 @@ export async function renderGoal(view, params) {
     const left = monthsLeft(d.goal.year, d.today);
     return left.length ? h('form', { class: 'lg-card ask-card', onsubmit: act(async (e) => { e.preventDefault(); await life.splitGoal(id, { total: Number(n.value), unit: u.value }); }) }, h('div', { class: 'grow' }, h('b', {}, 'Is it a number?'), h('div', { class: 'small muted' }, `It’s spread evenly over the ${left.length === 1 ? 'month' : `${left.length} months`} left. You can change every step.`)), n, u, h('button', { class: 'btn', type: 'submit' }, 'Split it')) : null;
   }
-  async function draw() {
+  async function draw(force = false) {
     const [d, of] = await Promise.all([life.path(id), life.projectsOf(id)]); if (gone) return;
     const now = JSON.stringify([d, of]); if (now === sig) return;
     const a = document.activeElement; const key = page.contains(a) ? a.dataset.key || null : null; const typed = key ? a.value : '';
-    if (page.contains(a) && a.classList.contains('plain') && a.value !== a.defaultValue) return; // still typing
+    if (!force && page.contains(a) && (a.classList.contains('plain') || a.closest('.goal-num.edit')) && a.value !== a.defaultValue) return; // still typing
     sig = now;
     const months = [...new Set([...d.steps.filter((s) => !s.parentId).map((s) => s.period), ...monthsLeft(d.goal.year, d.today)])].sort();
     fill(page, h('a', { class: 'back small', href: `#/life/year?y=${d.goal.year}` }, `← ${d.goal.year}`),
-      pageHead(d.goal.title, d.total ? `${d.done} of ${plural(d.total, 'step')} done` : 'Break it into months, then weeks, then today.', !d.total && !d.goal.done_at ? null : ring(d.goal.done_at ? 1 : d.share || 0, 'Progress', h('div', { class: 'figure' }, d.total ? `${Math.round((d.share || 0) * 100)}` : '–'), h('div', { class: 'label' }, '%')),
+      pageHead(d.goal.title, d.number ? `${say(d.number.now)} of ${say(d.number.target)} ${d.number.unit}${d.total ? `, ${d.done} of ${plural(d.total, 'step')} done` : ''}` : d.total ? `${d.done} of ${plural(d.total, 'step')} done` : 'Break it into months, then weeks, then today.', !d.total && !d.goal.done_at && !d.number ? null : ring(d.goal.done_at ? 1 : d.number ? numberShare(d.number) : d.share || 0, 'Progress', h('div', { class: 'figure' }, d.number ? `${Math.round(numberShare(d.number) * 100)}` : d.total ? `${Math.round((d.share || 0) * 100)}` : '–'), h('div', { class: 'label' }, '%')),
         pill(d.goal.done_at ? 'Not reached yet' : 'Goal reached', act(async () => { await life.saveGoal(d.goal.year, { id, title: d.goal.title, nextAction: d.goal.next_action, done: !d.goal.done_at }); }))),
       of.length ? h('div', { class: 'row chips goal-projects' }, h('span', { class: 'small muted' }, of.length === 1 ? 'Its project:' : 'Its projects:'), of.map((p) => h('a', { class: 'chip', href: `#/life/projects/${p.id}` }, p.title, h('span', { class: 'label' }, p.doneAt ? ' finished' : p.total ? ` ${p.done} of ${p.total}` : '')))) : null,
-      d.steps.length ? null : split(d), h('div', { class: 'months' }, months.map((m) => month(d, m))));
+      d.steps.length || d.number || num.edit ? null : split(d), h('div', { class: 'goal-top' }, nextStop(d, toWeek), numberCard(d, id, num, redraw)), h('div', { class: 'months' }, months.map((m) => month(d, m))));
     if (key) { const i = page.querySelector(`[data-key="${key}"]`); if (i) { i.value = typed; i.focus(); } }
   }
   await draw();

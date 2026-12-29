@@ -12,14 +12,15 @@ function tagsOf(text) {
 }
 /** What you typed → a safe full-text query: every word must appear, the last ones may be unfinished. */
 const ftsQuery = (q) => (q.match(/[\p{L}\p{N}]+/gu) || []).slice(0, 12).map((w) => `"${w}"*`).join(' ');
-const preview = (body) => body.replace(/^#+ |[*_`>]|^\s*[-*] (\[[ xX]\] )?/gm, '').replace(/\s+/g, ' ').trim().slice(0, 140);
+const COLOURS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'];
+const preview = (body) => body.replace(/!\[[^\]\n]*\]\([^)\n]*\)/g, ' ').replace(/^\s*\|[\s:|-]+\|\s*$/gm, '').replace(/\|/g, ' ').replace(/^#+ |[*_`>]|^\s*[-*] (\[[ xX]\] )?/gm, '').replace(/\s+/g, ' ').trim().slice(0, 140);
 
 class Notes {
   constructor(life, { now = Date.now } = {}) { Object.assign(this, { life, now, cache: new Map() }); }
 
   #q(sql) { let s = this.cache.get(sql); if (!s) this.cache.set(sql, s = this.life.db.prepare(sql)); return s; }
 
-  #row(r) { return { id: r.id, title: r.title, preview: preview(r.body), pinned: Boolean(r.pinned), daily: r.daily_date, updatedAt: r.updated_at, tags: this.#q('SELECT tag FROM note_tags WHERE note_id = ? ORDER BY tag').all(r.id).map((t) => t.tag) }; }
+  #row(r) { const look = this.#q('SELECT colour, folder FROM note_looks WHERE note_id = ?').get(r.id); return { colour: look?.colour || null, folder: look?.folder || null, picture: r.body.match(/!\[[^\]\n]*\]\(pic:([\w-]{1,60})\)/)?.[1] || null, id: r.id, title: r.title, preview: preview(r.body), pinned: Boolean(r.pinned), daily: r.daily_date, updatedAt: r.updated_at, tags: this.#q('SELECT tag FROM note_tags WHERE note_id = ? ORDER BY tag').all(r.id).map((t) => t.tag) }; }
 
   short(r) { return { title: r.title, preview: preview(r.body) }; }
 
@@ -63,6 +64,17 @@ class Notes {
 
   pin(id, yes) { this.#q('UPDATE notes SET pinned = ? WHERE id = ?').run(yes ? 1 : 0, id); }
 
+  /** Its colour and folder. */
+  look(id, patch) {
+    if (!this.#q('SELECT 1 FROM notes WHERE id = ?').get(id)) throw new Error('That note isn’t here any more.'); const cur = this.#q('SELECT * FROM note_looks WHERE note_id = ?').get(id) || {};
+    const colour = 'colour' in patch ? (COLOURS.includes(patch.colour) ? patch.colour : null) : cur.colour ?? null; const folder = 'folder' in patch ? str(patch.folder, 40).trim() || null : cur.folder ?? null;
+    if (!colour && !folder) this.#q('DELETE FROM note_looks WHERE note_id = ?').run(id); else this.#q('INSERT INTO note_looks VALUES (?, ?, ?) ON CONFLICT(note_id) DO UPDATE SET colour = excluded.colour, folder = excluded.folder').run(id, colour, folder);
+  }
+
+  folders() { return this.#q('SELECT folder, count(*) n FROM note_looks WHERE folder IS NOT NULL GROUP BY folder ORDER BY folder COLLATE NOCASE').all().map((r) => ({ ...r })); }
+
+  renameFolder(from, to) { this.#q('UPDATE note_looks SET folder = ? WHERE folder = ?').run(str(to, 40).trim() || null, str(from, 40)); this.#q('DELETE FROM note_looks WHERE folder IS NULL AND colour IS NULL').run(); }
+
   /** The note of a day, made the first time you open it. */
   daily(day, title) {
     if (!isDate(day)) throw new Error('That isn’t a date.');
@@ -77,8 +89,9 @@ class Notes {
     const row = this.#q('SELECT * FROM notes WHERE id = ?').get(id);
     if (!row) return null;
     const links = this.#q('SELECT kind, ref_id FROM note_links WHERE note_id = ?').all(id).map((l) => ({ ...l }));
+    const look = this.#q('SELECT * FROM note_looks WHERE note_id = ?').get(id);
     this.#q('DELETE FROM notes WHERE id = ?').run(id);
-    return { ...row, links };
+    return { ...row, links, look: look ? { colour: look.colour, folder: look.folder } : null };
   }
 
   restore(n) {
@@ -87,6 +100,7 @@ class Notes {
       this.#q('INSERT OR IGNORE INTO notes VALUES (?, ?, ?, ?, ?, ?, ?)').run(str(n.id, 60), str(n.title, 200), str(n.body, 500000), n.pinned ? 1 : 0, free ? n.daily_date : null, Number(n.created_at) || this.now(), Number(n.updated_at) || this.now());
       this.#tag(str(n.id, 60), `${str(n.title, 200)}\n${str(n.body, 500000)}`);
       for (const l of Array.isArray(n.links) ? n.links : []) this.link(n.id, l.kind, l.ref_id);
+      if (n.look) this.look(str(n.id, 60), n.look);
     });
   }
 

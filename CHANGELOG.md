@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.5.0: from someday to an hour
+
+The fourth of five parts on the way to 4.0. To-dos, the week, goals, focus and notes now work together.
+
+**To-dos carry more.** Your own lists with a colour, steps, how important, how long, all by tapping. *I have 15 minutes* shows only what fits. Sort by day, list or length, drag between columns, or choose several with Shift.
+
+**Lists you use again.** Packing, the weekly shop, cleaning. One tap starts a fresh copy. Shopping sorts itself by aisle and remembers what you buy often.
+
+**The week has a tray** with everything that has no day yet. Drag a to-do onto an hour. *Plan it for me* fits what's open into free time, and you see it before anything is planned. Keep a *normal week* and lay it over an empty one. Hold Alt while dragging for a copy. Colours follow your lists or your goals.
+
+**A day of its own**, with its hours, a note, and a map of the free time. The month shows your plans, habits and a tint for your mood.
+
+**The focus room.** The window goes quiet and the glass is the timer: it fills while you work. Work in rounds with breaks, catch a thought without stopping, and turn on rain, waves, brown noise or a fire. Forty makes the sounds itself, and they start off.
+
+**Goals can be numbers**: 24 books, 500 km, 2,000 saved. They fill up from what you already note, or by hand, and a line shows where this pace ends in December. The next stop is on top and goes into your week with one tap.
+
+**Projects are boards**: To do, Doing, Done. The list is still there. Start from a move, a trip, learning or an event.
+
+**Notes are worth opening.** Paste or drop pictures. Type `/` for headings, checklists, tables and dates. Folders, colours and templates, and a checklist line can become a to-do.
+
+**Looking back.** The weekly review starts with the week in pictures and is mostly tapping. On the 1st there's your month on one page.
+
 ## 3.4.0: how you are, in a few taps
 
 The third of five parts on the way to 4.0. Body, Habits and Meds are places again, not forms.

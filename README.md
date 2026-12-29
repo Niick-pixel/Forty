@@ -25,15 +25,15 @@ Ten pages, each just its icon until you open it. Drag them into your order, or s
 
 - **Home.** Everything at a glance: the next medicine, the key numbers, water, a chart that compares two things over time, your score and what moved it, the week, goals and what's coming up. Every card opens what's behind it.
 - **Today.** The day as one checklist in the middle, with the glass of water, sleep, habits, mood, the three that matter and tomorrow around it. A red line says what runs now or how long you’re free; drag a plan to another hour. Twenty-one cards you can move, resize and hide, and different ones for the weekend or a day off.
-- **To-do.** Everything by when: today, this week, later, someday, every day.
-- **Plan.** The week by the hour, with its numbers below, and the month. Type a plan as you'd say it. Your calendar can be shown in it.
+- **To-do.** Everything by day, list or length, with steps and weight. *I have 15 minutes* shows what fits. Next to it: lists you use again, such as packing or the weekly shop.
+- **Plan.** A day, the week by the hour, and the month. Drag to-dos in from the tray, or let *Plan it for me* suggest hours. Type a plan as you'd say it. Your calendar can be shown in it.
 - **Habits.** Five weeks of every habit side by side, by part of the day; ticks, numbers and limits; thirty ready-made ones; and the days since something.
 - **Body.** The glass, a clock for the night, mood with a why, moving, books, and anything else you want to count. Each has its own page where any day can be put right.
 - **Meds** also shows a month of doses, and makes a sheet for the doctor.
 - **Meds.** An alarm that rings until you answer. It says plainly what a PC can't do.
-- **Goals.** Your word for the year, up to five goals with their paths, the life wheel, and your projects.
-- **Focus.** One thing, with a timer.
-- **Notes.** Notes that link to each other, and the mind map.
+- **Goals.** Your word for the year, up to five goals as paths or numbers, the life wheel, and your projects as boards.
+- **Focus.** A quiet room where the glass is the timer, in rounds if you like, with rain or waves made by Forty itself.
+- **Notes.** Notes with pictures, tables, folders and templates, and the mind map.
 
 The morning check-in plans the day in a minute, or in ten seconds with *Quick*. The evening check moves what's left and picks tomorrow's three.
 
@@ -48,7 +48,7 @@ In detail:
 - **A week you type into.** *Pickleball fri 12pm* flies to its day. Click a plan for a small panel, drag it to another hour, drag one without a time onto the clock.
 - **A realistic day.** Plan and Today say when a day is too full, using how long things really took you. *Make room* helps you choose what can wait, and something put off three times asks to be made smaller.
 - **Habits** each have a page: best weekday, usual gaps, 20 weeks, and a smaller version for hard days that also counts.
-- **Weekly review.** Five minutes: your week, what went well, what slipped, three things for next week.
+- **Weekly review.** Five minutes: your week, what went well, what slipped, three things for next week. On the 1st there's the whole month on one page.
 - **A new year in five minutes.** From mid-December to the end of January: a look back, your word, which goals come along, and first steps. Nothing in the old year changes.
 - **Projects.** The tasks, notes, map and focus time of one thing, linked to a goal if you like.
 - **Focus.** A timer on one task, and planned against real time.

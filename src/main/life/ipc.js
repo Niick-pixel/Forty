@@ -57,7 +57,7 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile, safety = 
   read('map', (y) => (obj(y).project ? space.maps.forProject(id(y.project)) : space.maps.forYear(Math.min(2200, Math.max(1900, Math.round(Number(y)) || new Date().getFullYear())))));
   read('saveMap', (i, nodes) => space.maps.save(id(i), nodes)); // only the Maps page shows it, so nothing else redraws
   const { notes } = space || {};
-  read('notes', (o) => ({ notes: notes.list({ q: str(obj(o).q), tag: str(obj(o).tag, 60) }), tags: notes.tags() }));
+  read('notes', (o) => ({ notes: notes.list({ q: str(obj(o).q), tag: str(obj(o).tag, 60) }), tags: notes.tags(), folders: notes.folders() }));
   read('note', (i) => notes.get(id(i)));
   read('addNote', (x) => notes.create(obj(x)));
   read('saveNote', (i, x) => notes.save(id(i), obj(x)));
@@ -186,6 +186,19 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile, safety = 
   on('editCalendar', (i, x) => cal().edit(id(i), obj(x)));
   on('removeCalendar', (i) => cal().remove(id(i)));
   on('refreshCalendars', () => cal().refreshAll());
+  const { todos, again } = space || {}; const kindOf = (r) => ({ kind: str(obj(r).kind, 10), id: str(obj(r).id, 60), ...(obj(r).date && { date: str(r.date, 10) }) });
+  on('saveList', (x) => todos.saveList(obj(x))); on('archiveList', (i, yes) => todos.archiveList(id(i), yes !== false));
+  on('todoMore', (r, p) => { const k = kindOf(r); const had = todos.more(k.kind, k.id); todos.setMore(k.kind, k.id, obj(p)); return had; });
+  on('addTodoStep', (r, t) => { const k = kindOf(r); return todos.addStep(k.kind, k.id, t); }); on('editTodoStep', (i, p) => todos.editStep(id(i), obj(p))); on('removeTodoStep', (i) => todos.removeStep(id(i))); on('restoreTodoStep', (r) => todos.restoreStep(obj(r)));
+  on('todos', (refs, what, v) => todos.apply((Array.isArray(refs) ? refs : []).map(kindOf), str(what, 12), v ?? null)); on('undoTodos', (n) => todos.undo(n)); on('turnTodo', (r, x) => todos.turn(kindOf(r), obj(x)));
+  read('planForMe', (d) => space.planForMe(str(d, 10))); on('placeTodos', (xs) => todos.place((Array.isArray(xs) ? xs : []).map((x) => ({ ...(obj(x).ref ? { ref: kindOf(x.ref) } : { title: str(obj(x).title, 300) }), date: str(obj(x).date, 10), time: str(obj(x).time, 5), minutes: obj(x).minutes }))));
+  on('keepNormal', (d) => space.keepNormal(str(d, 10))); on('putNormal', (xs) => space.putNormal(xs)); on('layNormal', (d) => space.layNormal(str(d, 10)));
+  read('again', () => ({ today: day.today(), lists: again.page() })); on('saveAgain', (x) => again.save(obj(x))); on('archiveAgain', (i, yes) => again.archive(id(i), yes !== false)); on('startAgain', (i) => again.start(id(i))); on('tickAgain', (i, n, yes) => again.tick(id(i), Math.round(Number(n)), yes === true)); on('addAgain', (i, t, o) => again.add(id(i), t, { keep: obj(o).keep === true })); on('finishAgain', (i, yes) => again.finish(id(i), yes !== false)); on('dropAgain', (i) => again.drop(id(i))); on('restoreAgain', (r) => again.restore(obj(r)));
+  read('dayPage', (d) => space.dayPage(str(d, 10))); read('monthReview', (m) => space.monthReview(str(m, 7))); on('saveMonth', (m, t) => space.saveMonth(str(m, 7), t)); on('skipMonth', (m) => space.life.setSetting('monthSkipped', str(m, 7)));
+  on('setNumber', (g, x) => goals.setNumber(id(g), x ? obj(x) : null)); on('addNumber', (g, v, d) => goals.addNumber(id(g), v, d ? str(d, 10) : undefined)); on('removeNumber', (i) => goals.removeNumber(id(i)));
+  on('moveTask', (i, col, before) => projects.moveTask(id(i), str(col, 10), before ? id(before) : null)); on('projectFrom', (x) => projects.fromTemplate(obj(x)));
+  on('focusRounds', (x) => focus.setRounds(obj(x))); on('nextRound', () => focus.next()); on('switchFocus', (x) => focus.switchTo(obj(x)));
+  read('noteLook', (i, p) => notes.look(id(i), obj(p))); read('noteFolders', () => notes.folders()); read('renameFolder', (a, b) => notes.renameFolder(str(a, 40), str(b, 40)));
   on('addBook', (x) => day.addBook(obj(x)));
   on('read', (i, n) => day.read(id(i), n));
   on('finishBook', (i, yes) => day.finishBook(id(i), yes !== false));

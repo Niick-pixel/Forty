@@ -17,6 +17,7 @@ const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : nu
 
 /** How to colour a day: 0 (nothing) to 4. */
 const VIEWS = {
+  all: { name: 'Overview', of: (x) => (x.done || x.mood || x.habits != null ? x.done || 0 : null), level: () => 0, say: (v) => `${v} done`, total: (vs) => `${vs.reduce((a, b) => a + b, 0)}` },
   done: { name: 'Done', of: (x) => x.done || null, level: (v) => (v < 3 ? 1 : v < 5 ? 2 : v < 8 ? 3 : 4), say: (v) => `${v} done`, total: (vs) => `${vs.reduce((a, b) => a + b, 0)}` },
   habits: { name: 'Habits', of: (x) => x.habits ?? null, level: (v) => (v === 0 ? 0 : Math.ceil(v * 4)), say: (v) => `${Math.round(v * 100)} %`, total: (vs) => `${Math.round(mean(vs) * 100)} %` },
   sleep: { name: 'Sleep', of: (x) => x.sleep_min ?? null, level: (v, g) => Math.max(1, Math.min(4, Math.floor((v / g.sleepMin) * 5) - 0)), say: (v) => `${(v / 60).toFixed(1)} h`, total: (vs) => `${(mean(vs) / 60).toFixed(1)} h` },
@@ -30,10 +31,11 @@ function grid(d, kind) {
   const cell = (date) => {
     if (!date.startsWith(d.month)) return h('span', { class: 'cal-none' });
     const x = d.days[date] || {}; const v = V.of(x); const ahead = date > d.today; const lv = v === null ? 0 : V.level(v, d.goals); const on = d.dates[date] || []; const ev = d.events[date] || 0;
-    const b = h('button', { type: 'button', class: `cal-day l${lv} ${ahead ? 'ahead' : ''} ${date === d.today ? 'today' : ''}`, tabindex: date === here ? 0 : -1,
-      onclick: act(() => (ahead ? (location.hash = `#/life/plan?view=week&from=${weekStart(date)}`) : showDay(date))) },
-    h('span', { class: 'sr' }, `${nice(date)}: ${ahead ? (d.ahead[date] ? plural(d.ahead[date], 'plan') : 'still to come') : v === null ? 'nothing noted' : V.say(v)}${on.length ? `. ${on.map((y) => y.title).join(', ')}` : ''}${ev ? `. ${plural(ev, 'event')}` : ''}`),
-    h('span', { class: 'cal-num', 'aria-hidden': 'true' }, String(Number(date.slice(8))), on.length ? h('span', { class: 'cal-date', title: on.map((y) => y.title).join(', ') }, icon(kindIcon(on[0].kind)), h('span', {}, on[0].title)) : null), ahead ? (d.ahead[date] || ev ? h('span', { class: 'small', 'aria-hidden': 'true' }, [d.ahead[date] && plural(d.ahead[date], 'plan'), ev && plural(ev, 'event')].filter(Boolean).join(', ')) : null) : v === null ? null : [h('span', { class: 'figure', 'aria-hidden': 'true' }, V.say(v).replace(' done', '').replace(' of 5', '')), x.plans && kind === 'done' ? h('span', { class: 'small', 'aria-hidden': 'true' }, `${x.plans[0]} of ${plural(x.plans[1], 'plan')}`) : null]);
+    const full = kind === 'all'; const ps = full ? d.some[date] || [] : [];
+    const b = h('button', { type: 'button', class: `cal-day l${lv} ${full ? `full ${x.mood ? `mo${x.mood}` : ''}` : ''} ${ahead ? 'ahead' : ''} ${date === d.today ? 'today' : ''}`, tabindex: date === here ? 0 : -1,
+      onclick: act(() => (ahead ? (location.hash = `#/life/plan?view=day&day=${date}`) : showDay(date))) },
+    h('span', { class: 'sr' }, `${nice(date)}: ${ahead ? (d.ahead[date] ? plural(d.ahead[date], 'plan') : 'still to come') : v === null ? 'nothing noted' : V.say(v)}${on.length ? `. ${on.map((y) => y.title).join(', ')}` : ''}${ev ? `. ${plural(ev, 'event')}` : ''}${full && x.mood ? `. Mood ${x.mood} of 5` : ''}${full && d.habit[date] ? `. ${plural(d.habit[date], 'habit')}` : ''}${ps.length ? `. ${ps.map((p) => p.title).join(', ')}` : ''}`),
+    h('span', { class: 'cal-num', 'aria-hidden': 'true' }, String(Number(date.slice(8))), on.length ? h('span', { class: 'cal-date', title: on.map((y) => y.title).join(', ') }, icon(kindIcon(on[0].kind)), h('span', {}, on[0].title)) : null, full && d.habit[date] ? h('span', { class: 'cal-hab', title: plural(d.habit[date], 'habit') }, icon('check'), String(d.habit[date])) : null), full ? h('span', { class: 'cal-plans', 'aria-hidden': 'true' }, ps.slice(0, 4).map((p) => h('span', { class: p.done ? 'done' : '' }, p.time ? h('i', {}, p.time) : null, p.title)), ev && !ps.length ? h('span', {}, plural(ev, 'event')) : null) : ahead ? (d.ahead[date] || ev ? h('span', { class: 'small', 'aria-hidden': 'true' }, [d.ahead[date] && plural(d.ahead[date], 'plan'), ev && plural(ev, 'event')].filter(Boolean).join(', ')) : null) : v === null ? null : [h('span', { class: 'figure', 'aria-hidden': 'true' }, V.say(v).replace(' done', '').replace(' of 5', '')), x.plans && kind === 'done' ? h('span', { class: 'small', 'aria-hidden': 'true' }, `${x.plans[0]} of ${plural(x.plans[1], 'plan')}`) : null]);
     buttons.set(date, b);
     return b;
   };
@@ -63,7 +65,7 @@ function byWeekday(d) {
 }
 
 const CARDS = {
-  month: { name: 'Coloured by', w: 14, h: 14, actions: (d) => d.show, part: (d) => [d.month, d.kind, d.days, d.ahead, d.today, d.dates, d.events], draw: (d) => grid(d, d.kind) },
+  month: { name: 'Coloured by', w: 14, h: 14, actions: (d) => d.show, part: (d) => [d.month, d.kind, d.days, d.ahead, d.some, d.habit, d.today, d.dates, d.events], draw: (d) => grid(d, d.kind) },
   summary: { name: 'This month', w: 6, h: 6, part: (d) => [d.month, d.days], draw: summary },
   weekday: { name: 'By day of the week', w: 6, h: 8, part: (d) => d.year, draw: byWeekday },
   affects: { name: 'What affects what', w: 20, h: 8, part: (d) => d.year, draw: (d) => affects(d.year) },
@@ -72,11 +74,11 @@ const FIRST = [['month', 14, 14], ['summary', 6, 6], ['weekday', 6, 8], ['affect
 
 export async function renderCalendar(view, params, tabs = null) {
   const d0 = new Date(); const now = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}`; const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params?.get('m') || '') ? params.get('m') : now;
-  let kind = 'done'; try { kind = VIEWS[localStorage.getItem('cal.kind')] ? localStorage.getItem('cal.kind') : kind; } catch { /* fine */ }
+  let kind = 'all'; try { kind = VIEWS[localStorage.getItem('cal.kind')] ? localStorage.getItem('cal.kind') : kind; } catch { /* fine */ }
   const board = makeBoard({ id: 'life-calendar', cards: CARDS, first: FIRST }); let d = null; let gone = false;
   const go = (n) => () => { location.hash = `#/life/plan?view=month&m=${shift(month, n)}`; };
   const show = segmented({ label: 'Colour the days by', options: Object.entries(VIEWS).map(([id, V]) => [id, V.name]), value: kind, onChange: (v) => { kind = v; try { localStorage.setItem('cal.kind', v); } catch { /* fine */ } if (d) { d.kind = v; board.update(d); } } });
-  view.append(h('div', { class: 'life calendar' }, pageHead(title(month), 'Each day, coloured by how it went.', tabs, iconButton('left', 'Previous month', go(-1)), month === now ? null : pill('This month', () => { location.hash = '#/life/plan?view=month'; }), iconButton('right', 'Next month', go(1)), pill('Dates and calendars', () => datesSheet(), { ic: 'flag' }), board.button), board.el));
+  view.append(h('div', { class: 'life calendar' }, pageHead(title(month), 'What was on, how it went, and what’s still to come.', tabs, iconButton('left', 'Previous month', go(-1)), month === now ? null : pill('This month', () => { location.hash = '#/life/plan?view=month'; }), iconButton('right', 'Next month', go(1)), pill('Dates and calendars', () => datesSheet(), { ic: 'flag' }), board.button), board.el));
   const draw = act(async () => { const next = await life.calendar(month); if (gone) return; d = { ...next, kind, show }; board.update(d); });
   await draw(); const day = params?.get('day'); if (/^\d{4}-\d\d-\d\d$/.test(day || '')) { history.replaceState(null, '', `#/life/plan?view=month&m=${month}`); act(() => showDay(day))(); } // from Search
   const off = window.api.onLifeChanged(draw);
