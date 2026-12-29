@@ -193,7 +193,7 @@ async function pauseAll(page, redraw) {
 export async function renderMeds(view, params) {
   let ask = params?.get('edit'); // Home asks what a dose is made of
   const quick = h('input', { type: 'text', placeholder: 'Type it: “Name 50 mg, 1 tablet every day at 8am”', 'aria-label': 'Add a medicine by typing', style: { flex: 1, minWidth: '240px' }, maxlength: 300 });
-  const strip = h('div', {}); const todo = h('div', {}); const list = h('div', { class: 'med-grid' }); const health = h('section', { class: 'lg-card' }); const hist = h('div', {});
+  const strip = h('div', {}); const todo = h('div', {}); const list = h('div', { class: 'med-grid' }); const health = h('section', { class: 'lg-card med-health' }); const hist = h('div', {});
   const pauseBtn = h('button', { class: 'btn', type: 'button' }, 'Pause all alarms…');
   const next = h('p', { class: 'muted', style: { margin: '2px 0 0' } });
   let page = null; let sig = '';
