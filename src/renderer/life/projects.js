@@ -5,6 +5,7 @@ import { icon } from '../ui/icons.js';
 import { barsChart } from '../ui/charts.js';
 import { pageHead } from '../ui/board.js';
 import { goalTabs } from './goal-tabs.js';
+import { removedPill } from './removed.js';
 import { shelf } from '../ui/pages.js';
 import { act, field, undoToast, nice, howLong, reason, aboutRow } from './forms.js';
 import { inDays } from './dates.js';
@@ -27,14 +28,15 @@ export function projectForm(p, goals) {
 }
 
 const card = (p, today) => h('a', { class: `lg-card project-card ${p.doneAt ? 'over' : ''}`, href: `#/life/projects/${p.id}` }, h('h2', {}, p.title), h('p', { class: 'small muted' }, p.doneAt ? 'Finished' : cap([p.goal && `For “${p.goal.title}”`, dueText(p, today)].filter(Boolean).join(', ')) || p.why),
-  h('div', { class: 'grow' }, p.doneAt ? null : p.next ? [h('div', { class: 'label' }, 'Next'), h('div', { class: 'project-next' }, p.next.title)] : h('div', { class: 'small muted' }, p.total ? 'Every task is done.' : 'No tasks yet.')),
+  h('div', { class: 'grow' }, p.doneAt ? null : p.next ? [h('div', { class: 'label' }, 'Next'), h('div', { class: 'project-next' }, p.next.title), h('ul', { class: 'project-open' }, p.open.slice(1).map((t) => h('li', {}, t)))] : nothing(p.total ? 'Every task is done.' : 'No tasks yet. Open it and write the first one.', null, 'list')),
   h('span', { class: 'meter' }, h('div', { style: { width: `${p.total ? (p.done / p.total) * 100 : 0}%` } })), h('div', { class: 'row small muted', style: { justifyContent: 'space-between' } }, h('span', {}, p.total ? `${p.done} of ${plural(p.total, 'task')}` : ''), h('span', {}, p.minutes ? `${howLong(p.minutes)} of focus` : '')));
 
 export async function renderProjects(view) {
   let gone = false; let sig = ''; let d = null; const make = act(async () => { const id = await projectForm(null, d.goals); if (id) location.hash = `#/life/projects/${id}`; });
-  const box = shelf({ minW: 300, height: 210, gap: 16, label: 'Projects' }); const none = h('section', { class: 'lg-card project-none' }, nothing('Something with more than one step? Keep its tasks, notes, map and time together.', h('button', { class: 'btn primary', type: 'button', onclick: make }, 'Start a project')));
-  view.append(h('div', { class: 'life projects fills' }, pageHead('Projects', 'One place for everything about one thing.', goalTabs('projects'), pill('New project', make, { ic: 'plus' })), box.el, none));
-  async function draw() { const next = await life.projects(); if (gone) return; const now = JSON.stringify(next); if (now === sig) return; sig = now; d = next; none.hidden = d.projects.length > 0; box.el.hidden = !d.projects.length; box.show(d.projects, (p) => card(p, d.today), { keep: true }); }
+  const box = shelf({ minW: 300, height: 210, gap: 16, label: 'Projects', whole: true }); const none = h('section', { class: 'lg-card project-none' }, nothing('Something with more than one step? Keep its tasks, notes, map and time together.', h('button', { class: 'btn primary', type: 'button', onclick: make }, 'Start a project'), 'list'));
+  const back = removedPill('projects');
+  view.append(h('div', { class: 'life projects fills' }, pageHead('Projects', 'One place for everything about one thing.', goalTabs('projects'), back, pill('New project', make, { ic: 'plus' })), box.el, none));
+  async function draw() { const next = await life.projects(); if (gone) return; const now = JSON.stringify(next); back.look(); if (now === sig) return; sig = now; d = next; none.hidden = d.projects.length > 0; box.el.hidden = !d.projects.length; box.show(d.projects, (p) => card(p, d.today), { keep: true }); }
   await draw(); const off = window.api.onLifeChanged(() => draw().catch(() => {}));
   return () => { gone = true; off(); box.stop(); };
 }

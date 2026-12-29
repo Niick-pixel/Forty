@@ -8,41 +8,52 @@ A Windows app with two sides. **Life** runs the day: plans, habits, notes, and a
 
 Forty is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purpose): same themes, same kind of installer and updates, and it's built to stay out of Focus Point's way (see [Plays well with Focus Point](#plays-well-with-focus-point)).
 
-> **Version 2.3.** What changed: [`CHANGELOG.md`](CHANGELOG.md). Why it's built this way: [`docs/DECISIONS.md`](docs/DECISIONS.md). What to try on a real PC: [`docs/WINDOWS_CHECKLIST.md`](docs/WINDOWS_CHECKLIST.md).
+> What changed: [`CHANGELOG.md`](CHANGELOG.md). Why it's built this way: [`docs/DECISIONS.md`](docs/DECISIONS.md). What to try on a real PC: [`docs/WINDOWS_CHECKLIST.md`](docs/WINDOWS_CHECKLIST.md).
 
 The two sides are kept apart: no game ever shows up in Life, and no plan or medicine in Gym. Only three things cross over: a ringing alarm, a habit that can tick itself after training (off by default), and `Ctrl+Shift+K`, which searches both.
 
 | Keys | |
 | --- | --- |
-| `Ctrl+1`, `Ctrl+2` | Life, Gym |
+| `Ctrl+Tab` | Switch between Life and Gym |
+| `Ctrl+1` to `Ctrl+0` | The pages in the bar, from left to right |
 | `Ctrl+K`, `Ctrl+Shift+K` | Search this side, search both |
 | `Ctrl+Shift+Space` | Quick capture, from anywhere in Windows |
 
 ## Life
 
-Five pages: Today, To-do, Week, Meds and Progress. Almost everything is a tap.
+Ten pages, each just its icon until you open it. Drag them into your order, or switch off what you don't use.
 
-- **Today.** One checklist for the whole day: medicine, habits, plans and to-dos. Water is a row of circles.
-- **Morning check-in and evening check.** In the morning: how you slept, how you feel, and what you want to do. In the evening: what's left goes to tomorrow, another day, or away.
-- **To-do.** Today, this week, later, someday, and what comes back every day. Each can remind you, in the morning, at midday, in the evening or at its own time.
-- **Progress.** Sleep, mood, habits and water over time.
-- **More pages, switched off at first.** Home, Focus, Projects, Goals, Notes and Cards (the day in up to 14 tiles) are one switch away under Settings, *Bar and pages*. Much of what follows lives there.
+- **Home.** Everything at a glance: the next medicine, the key numbers, water, a chart over time, your score, the week, goals and what's coming up.
+- **Today.** The day as one checklist in the middle, with the glass of water, sleep, habits, mood, the three that matter and tomorrow around it. Sixteen cards you can move, resize and hide.
+- **To-do.** Everything by when: today, this week, later, someday, every day.
+- **Plan.** The week by the hour, with its numbers below, and the month. Type a plan as you'd say it. Your calendar can be shown in it.
+- **Habits.** Today's ticks, six weeks of every habit, and the days since something.
+- **Body.** The glass, last night, mood, energy and moving, each with its line over time, and what goes with what.
+- **Meds.** An alarm that rings until you answer. It says plainly what a PC can't do.
+- **Goals.** Your word for the year, up to five goals with their paths, the life wheel, and your projects.
+- **Focus.** One thing, with a timer.
+- **Notes.** Notes that link to each other, and the mind map.
+
+The morning check-in plans the day in a minute, or in ten seconds with *Quick*. The evening check moves what's left and picks tomorrow's three.
+
+In detail:
+
 - **Medicine.** Daily, some weekdays, every few days or hours, days on and off, or when needed. The full story is in [The medicine alarm](#the-medicine-alarm).
 - **Plan.** Your week or the month, on one page. In the week you drag, resize or use the keyboard; moving a repeating plan asks which ones. The month is coloured by what was done, habits, sleep or mood, with *What affects what*, which stays silent until both sides have five days.
 - **Your real calendar.** Google or Outlook events next to your plans, read-only, through the calendar's private link. Off until you add one.
 - **Dates that matter.** Birthdays, trips, renewals and deadlines, with the days to go and a reminder before.
 - **Days off** that don't break a habit's run, and a way to fill in a day you forgot.
 - **A week you type into.** *Pickleball fri 12pm* flies to its day. Click a plan for a small panel, drag it to another hour, drag one without a time onto the clock.
-- **A realistic day.** Week and Cards say when a day is too full, using how long things really took you. *Make room* helps you choose what can wait, and something put off three times asks to be made smaller.
+- **A realistic day.** Plan and Today say when a day is too full, using how long things really took you. *Make room* helps you choose what can wait, and something put off three times asks to be made smaller.
 - **Habits** each have a page: best weekday, usual gaps, 20 weeks, and a smaller version for hard days that also counts.
 - **Weekly review.** Five minutes: your week, what went well, what slipped, three things for next week.
 - **A new year in five minutes.** From mid-December to the end of January: a look back, your word, which goals come along, and first steps. Nothing in the old year changes.
 - **Projects.** The tasks, notes, map and focus time of one thing, linked to a goal if you like.
 - **Focus.** A timer on one task, and planned against real time.
-- **Now.** A tab at the edge of every Life page, while Focus is switched on: what's next, the next dose, quick add.
+- **Now.** A tab at the edge of every Life page: what's next, the next dose, quick add.
 - **Year.** A life wheel, up to five goals with a next step and a path of months and weeks, a heatmap, and *Copy for Claude*, which only ever contains the wheel, your word and your goals.
 - **Notes.** Markdown notes with `#tags`, search and a daily note. The other side is the map: mind maps that lay themselves out and export to PNG or Markdown.
-- **Me.** Trends, patterns (only after 21 days of data, and never "causes"), and backup, restore and export.
+- **Your data.** Trends and patterns (only after 21 days, and never "causes"), and backup, restore and export.
 - **Quick capture** reads English and Spanish, mixed, offline: "dentista martes 4pm", "team call thu 11am for 45 min". It shows what it understood and asks when it isn't sure.
 - **How much it bothers you**, chosen for each thing: quiet, nudge, nag, or never stop.
 

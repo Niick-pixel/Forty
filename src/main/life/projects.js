@@ -26,7 +26,7 @@ class Projects {
   #short(p, today) {
     const tasks = this.tasks(p.id); const time = this.#q(TIME).all(p.id); const since = addDays(today, -6);
     return { id: p.id, title: p.title, why: p.why || '', due: p.due, doneAt: p.done_at, goal: p.goal_id ? { ...(this.#q('SELECT id, title, year FROM goals WHERE id = ?').get(p.goal_id) || {}) } : null,
-      total: tasks.length, done: tasks.filter((t) => t.done).length, next: tasks.find((t) => !t.done) || null, minutes: Math.round(time.reduce((a, r) => a + r.ms, 0) / 60000), week: Math.round(time.filter((r) => r.date >= since).reduce((a, r) => a + r.ms, 0) / 60000) };
+      total: tasks.length, done: tasks.filter((t) => t.done).length, next: tasks.find((t) => !t.done) || null, open: tasks.filter((t) => !t.done).slice(0, 12).map((t) => t.title), minutes: Math.round(time.reduce((a, r) => a + r.ms, 0) / 60000), week: Math.round(time.filter((r) => r.date >= since).reduce((a, r) => a + r.ms, 0) / 60000) };
   }
 
   list(today) { return this.#q('SELECT * FROM projects WHERE deleted_at IS NULL ORDER BY done_at IS NOT NULL, position').all().map((p) => this.#short(p, today)).map((p) => ({ ...p, goal: p.goal?.id ? p.goal : null })); }

@@ -117,6 +117,8 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile, safety = 
   on('archiveHabit', (i, yes) => day.archiveHabit(id(i), yes !== false));
   on('habit', (i, d, yes, how) => day.setHabit(id(i), d, yes === true, how === 'small'));
   read('habitPage', (i) => day.habitPage(id(i)));
+  read('removed', () => space.removed());
+  read('habitDays', (n) => day.habitDays(Math.min(400, Math.max(7, Math.round(Number(n)) || 42))));
   read('daysOff', () => day.daysOff());
   on('addDaysOff', (a, b, why) => day.addDaysOff(a, b, why));
   on('dropDaysOff', (a, b) => day.dropDaysOff(a, b));

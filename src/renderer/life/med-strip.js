@@ -58,7 +58,7 @@ const until = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m 
 export const noUnit = (amount) => /^\s*[\d.,/½¼¾]+\s*$/.test(amount || '');
 
 /** Home: the dose that needs you comes first and large. Everything else today is listed next to it. */
-function homeDoses(p, redraw, title) {
+function homeDoses(p, redraw, title, thin = false) {
   const rank = { waiting: 0, unknown: 0, later: 1, taken: 2, skipped: 2 };
   const all = p.today.map((d) => ({ d, s: stateOf(d, p.open) })).sort((x, y) => rank[x.s] - rank[y.s] || (rank[x.s] === 2 ? y.d.at - x.d.at : x.d.at - y.d.at));
   const [{ d, s }, ...rest] = all; title.textContent = { waiting: 'Medicine waiting since', unknown: 'Did you take your medicine?', later: 'Next medicine', taken: 'Medicine done. Last one taken at', skipped: 'Medicine done. Last one skipped' }[s];
@@ -69,7 +69,7 @@ function homeDoses(p, redraw, title) {
       h('div', { class: 'small muted' }, [noUnit(d.amount) ? null : d.amount, s === 'later' ? until(d.at - Date.now()) : null].filter(Boolean).join(', ')),
       noUnit(d.amount) ? h('a', { class: 'small', href: `#/life/meds?edit=${d.medicine_id}` }, `${d.amount.trim()} of what? Add the unit`) : null),
     undo || (a ? null : h('button', { class: `btn ${s === 'later' ? '' : 'primary'}`, type: 'button', onclick: async () => { await askDose(d); redraw(); } }, s === 'later' ? 'Took it early' : 'Answer'))),
-  rest.length ? h('div', { class: 'strip' }, rest.map((x) => dose(x.d, p.open, redraw, 'lg-inset'))) : null];
+  rest.length && thin ? h('div', { class: 'dose-lines' }, rest.map((x) => h(x.d.answer ? 'div' : 'button', { class: `dose-line ${x.s}`, type: x.d.answer ? null : 'button', onclick: x.d.answer ? null : async () => { await askDose(x.d); redraw(); } }, x.s === 'taken' ? icon('check') : null, h('b', {}, clock(x.s === 'taken' ? x.d.answer.takenAt ?? x.d.answer.at : x.d.at)), h('span', {}, x.d.name), x.s === 'later' || x.s === 'taken' ? null : h('span', { class: 'small' }, x.s === 'skipped' ? 'skipped' : 'answer')))) : rest.length ? h('div', { class: 'strip' }, rest.map((x) => dose(x.d, p.open, redraw, 'lg-inset'))) : null];
 }
 
 const undoButton = (a, redraw) => (a && Date.now() - a.at < 10 * 60000 ? h('button', { class: 'btn small', type: 'button', onclick: async () => { try { await api().undo(a.event); } catch (err) { toast(reason(err)); } redraw(); } }, 'Undo') : null);
@@ -86,16 +86,17 @@ function dose(d, open, redraw, cls = '') {
 }
 
 /** Fills `el` and keeps it current. Returns stop(). */
-export function medStrip(el, { emptyText = null, onPage, home = false, title } = {}) {
+export function medStrip(el, { emptyText = null, onPage, home = false, narrow = null, title } = {}) {
   let gone = false; let sig = '';
   async function draw() {
     const p = await api().page();
     if (gone) return;
-    const now = JSON.stringify([p.today, p.open, p.unconfirmed.length, p.status.paused, Math.floor(Date.now() / 60000)]);
+    const thin = Boolean(narrow?.()); const big = home || thin; el.classList.toggle('thin', thin); if (title) title.parentElement.hidden = !big;
+    const now = JSON.stringify([thin, p.today, p.open, p.unconfirmed.length, p.status.paused, Math.floor(Date.now() / 60000)]);
     if (now !== sig) {
       sig = now;
       el.hidden = !p.today.length && !emptyText;
-      fill(el, p.today.length && home ? homeDoses(p, draw, title) : p.today.length ? h('div', { class: 'strip' }, p.today.map((d) => dose(d, p.open, draw, 'lg-inset'))) : emptyText ? h('p', { class: 'muted', style: { margin: 0 } }, emptyText) : null,
+      fill(el, p.today.length && big ? homeDoses(p, draw, title, thin) : p.today.length ? h('div', { class: 'strip' }, p.today.map((d) => dose(d, p.open, draw, 'lg-inset'))) : emptyText ? h('p', { class: 'muted', style: { margin: 0 } }, emptyText) : null,
         p.status.paused ? h('p', { class: 'small', style: { margin: '10px 0 0' } }, `All alarms are paused until ${dayAnd(p.status.paused)}.`) : null);
     }
     onPage?.(p);

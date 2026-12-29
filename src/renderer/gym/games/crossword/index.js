@@ -97,6 +97,7 @@ export function start(root, ctx) {
     input.disabled = true;
     input.classList.add('given');
     hints += 1;
+    if (open.length === 1) finish(true); // that was the last one
   }
   function finish(solved) {
     if (done || !p) return;

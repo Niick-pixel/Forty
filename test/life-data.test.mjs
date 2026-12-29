@@ -215,9 +215,9 @@ test('"Never stop" uses the medicine alarm: it rings until done, from either sid
 });
 
 test('Today for someone who already had one: it changes only when you say so, and back again', (t) => {
-  const s = space(t); s.day.addToList('From before'); assert.equal(s.layout().length, 7); assert.equal(s.today().offer, 'new'); const own = s.setLayout([{ id: 'water', w: 5, h: 7 }, { id: 'meds' }]);
-  s.todayAll('try'); assert.deepEqual([s.layout().length, s.today().offer], [14, 'trying']); s.todayAll('back'); assert.deepEqual(s.layout(), own); assert.equal(s.today().offer, null);
-  const u = space(t); u.day.addToList('From before'); u.layout(); u.todayAll('try'); u.todayAll('keep'); assert.deepEqual([u.layout().length, u.today().offer], [14, null]); u.todayAll('back'); assert.equal(u.layout().length, 7, 'Undo after Keep'); assert.throws(() => space(t).todayAll('back'));
+  const s = space(t); s.day.addToList('From before'); assert.deepEqual([s.layout().length, s.today().offer], [16, null], 'never arranged: all cards, no question'); const own = s.setLayout([{ id: 'water', w: 5, h: 7 }, { id: 'meds' }]); assert.equal(s.today().offer, 'new');
+  s.todayAll('try'); assert.deepEqual([s.layout().length, s.today().offer], [16, 'trying']); s.todayAll('back'); assert.deepEqual(s.layout(), own); assert.equal(s.today().offer, null);
+  const u = space(t); const had = u.setLayout([{ id: 'line' }, { id: 'meds' }]); u.todayAll('try'); u.todayAll('keep'); assert.deepEqual([u.layout().length, u.today().offer], [16, null]); u.todayAll('back'); assert.deepEqual(u.layout(), had, 'Undo after Keep'); assert.throws(() => space(t).todayAll('back'));
 });
 
 test('Done today counts plans and the habits due today, not the ones that rest', (t) => {
@@ -227,7 +227,7 @@ test('Done today counts plans and the habits due today, not the ones that rest',
 
 test('Today’s tiles: all at first, medicine can’t be hidden, odd layouts are cleaned', (t) => {
   const s = space(t);
-  assert.equal(s.layout().length, 14);
+  assert.equal(s.layout().length, 16);
   assert.deepEqual(s.setLayout([{ id: 'water', size: 'XL' }, { id: 'water' }, { id: 'nope' }, { id: 'list', size: 'S' }]), [{ id: 'water', w: 5, h: 7 }, { id: 'meds', w: 20, h: 0 }, { id: 'list', w: 5, h: 7 }]);
   assert.deepEqual(s.setLayout([{ id: 'meds' }, { id: 'plan', w: 99, h: 1 }]).find((x) => x.id === 'plan').w, 20);
 });

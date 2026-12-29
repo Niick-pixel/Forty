@@ -1,7 +1,7 @@
 // The year: a word, up to five goals, the life wheel month by month, and one square per day.
 import { goalTabs } from './goal-tabs.js';
 import { h, fill, toast, plural } from '../ui/dom.js';
-import { sheet, checkCircle, iconButton, slider } from '../ui/kit.js';
+import { sheet, checkCircle, iconButton, slider, nothing } from '../ui/kit.js';
 import { act, undoToast, nice } from './forms.js';
 import { showDay } from './day.js';
 import { makeBoard, toolbar } from '../ui/board.js';
@@ -89,7 +89,7 @@ export async function renderYear(view, params) {
     } },
     goals: { name: 'Goals', w: 8, h: 11, part: (d) => [d.goals, d.mainGoalId, d.paths], draw(d) {
       const add = h('input', { type: 'text', placeholder: d.goals.length ? 'Another goal' : 'What would make this a good year?', 'aria-label': 'New goal', maxlength: 200, 'data-keep': 'goal' });
-      return [d.goals.map((g) => goalRow(d, g)), d.goals.length < 5 ? h('form', { class: 'quick', onsubmit: act(async (e) => { e.preventDefault(); if (!add.value.trim()) return; const v = add.value; add.value = ''; await life.saveGoal(y, { title: v }); }) }, add, h('button', { class: 'btn', type: 'submit' }, 'Add')) : h('p', { class: 'small muted' }, 'Five is the limit. Fewer goals get more of you.')];
+      return [d.goals.length ? null : nothing('One to five things you want this year.', null, 'meters'), d.goals.map((g) => goalRow(d, g)), d.goals.length < 5 ? h('form', { class: 'quick', onsubmit: act(async (e) => { e.preventDefault(); if (!add.value.trim()) return; const v = add.value; add.value = ''; await life.saveGoal(y, { title: v }); }) }, add, h('button', { class: 'btn', type: 'submit' }, 'Add')) : h('p', { class: 'small muted' }, 'Five is the limit. Fewer goals get more of you.')];
     } },
     ...(y <= thisYear ? { heat: { name: 'Every day', w: 20, h: 7, part: (d) => [d.heat, d.today], draw: (d) => [h('p', { class: 'small muted' }, `${plural(Object.keys(d.heat).length, 'day')} with something done`), heatmap(y, d.heat, d.today)] } } : {}),
   };

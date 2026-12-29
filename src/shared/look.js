@@ -5,12 +5,12 @@ export const BACKDROPS = [['forty', 'Forty'], ['colour', 'One colour'], ['plain'
 export const TYPES = [['forty', 'Forty'], ['system', 'System'], ['serif', 'Serif'], ['rounded', 'Rounded'], ['mono', 'Mono']];
 export const LOOK = { accentLife: '', accentGym: '', backdrop: 'forty', clarity: 85, radius: 100, space: 100, size: 100, type: 'forty' };
 const RANGE = { clarity: [0, 100], radius: [20, 160], space: [60, 160], size: [85, 125] };
-export const NAV = { life: ['home', 'today', 'todo', 'plan', 'focus', 'projects', 'year', 'notes', 'cards', 'meds', 'me'], gym: ['home', 'train', 'games', 'chess', 'learn', 'review', 'stats'] };
+export const NAV = { life: ['home', 'today', 'todo', 'plan', 'habits', 'body', 'meds', 'year', 'focus', 'notes'], gym: ['home', 'train', 'games', 'chess', 'learn', 'review', 'stats'] };
 export const ALWAYS = ['today', 'train']; // can be moved, not taken out of the bar
-/** Since 3.1 Life has five pages. The others are switched off: nothing in them is gone, and Settings has the switches. */
-export const SHORT = ['today', 'todo', 'plan', 'meds', 'me'];
-const LATE = ['cards']; // came later as an extra: a bar saved before that doesn't suddenly show it
-const NOW = { week: 'plan', calendar: 'plan', maps: 'notes' }; // pages that became part of another one in 2.7
+/** The short bar of 3.1, one of the three you can choose from. A page that's off is only out of the bar. */
+export const SHORT = ['today', 'todo', 'plan', 'body', 'meds'];
+const NOW = { week: 'plan', calendar: 'plan', maps: 'notes', projects: 'year', cards: 'today', me: 'body' }; // pages that became part of another one
+const HOST = { maps: 'notes', projects: 'year', cards: 'today' }; // these only move in: where the page they joined is in the list, it stays there
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 export function cleanLook(v, base = LOOK) {
@@ -28,14 +28,17 @@ export function cleanNav(v) {
   for (const [space, ids] of Object.entries(NAV)) {
     const seen = new Map(); const had = Array.isArray(obj(v)[space]) ? v[space] : []; const list = [];
     for (const n of had) {
-      const id = NOW[n?.id] && !(n.id === 'maps' && had.some((x) => x?.id === 'notes')) ? NOW[n.id] : n?.id; if (!ids.includes(id)) continue;
+      const id = NOW[n?.id] && !(HOST[n.id] && had.some((x) => x?.id === HOST[n.id])) ? NOW[n.id] : n?.id; if (!ids.includes(id)) continue;
       if (!seen.has(id)) { seen.set(id, { id, off: Boolean(n.off) && !ALWAYS.includes(id) }); list.push(seen.get(id)); } else if (id !== n.id && !n.off) seen.get(id).off = false; // one of the two was in the bar, so it stays
     }
-    ids.forEach((id, i) => { if (!seen.has(id)) list.splice(i, 0, { id, off: LATE.includes(id) }); });
+    ids.forEach((id, i) => { if (!seen.has(id)) list.splice(i, 0, { id, off: false }); });
     out[space] = list;
   }
   return out;
 }
+
+/** All ten pages in their usual order. Gym keeps its own. */
+export const fullNav = (nav) => ({ ...cleanNav(nav), life: NAV.life.map((id) => ({ id, off: false })) });
 
 /** The five pages first, the others switched off in the order they had. Gym keeps its own. */
 export function shortNav(nav) {
@@ -51,9 +54,10 @@ export function cleanBoard(v) {
   return v.filter((c) => typeof c?.id === 'string' && /^[a-z0-9-]{1,30}$/.test(c.id) && !seen.has(c.id) && seen.add(c.id)).slice(0, 40)
     .map((c) => ({ id: c.id, w: Math.min(COLS, Math.max(4, Math.round(Number(c.w)) || 5)), h: Math.min(40, Math.max(0, Math.round(Number(c.h)) || 0)) }));
 }
-/** Everything on Today at once: four columns, seventeen rows. */
-export const TODAY = [['hero', 6, 3], ['dump', 5, 5], ['water', 5, 4], ['checkin', 4, 5], ['meds', 6, 3], ['sleep', 5, 4], ['habits', 5, 6], ['streaks', 4, 4], ['plan', 6, 11], ['move', 5, 4], ['line', 4, 4], ['list', 5, 6], ['reading', 5, 5], ['year', 4, 4]].map(([id, w, h]) => ({ id, w, h }));
-export const BOARDS = ['life-home', 'life-today', 'life-calendar', 'life-year', 'gym-home', 'gym-stats'];
+/** Today: the day in the middle, the glass of water next to it, and around them what you tap. The rest is one page further. */
+export const TODAY = [['hero', 4, 4], ['plan', 8, 13], ['meds', 4, 4], ['sleep', 4, 5], ['water', 4, 9], ['habits', 4, 8], ['three', 4, 6], ['tomorrow', 4, 6], ['checkin', 4, 5], ['line', 4, 4], ['dump', 8, 4],
+  ['list', 5, 17], ['reading', 8, 9], ['move', 7, 9], ['streaks', 8, 8], ['year', 7, 8]].map(([id, w, h]) => ({ id, w, h }));
+export const BOARDS = ['life-home', 'life-today', 'life-habits', 'life-body', 'life-calendar', 'life-year', 'gym-home', 'gym-stats'];
 export function cleanBoards(v) {
   const out = {};
   for (const id of BOARDS) { const b = cleanBoard(obj(v)[id]); if (b) out[id] = b; }
@@ -85,11 +89,41 @@ export function pageOut(cards, budget) {
     if (!page) open();
     let at = spot();
     const left = budget - at.y;
-    if (h > left && c.h >= 10 && left >= (c.min || Math.max(6, c.h / 2))) h = left; // a tall card gives up some height rather than leave half a page empty
+    if (h > left && (c.h >= 10 || c.min) && left >= (c.min || Math.max(6, c.h / 2))) h = left; // a tall card gives up some height rather than leave half a page empty
     if (at.y + h > budget) { open(); at = spot(); }
     top.fill(at.y + h, at.x, at.x + w);
     page.cards.push({ id: c.id, ...at, w, h });
     page.rows = Math.max(page.rows, at.y + h);
   }
   return pages;
+}
+
+/** How much of a page its cards cover, 0..1. */
+const covered = (p, rows) => p.cards.reduce((a, c) => a + c.w * c.h, 0) / (COLS * rows);
+
+/**
+ * Lets cards grow into the room that's left, so no page has a bare corner: first down, then to the side.
+ * A card with `fixed` keeps its size. Changes the page in place.
+ */
+export function fillPage(page, rows = page.rows, fixed = () => false) {
+  page.rows = rows;
+  const free = (x, y, w, h, me) => x >= 0 && y >= 0 && x + w <= COLS && y + h <= rows && !page.cards.some((c) => c !== me && c.x < x + w && c.x + c.w > x && c.y < y + h && c.y + c.h > y);
+  const grow = page.cards.filter((c) => !fixed(c.id));
+  for (let go = true; go;) { go = false; for (const c of grow) if (free(c.x, c.y + c.h, c.w, 1, c)) { c.h++; go = true; } }
+  for (let go = true; go;) { go = false; for (const c of grow) if (free(c.x + c.w, c.y, 1, c.h, c)) { c.w++; go = true; } else if (free(c.x - 1, c.y, 1, c.h, c)) { c.x--; c.w++; go = true; } }
+  for (let go = true; go;) { go = false; for (const c of grow) if (free(c.x, c.y + c.h, c.w, 1, c)) { c.h++; go = true; } else if (free(c.x, c.y - 1, c.w, 1, c)) { c.y--; c.h++; go = true; } }
+  return page;
+}
+
+/**
+ * The pages for a window of `room` pixels: as few as possible, and of all ways with that few the one where the
+ * emptiest page is fullest. least/most: the smallest and the tallest a row should get. Then the cards fill what's left.
+ */
+export function bestPages(cards, room, { least = 36, most = 58, fixed } = {}) {
+  const hi = Math.max(5, Math.floor(room / least)); const lo = Math.min(hi, Math.max(5, Math.ceil(room / most))); let best = null;
+  for (let b = hi; b >= lo; b--) {
+    const pages = pageOut(cards, b); const thin = Math.min(...pages.map((p) => covered(p, Math.max(p.rows, lo)))); const score = -pages.length * 10 + thin;
+    if (!best || score > best.score + 0.02) best = { score, pages };
+  }
+  return (best?.pages || []).map((p) => fillPage(p, Math.max(p.rows, lo), fixed));
 }

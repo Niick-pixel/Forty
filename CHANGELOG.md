@@ -1,5 +1,34 @@
 # Changelog
 
+## 3.2.0: everything back
+
+3.1 took away too much. This brings it back, tidied up. It's the first of five parts on the way to 4.0.
+
+**The glass of water is back**, and it moves again: on Home, Today and Body. Tap for a glass, or drag the water to where it is.
+
+**Ten pages, still only icons.** Home, Today, To-do, Plan, Habits, Body, Meds, Goals, Focus and Notes. Only the open one shows its name. Drag them into your own order. `Ctrl+1` to `Ctrl+0` open them, and `Ctrl+Tab` switches between Life and Gym.
+
+**You choose the bar once.** After the update a small box shows three: *Everything*, *The short one* from 3.1, or *My own*, exactly as you had it. Tap one and walk through your real pages before you keep it.
+
+**Today has all its cards again.** The checklist from 3.1 is the big one in the middle. Around it: the date, your next medicine, the glass, sleep, habits, the three that matter, tomorrow, mood, one line a day, clear your head, and on the second page The List, reading, moving, days since and your year. If you had your own arrangement, it's exactly where you left it.
+
+**Home is the overview again**, with the glass next to your numbers.
+
+**Two new pages.** *Habits* shows six weeks of every habit in squares. *Body* puts water, sleep, mood, energy and moving together, each with its line over time.
+
+**The full morning check-in is back**: hours of sleep in one box, mood, energy, and a menu you tap into Morning, Afternoon, Evening or Any time. Drag things between them. *Quick* is the short one from 3.1.
+
+**The evening check asks for tomorrow's three** again, and the week shows its numbers below the days.
+
+**No more bare pages.** Cards take the room there is. A card with nothing in it yet shows the outline of what it will become, one sentence, and mostly a button to start.
+
+- A habit or project you removed can be brought back for 30 days, under *Removed lately*.
+- Search also finds your daily lines, finished to-dos, the three of any day, books and reviews.
+- The red line for *now* no longer runs through the words in the week.
+- Opening a page by its old address still works.
+- The crossword ends when you reveal its last letter.
+- The medicine alarm works exactly as before, and nothing you wrote was changed.
+
 ## 3.1.0: a simpler Forty
 
 **Five pages, icons only.** Today, To-do, Week, Meds and Progress. The page you're on shows its name, the others are just their icon.

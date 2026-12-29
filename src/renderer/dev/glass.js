@@ -8,7 +8,7 @@ import { glassDoctor } from '../ui/liquid/glass.js';
 import { measureFrames, level, applyQuality, resolve } from '../ui/glass/quality.js';
 import { segmented, iconButton, checkCircle, ring, dots, slider, sheet } from '../ui/kit.js';
 import { waterGlass } from '../ui/water.js';
-import { dateHero } from '../life/cards.js';
+import { dateHero } from '../life/today.js';
 
 const section = (title, note, ...kids) => h('section', { class: 'dev-sec' }, h('h2', {}, title), note ? h('p', { class: 'muted' }, note) : null, kids);
 const row = (...kids) => h('div', { class: 'row', style: { gap: '14px' } }, kids);
@@ -32,7 +32,7 @@ function meter() {
 
 function sampleDay() {
   const plan = [['08:00', 'Walk', '30 min', true], ['11:00', 'Team call', '45 min', true], ['13:00', 'Lunch with Sam', '1 h', false], ['16:00', 'Dentist', '40 min', false]];
-  const water = waterGlass(3 / 8, 'Water');
+  const water = waterGlass({ level: 3 / 8, marks: 8 });
   let n = 3;
   const count = h('span', { class: 'figure', style: { fontSize: '64px', lineHeight: 0.85 } }, '3');
   const pour = (d) => { n = Math.max(0, Math.min(8, n + d)); count.textContent = String(n); water.set(n / 8); };

@@ -109,6 +109,13 @@ class Day {
 
   editHabit(id, x) { const h = this.#habit(x); this.#q('UPDATE habits SET name = ?, rule_json = ?, annoy = ?, gym_minutes = ?, remind_at = ?, small = ? WHERE id = ?').run(...Object.values(h), id); }
 
+  /** For each habit the days it was done in the last n, and when it began. */
+  habitDays(n) {
+    const from = addDays(this.today(), 1 - n); const out = {};
+    for (const r of this.#q('SELECT id, created_at FROM habits WHERE archived_at IS NULL').all()) out[r.id] = { start: keyOf(new Date(r.created_at)), days: this.#q('SELECT date FROM habit_log WHERE habit_id = ? AND date >= ? ORDER BY date').all(r.id, from).map((x) => x.date) };
+    return out;
+  }
+
   archiveHabit(id, on = true) { this.#q('UPDATE habits SET archived_at = ? WHERE id = ?').run(on ? this.now() : null, id); }
 
   /** small: only the smaller version was done. The day counts, and it's remembered as a small one. */

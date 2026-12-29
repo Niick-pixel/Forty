@@ -23,6 +23,7 @@ export function renderWeek(view, params, tabs = null) {
   const title = h('h1', { style: { marginBottom: 0 } });
   const say = h('p', { class: 'sr', role: 'status', 'aria-live': 'polite' });
   const heads = h('div', { class: 'wk-heads' }); const cols = h('div', { class: 'wk-cols', tabindex: 0, 'aria-label': 'Week. Arrow keys choose a time, Enter adds a plan there.' }); const scroll = h('div', { class: 'wk-scroll' }, h('div', { class: 'wk-hours', 'aria-hidden': 'true' }, [...Array(23)].map((_, i) => h('span', { style: { top: `${px((i + 1) * 60)}px` } }, `${String(i + 1).padStart(2, '0')}:00`))), cols);
+  const nums = h('dl', { class: 'wk-nums' });
   const go = (n) => { closePlanCard(true); start = n === 0 ? weekStart(keyOf(new Date())) : addDays(start, n); sig = ''; draw(); };
 
   async function commit(p, patch) {
@@ -163,6 +164,7 @@ export function renderWeek(view, params, tabs = null) {
       layoutDay([...w.plans.filter((p) => p.on === d), ...w.events.filter((e) => e.date === d && !e.allDay).map((e) => ({ ...e, event: true }))]).map(block),
       w.doses.filter((x) => x.date === d && x.time).map((x) => h('div', { class: `wk-dose ${x.state}`, style: { top: `${px(toMin(x.time))}px` }, title: `${x.time} ${x.name}: ${{ taken: 'taken', skipped: 'skipped', open: 'not answered', later: 'later' }[x.state] || x.state}` })))));
     const n = w.numbers; const of = ([x, y]) => (y ? `${x}/${y}` : null);
+    fill(nums, [['Plans', of(n.plans)], ['Habits', of(n.habits)], ['Sleep', n.sleep === null ? null : `${(n.sleep / 60).toFixed(1)} h`], ['Moving', n.move ? `${n.move} min` : null], ['Water', n.water === null ? null : `${n.water.toFixed(1)} a day`], ['Pages', n.pages || null], ['Doses on time', of(n.doses)]].map(([k, v]) => h('div', {}, h('dt', { class: 'label' }, k), h('dd', { class: v === null ? 'none' : 'figure', title: v === null ? 'Nothing noted yet' : null }, v === null ? '–' : String(v)))));
     nowLine();
     if (focusKey) { cols.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true }); focusKey = null; }
   }
@@ -181,7 +183,7 @@ export function renderWeek(view, params, tabs = null) {
   const keys = (e) => { if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.closest('input, textarea') && !document.querySelector('dialog[open]')) { e.preventDefault(); act(async () => { const x = await life.undo(); toast(x ? `Took back: ${x}.` : 'Nothing to undo.'); })(); } };
   document.addEventListener('keydown', keys);
   view.append(h('div', { class: 'life week fills' }, h('div', { class: 'page-head' }, title, toolbar(tabs, iconButton('left', 'The week before', () => go(-7)), h('button', { class: 'btn small', type: 'button', onclick: () => go(0) }, 'This week'), iconButton('right', 'The week after', () => go(7)), h('button', { class: 'btn small', type: 'button', onclick: () => datesSheet() }, icon('flag'), ' Dates and calendars'))),
-    h('section', { class: 'lg-card wk' }, typing, heads, scroll), say, h('p', { class: 'sr' }, 'Keyboard: Tab to a plan, arrows move it, Shift+arrows change its length, Space ticks it, Delete removes it, Ctrl+Z undoes.')));
+    h('section', { class: 'lg-card wk' }, typing, heads, scroll), h('section', { class: 'lg-card wk-week', 'aria-label': 'The week in numbers' }, nums), say, h('p', { class: 'sr' }, 'Keyboard: Tab to a plan, arrows move it, Shift+arrows change its length, Space ticks it, Delete removes it, Ctrl+Z undoes.')));
   scroll.scrollTop = px(Math.max(0, start === weekStart(keyOf(new Date())) ? new Date().getHours() - 2 : 7) * 60); // around now
   draw();
   const offs = [window.api.onLifeChanged(draw), window.api.onMedsChanged(draw)]; const timer = setInterval(draw, 30000);

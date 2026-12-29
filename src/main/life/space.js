@@ -20,11 +20,11 @@ const { learn, estimate, usualDay, timeLeft, dayLoad, minutesOf } = require('../
 
 const HOUR = 3600 * 1000;
 const ME = { name: '', wake: '07:00', bed: '23:00', bedLevel: 'quiet', waterLevel: 'quiet', checkIn: '08:00', midday: '13:00', closeOut: '21:00', reviewDay: 0, reviewAt: '18:00', nagEvery: 10, captureKey: 'CommandOrControl+Shift+Space', gymTick: false };
-const TILES = ['hero', 'meds', 'plan', 'dump', 'water', 'habits', 'list', 'sleep', 'move', 'reading', 'checkin', 'streaks', 'line', 'year'];
-const FIRST = [['hero', 20, 0], ['meds', 20, 0], ['plan', 10, 14], ['dump', 5, 7], ['water', 5, 7], ['habits', 5, 7], ['list', 5, 7]];
+const TILES = ['hero', 'meds', 'plan', 'dump', 'water', 'habits', 'list', 'sleep', 'move', 'reading', 'checkin', 'streaks', 'line', 'year', 'three', 'tomorrow'];
+const KEEP = 30; // days a removed habit or project can be brought back
 /** 2.0 had three sizes; since 2.2 a tile has a width (of 20) and a height in rows. */
 const OLD = { S: [5, 7], M: [7, 7], L: [10, 14] };
-const sized = (t) => { const [w, h] = OLD[t.size] || [5, 7]; const n = (v, d, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d); return ['hero', 'meds'].includes(t.id) ? { id: t.id, w: n(t.w, 20, 5, 20), h: n(t.h, 0, 0, 40) } : { id: t.id, w: n(t.w, w, 4, 20), h: n(t.h, h, 0, 40) }; };
+const sized = (t) => { const [w, h] = OLD[t.size] || [5, 7]; const n = (v, d, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d); return ['hero', 'meds'].includes(t.id) ? { id: t.id, w: n(t.w, 20, 4, 20), h: n(t.h, 0, 0, 40) } : { id: t.id, w: n(t.w, w, 4, 20), h: n(t.h, h, 0, 40) }; };
 const str = (v, n = 200) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 class LifeSpace {
@@ -84,26 +84,19 @@ class LifeSpace {
   // --- Today
 
   layout() {
-    const saved = this.life.getSetting('today', null); const start = this.#start();
-    const list = (Array.isArray(saved) ? saved : start === 'all' ? TODAY : FIRST.map(([id, w, h]) => ({ id, w, h }))).filter((t) => TILES.includes(t.id));
+    const saved = this.life.getSetting('today', null);
+    const list = (Array.isArray(saved) ? saved : TODAY).filter((t) => TILES.includes(t.id));
     if (!list.some((t) => t.id === 'meds')) list.splice(1, 0, { id: 'meds', w: 20, h: 0 }); // never hidden; empty without medicine
     return list.map(sized);
   }
 
-  /** Who already used Today keeps their own until they say so. A new install starts with everything. */
-  #start() {
-    let s = this.life.getSetting('todayStart', null); if (s) return s;
-    s = Array.isArray(this.life.getSetting('today', null)) || ['plans', 'habits', 'list_items', 'metrics'].some((t) => this.life.db.prepare(`SELECT 1 FROM ${t} LIMIT 1`).get()) ? 'own' : 'all';
-    this.life.setSetting('todayStart', s); return s;
-  }
-
-  /** Whether Today should show the offer of everything on one screen: 'new', 'trying' or null. */
-  offer() { const o = this.life.getSetting('todayOffer', null); return this.#start() === 'all' ? null : !o ? 'new' : o.trying ? 'trying' : null; }
+  /** Who arranged Today keeps that. The arrangement of 3.2 is offered to them once: 'new', 'trying' or null. */
+  offer() { const o = this.life.getSetting('todayOffer', null); return o?.trying ? 'trying' : Array.isArray(this.life.getSetting('today', null)) && o?.for !== 32 ? 'new' : null; }
 
   /** try: everything at once, yours is kept. keep, back: what you decided. no: not now. */
   todayAll(what) {
     const o = this.life.getSetting('todayOffer', null);
-    if (what === 'try') { this.life.setSetting('todayOffer', { trying: true, was: this.life.getSetting('today', null) }); this.life.setSetting('today', TODAY); } else if (what === 'back' && o && 'was' in o) { this.life.setSetting('today', o.was); this.life.setSetting('todayOffer', { trying: false }); } else if (what === 'keep' && o) this.life.setSetting('todayOffer', { ...o, trying: false }); else if (what === 'no') this.life.setSetting('todayOffer', { trying: false }); else throw new Error('There’s nothing to put back.');
+    if (what === 'try') { this.life.setSetting('todayOffer', { trying: true, for: 32, was: this.life.getSetting('today', null) }); this.life.setSetting('today', TODAY); } else if (what === 'back' && o && 'was' in o) { this.life.setSetting('today', o.was); this.life.setSetting('todayOffer', { trying: false, for: 32 }); } else if (what === 'keep' && o) this.life.setSetting('todayOffer', { ...o, trying: false, for: 32 }); else if (what === 'no') this.life.setSetting('todayOffer', { trying: false, for: 32 }); else throw new Error('There’s nothing to put back.');
     this.touch(); return this.layout();
   }
 
@@ -137,7 +130,7 @@ class LifeSpace {
       water: metric('water') || 0, waterBehind: this.#waterBehind(day), sleep: metric('sleep_min'), sleepWell: metric('sleep_q'), checkedIn: this.morning.isDone(), canCheckIn: this.morning.due(), move: metric('move_min') || 0, mood: metric('mood'), energy: metric('energy'),
       sleepWeek: week.map((d) => ({ date: d, value: nums.find((x) => x.kind === 'sleep_min' && x.date === d)?.value ?? null })),
       habits, reading: this.day.reading(day), counters: this.day.counters(), line: this.day.line(day), lines: this.day.recentLines(day),
-      year: this.day.year(Number(day.slice(0, 4))), inBed: this.life.getSetting('inBed', null) === this.#night(), closed: this.life.getSetting('closedOut', null) === day, nags: this.waiting(),
+      year: this.day.year(Number(day.slice(0, 4))), tomorrow: { plans: this.plans.between(addDays(day, 1), addDays(day, 1)), top: this.day.topThree(addDays(day, 1)) }, inBed: this.life.getSetting('inBed', null) === this.#night(), closed: this.life.getSetting('closedOut', null) === day, nags: this.waiting(),
       canUndo: this.plans.undos.length > 0, focus: this.focus.current(),
       load: this.load(day), events: this.events(day, day), dates: this.dates.list(day).filter((x) => x.days >= 0).slice(0, 12), tasks: this.projects.next(day).filter((t) => t.planned !== day), byPlan: this.projects.byPlan(), review: this.reviews.due(day, this.me().reviewDay), three: this.reviews.three(weekStart(day)),
     };
@@ -304,7 +297,7 @@ class LifeSpace {
       const next = r.rule_json ? this.plans.between(today, addDays(today, 40)).find((p) => p.id === r.id)?.on : null; // the next time, not the first one ever
       return { label: r.title, kind: `Plan, ${next || r.date}`, href: `#/life/plan?view=week&from=${next || r.date}` };
     });
-    add(all('SELECT text, done_at FROM list_items ORDER BY created_at DESC').filter((r) => !r.done_at && has(r.text)), (r) => ({ label: r.text, kind: 'The List', href: '#/life/today' }));
+    add(all('SELECT text, done_at FROM list_items ORDER BY created_at DESC').filter((r) => !r.done_at && has(r.text)), (r) => ({ label: r.text, kind: 'To-do', href: '#/life/todo' }));
     add(all('SELECT id, name FROM habits WHERE archived_at IS NULL').filter((r) => has(r.name)), (r) => ({ label: r.name, kind: 'Habit', href: `#/life/habit/${r.id}` }));
     add(all('SELECT id, title, why FROM projects WHERE deleted_at IS NULL ORDER BY done_at IS NOT NULL, position').filter((r) => has(`${r.title} ${r.why || ''}`)), (r) => ({ label: r.title, kind: 'Project', href: `#/life/projects/${r.id}` }));
     add(all('SELECT t.title, t.project_id, p.title AS project FROM project_tasks t JOIN projects p ON p.id = t.project_id WHERE p.deleted_at IS NULL AND t.done_at IS NULL').filter((r) => has(r.title)), (r) => ({ label: r.title, kind: `Task, ${r.project}`, href: `#/life/projects/${r.project_id}` }));
@@ -313,8 +306,21 @@ class LifeSpace {
     add(all('SELECT title, next_action, year FROM goals ORDER BY year DESC').filter((r) => has(`${r.title} ${r.next_action || ''}`)), (r) => ({ label: r.title, kind: `Goal, ${r.year}`, href: `#/life/year?y=${r.year}` }));
     add(this.notes.list({ q }), (n) => ({ label: n.title || n.preview || 'Untitled', kind: 'Note', href: `#/life/notes?id=${n.id}` }), 8);
     add(all('SELECT n.id, n.text, m.year, x.project_id FROM map_nodes n JOIN maps m ON m.id = n.map_id LEFT JOIN project_maps x ON x.map_id = m.id WHERE n.parent_id IS NOT NULL').filter((r) => has(r.text)), (r) => ({ label: r.text, kind: r.year ? `Map, ${r.year}` : 'Map of a project', href: r.year ? `#/life/notes?view=map&y=${r.year}&node=${r.id}` : `#/life/projects/${r.project_id}/map?node=${r.id}` }));
+    // what's behind you: things done, the three that mattered, lines, books and reviews. Fewer of each, and last.
+    const day = (d) => `#/life/plan?view=month&m=${d.slice(0, 7)}&day=${d}`; const on = (t) => keyOf(new Date(t));
+    add(all('SELECT text, done_at FROM list_items WHERE done_at IS NOT NULL ORDER BY done_at DESC').filter((r) => has(r.text)), (r) => ({ label: r.text, kind: `Done, ${on(r.done_at)}`, href: day(on(r.done_at)) }), 4);
+    add(all('SELECT date, text, done_at FROM top_three ORDER BY date DESC').filter((r) => has(r.text)), (r) => ({ label: r.text, kind: `Top three, ${r.date}`, href: r.date === today ? '#/life/today' : day(r.date) }), 4);
+    add(all('SELECT date, text FROM daily_line ORDER BY date DESC').filter((r) => has(r.text)), (r) => ({ label: r.text, kind: `Line, ${r.date}`, href: day(r.date) }), 6);
+    add(all('SELECT title, author, finished_at FROM books ORDER BY finished_at DESC').filter((r) => has(`${r.title} ${r.author || ''}`)), (r) => ({ label: r.title, kind: r.finished_at ? `Book, read ${on(r.finished_at)}` : 'Book', href: r.finished_at ? day(on(r.finished_at)) : '#/life/today' }), 4);
+    add(all('SELECT week, well, slipped FROM weekly_reviews ORDER BY week DESC').filter((r) => has(`${r.well} ${r.slipped}`)), (r) => ({ label: words.every((w) => fold(r.well).includes(w)) ? r.well : r.slipped || r.well, kind: `Review, week of ${r.week}`, href: `#/life/review?week=${r.week}` }), 4);
     if (this.meds) add(this.meds.list().filter((m) => has(m.name)), (m) => ({ label: m.name, kind: 'Medicine', href: '#/life/meds' }));
     return out;
+  }
+
+  /** Habits and projects you removed in the last month: they and everything in them can come back. */
+  removed() {
+    const since = this.now() - KEEP * 24 * HOUR; const q = (sql) => this.life.db.prepare(sql).all(since).map((r) => ({ ...r, days: Math.max(1, KEEP - Math.floor((this.now() - r.at) / (24 * HOUR))) }));
+    return { habits: q('SELECT id, name, archived_at AS at FROM habits WHERE archived_at > ? ORDER BY archived_at DESC'), projects: q('SELECT id, title AS name, deleted_at AS at FROM projects WHERE deleted_at > ? ORDER BY deleted_at DESC') };
   }
 
   /** What a note can be linked to. */
@@ -387,7 +393,7 @@ class LifeSpace {
   weekEnd(day = this.day.today()) { return addDays(weekStart(day), weekday(day) === 0 ? 13 : 6); }
 
   /** The evening check. Each thing: done, tomorrow, another day (to), or drop. Returns how to take the dropped ones back. */
-  evening({ plans = [], sent = [], habits = [], date = null }) {
+  evening({ plans = [], sent = [], habits = [], top = [], date = null }) {
     const day = isDate(date) && date <= this.day.today() && date >= addDays(this.day.today(), -1) ? date : this.closing(); const next = addDays(day, 1);
     const to = (x) => (x.what === 'day' && isDate(x.to) && x.to > day ? x.to : next); const undo = []; const items = []; const had = new Map(this.day.list(this.day.today()).map((x) => [x.id, x]));
     for (const p of plans) {
@@ -397,6 +403,7 @@ class LifeSpace {
       if (x.what === 'done') this.day.editItem(x.id, { done: true }); else if (x.what === 'drop') { if (had.has(x.id)) items.push(had.get(x.id)); this.day.removeItem(x.id); } else if (['tomorrow', 'day'].includes(x.what)) this.day.editItem(x.id, { sendTo: to(x) });
     }
     for (const id of habits) this.day.setHabit(id, day, true);
+    (Array.isArray(top) ? top : []).slice(0, 3).forEach((t, i) => { if (typeof t === 'string') this.day.setTop(next, i + 1, { text: t.trim().slice(0, 200) }); }); // null: not touched
     this.life.setSetting('closedOut', day); this.touch();
     return { undo, items };
   }
@@ -574,4 +581,4 @@ function draftOf(x) {
   };
 }
 
-module.exports = { LifeSpace, TILES, FIRST, draftOf };
+module.exports = { LifeSpace, TILES, draftOf };

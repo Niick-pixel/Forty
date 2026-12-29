@@ -70,7 +70,7 @@ const SHAPES = {
   video: [["path",{"d":"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"}],["rect",{"x":"2","y":"6","width":"14","height":"12","rx":"2"}]],
   info: [["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M12 16v-4"}],["path",{"d":"M12 8h.01"}]],
 };
-Object.assign(SHAPES, { todo: SHAPES.list, cards: SHAPES.panel, me: SHAPES.stats }); // pages that use a shape there already is
+Object.assign(SHAPES, { todo: SHAPES.list, habits: SHAPES.repeat, body: SHAPES.heart }); // pages that use a shape there already is
 export const ICONS = Object.keys(SHAPES);
 const NS = 'http://www.w3.org/2000/svg';
 export function icon(name, cls = '') {
