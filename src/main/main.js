@@ -5,6 +5,8 @@ const {
 } = require('electron');
 const { Store } = require('./core/store');
 const { Stats } = require('./gym/stats');
+const { Daily } = require('./gym/daily');
+const { OwnChess } = require('./gym/own-chess');
 const { Ratings } = require('./gym/rating');
 const { KeywordBank } = require('./gym/keywords');
 const { createUpdater } = require('./core/updater');
@@ -34,6 +36,7 @@ const { registerLifeIpc, registerSpaceIpc } = require('./life/ipc');
 const { Calendars } = require('./life/calendars');
 const { LifeSpace } = require('./life/space');
 const { createCapture } = require('./life/capture-window');
+const { createSmall } = require('./life/small-window');
 const { Toasts } = require('./life/toasts');
 const { AlarmService } = require('./core/alarms/service');
 const { createAlarmWindows } = require('./core/alarms/window');
@@ -100,6 +103,7 @@ let helpers = null;
 let phone = null;
 let space = null; // everything in Life except medicine; null if life.db couldn't be opened
 let capture = null;
+let small = null; // the small window for the desktop
 let toasts = null; // Life's reminders, with buttons
 
 const dateKey = (ms = Date.now()) => localDateKey(ms);
@@ -418,7 +422,7 @@ function onSettingsChanged(next) {
   applyTray(next.trayIcon);
   applyLoginItem(next.launchAtLogin);
   if (!next.allowFullscreen && win && win.isFullScreen()) win.setFullScreen(false);
-  tickReminders();
+  tickReminders(); small?.apply();
   broadcast('settings:changed', next);
 }
 
@@ -428,7 +432,7 @@ function onSettingsChanged(next) {
 function startAlarms(dir, { ipcMain: ipc, secrets }) {
   meds = new Meds({ getLife: () => life, dir });
   const isWindows = process.platform === 'win32';
-  space = life ? new LifeSpace({ life, meds, changed: () => broadcast('life:changed'), onFocusTime: (s) => {
+  space = life ? new LifeSpace({ life, meds, changed: () => { broadcast('life:changed'); small?.changed(); }, onFocusTime: (s) => {
     const [title, body] = s.rest ? ['The break is over', `Round ${s.round + 1} of ${s.rounds} is ready when you are.`] : s.then === 'break' ? [`Round ${s.round} of ${s.rounds} done`, `${s.title}. Take ${s.restMin} minutes off.`] : s.then === 'over' ? ['All rounds done', `${s.title}: that was round ${s.rounds} of ${s.rounds}.`] : ['Time’s up', `${s.title}: ${s.plannedMin} minutes done. Finish it, or take a few more.`];
     notify({ title, body, silent: true }, () => { showWindow(); broadcast('navigate', '#/life/focus'); });
     const set = store.get(); broadcast('life:nag', { sound: set.reminderSound === 'none' ? 'chime' : set.reminderSound, volume: set.reminderVolume });
@@ -527,6 +531,7 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
   });
 
   capture = createCapture({ BrowserWindow, screen, globalShortcut, ipcMain: ipc, appUrl, icon: path.join(ASSETS, 'icon.png'), theme: () => store.get().theme, themeBg: () => (THEMES[store.get().theme] || THEMES.night).bg, isQuitting: () => quitting, space, saved: () => alarms.check() });
+  small = createSmall({ BrowserWindow, screen, ipcMain: ipc, appUrl, icon: path.join(ASSETS, 'icon.png'), store, themeBg: () => (THEMES[store.get().theme] || THEMES.night).bg, isQuitting: () => quitting, space, nextDose: () => alarms.status().next, checked: () => alarms.check(), capture: () => capture.toggle(), open: (to) => { showWindow(); broadcast('navigate', to); } });
   /** A map or a note, saved where you say. */
   const saveFile = async (name, kind, data) => {
     const [ext, label] = { png: ['png', 'Picture'], md: ['md', 'Markdown'] }[kind] || [];
@@ -539,6 +544,7 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
     return path.basename(filePath);
   };
   registerSpaceIpc({ ipcMain: ipc, space, alarms, capture, saveFile, safety: () => { try { backups.create('before'); } catch (err) { report({ kind: 'backup-failed', file: 'before', detail: err.message }); } } });
+  small.apply();
   if (space && !DEMO) capture.setKey(space.me().captureKey);
 
   // Windows can change its time zone while we run; Node keeps the old one until told to look again.
@@ -582,6 +588,7 @@ app.whenReady().then(() => {
   }
   stats = new Stats(dir, { dateKey });
   ratings = new Ratings(dir, { dateKey });
+  const daily = new Daily(dir, { dateKey }); const ownChess = new OwnChess(dir);
   bank = KeywordBank.load();
   learning = new Learning(dir);
   for (const k of learning.userKeywords()) bank.add(k);
@@ -648,7 +655,7 @@ app.whenReady().then(() => {
   });
 
   const deps = {
-    ipcMain, app, shell, dialog, store, stats, ratings, bank, updater, dateKey, cache, providers, learning, sessions, engines, knowledge, secrets, media, srs, ai, reminders, guard: {
+    ipcMain, app, shell, dialog, store, stats, ratings, bank, updater, dateKey, cache, providers, learning, sessions, engines, knowledge, secrets, media, srs, ai, reminders, daily, ownChess, guard: {
       setFullscreen: (on) => guard?.setFullscreen(on),
       toggleMaximize: () => guard?.toggleMaximize(),
     },
@@ -692,4 +699,4 @@ app.on('window-all-closed', () => {
   if (!store || quitting || closeAction() === 'quit') app.quit();
 });
 
-app.on('will-quit', () => { capture?.destroy(); alarms?.stop(); phone?.stop(); alarmWindows?.destroy(); life?.close(); });
+app.on('will-quit', () => { small?.destroy(); capture?.destroy(); alarms?.stop(); phone?.stop(); alarmWindows?.destroy(); life?.close(); });

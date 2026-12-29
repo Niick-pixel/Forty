@@ -270,7 +270,7 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Pictures are in `life.db`**, made smaller first, so a backup or an export is still one thing.
 - **"Your best week" needs six weeks** with five noted days each. Below that Home says what changed instead, or nothing.
 - **Two lines, each on its own scale**, and the chart says so. They're there to look at, and never say that one causes the other.
-- `npm run life:check` runs its ten parts in two waves: all at once was too much for the build machine.
+- `npm run life:check` runs its thirteen parts in three waves: all at once was too much for the build machine.
 
 ## 3.4: Body, habits and medicine
 
@@ -297,3 +297,16 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Pictures in notes are written as `![name](pic:id)`** and only ever read from your own data. A picture from the web is never loaded.
 - **Deleting a note leaves its pictures in the data**, so Undo and other notes that use them keep working.
 - Tests changed on purpose: a running session opens the focus room, so the check for the Now panel leaves the room first.
+
+## 4.0: Gym, and the finish
+
+- **The date alone decides the daily five**: games, level and puzzles. Nothing is fetched, so it's the same offline. A new version with new games can change what a date means; days you've played keep their result.
+- **A medal compares you with yourself**: your last 20 rounds of that game, or of that skill until there are three. Without either, 60 % counts as good.
+- **Paths and milestones aren't stored.** They're worked out from your rounds, so they can't be lost, and years of old rounds count from the first day.
+- **Milestones are only in Gym.** No points, levels or awards in Life.
+- **Chess lessons need a review.** Games weren't kept before 4.0, so the first lesson comes with the next game you review. At most four positions a game and sixty in all; solved ones leave first.
+- **The small window is a page of its own with seven things it may do.** Answering a dose isn't one of them: that needs its name and its time in front of you, so a click opens Meds.
+- **It never takes the keyboard** when it opens, and it's made again each time instead of being hidden, so switched off it costs nothing.
+- **The light of the day lies over the picture behind the page, never over the page**, at most 16 %. With a plain background there's nothing to light.
+- **The story counts minutes of moving, not kilometres.** Forty never knew distances, and it doesn't guess them. A page with nothing behind it is left out.
+

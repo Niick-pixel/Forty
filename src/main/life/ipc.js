@@ -1,4 +1,5 @@
 // What the Life pages can ask for. Everything that comes in is checked here or in the module it goes to.
+const { story } = require('./story');
 const { parseLine } = require('./capture');
 const { wakeResult } = require('../core/alarms/windows-helpers');
 const { COLOURS, SHAPES } = require('./meds');
@@ -194,7 +195,7 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile, safety = 
   read('planForMe', (d) => space.planForMe(str(d, 10))); on('placeTodos', (xs) => todos.place((Array.isArray(xs) ? xs : []).map((x) => ({ ...(obj(x).ref ? { ref: kindOf(x.ref) } : { title: str(obj(x).title, 300) }), date: str(obj(x).date, 10), time: str(obj(x).time, 5), minutes: obj(x).minutes }))));
   on('keepNormal', (d) => space.keepNormal(str(d, 10))); on('putNormal', (xs) => space.putNormal(xs)); on('layNormal', (d) => space.layNormal(str(d, 10)));
   read('again', () => ({ today: day.today(), lists: again.page() })); on('saveAgain', (x) => again.save(obj(x))); on('archiveAgain', (i, yes) => again.archive(id(i), yes !== false)); on('startAgain', (i) => again.start(id(i))); on('tickAgain', (i, n, yes) => again.tick(id(i), Math.round(Number(n)), yes === true)); on('addAgain', (i, t, o) => again.add(id(i), t, { keep: obj(o).keep === true })); on('finishAgain', (i, yes) => again.finish(id(i), yes !== false)); on('dropAgain', (i) => again.drop(id(i))); on('restoreAgain', (r) => again.restore(obj(r)));
-  read('dayPage', (d) => space.dayPage(str(d, 10))); read('monthReview', (m) => space.monthReview(str(m, 7))); on('saveMonth', (m, t) => space.saveMonth(str(m, 7), t)); on('skipMonth', (m) => space.life.setSetting('monthSkipped', str(m, 7)));
+  read('dayPage', (d) => space.dayPage(str(d, 10))); read('story', (y) => story(space, Math.round(Number(y)) || 0)); read('monthReview', (m) => space.monthReview(str(m, 7))); on('saveMonth', (m, t) => space.saveMonth(str(m, 7), t)); on('skipMonth', (m) => space.life.setSetting('monthSkipped', str(m, 7)));
   on('setNumber', (g, x) => goals.setNumber(id(g), x ? obj(x) : null)); on('addNumber', (g, v, d) => goals.addNumber(id(g), v, d ? str(d, 10) : undefined)); on('removeNumber', (i) => goals.removeNumber(id(i)));
   on('moveTask', (i, col, before) => projects.moveTask(id(i), str(col, 10), before ? id(before) : null)); on('projectFrom', (x) => projects.fromTemplate(obj(x)));
   on('focusRounds', (x) => focus.setRounds(obj(x))); on('nextRound', () => focus.next()); on('switchFocus', (x) => focus.switchTo(obj(x)));

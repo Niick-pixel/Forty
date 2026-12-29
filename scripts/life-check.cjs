@@ -6,6 +6,7 @@
 // PART=6 is what 2.7 added: Plan, dates, your real calendar, stuck plans, a full day, one habit; PART=9 is its second half: projects, the review, the new year.
 // PART=10 is what 3.3 added. PART=11 is what 3.4 added: drinks, sleep times, moving, tags, counting, habits with numbers, books, a month of medicine, the sheet for the doctor.
 // PART=12 is what 3.5 added: lists and steps, planning a week, a day, the focus room, number goals, a board, pictures in notes, the month.
+// PART=13 is what 4.0 added: the daily five, paths, milestones, your own chess games, the story, the light and the small window.
 // PART=7 is what 3.0 added: coming back after days away.
 // LIFE_OUT=folder for screenshots, SIZE=1920x1080, THEME=sand
 const { app, BrowserWindow } = require('electron'); const fs = require('fs'); const os = require('os'); const path = require('path');
@@ -24,7 +25,7 @@ if (['5', '7'].includes(process.env.PART)) { // the check-in, at any hour of the
 const NY = { year: new Date().getMonth() < 6 ? new Date().getFullYear() : new Date().getFullYear() + 1 }; if (process.env.PART === '9') require('../src/main/life/new-year.js').NewYear.prototype.year = () => NY.year;
 setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, SLOW > 1 ? 150000 : 80000);
 let started = false;
-app.on('browser-window-created', (_e, win) => { win.webContents.on('console-message', (m) => { if ((m.level === 'error' || m.level === 'warning') && !require('./not-ours.cjs')(m)) { console.log('page:', m.message); bad++; } }); if (started || ['Medicine', 'Quick capture'].includes(win.getTitle())) return; started = true; win.webContents.once('did-finish-load', () => go(win).then(() => require('./leave.cjs')(bad ? 1 : 0), (e) => { console.log('FAIL', e); app.exit(1); })); });
+app.on('browser-window-created', (_e, win) => { win.webContents.on('console-message', (m) => { if ((m.level === 'error' || m.level === 'warning') && !require('./not-ours.cjs')(m)) { console.log('page:', m.message); bad++; } }); if (started || ['Medicine', 'Quick capture', 'Forty, small'].includes(win.getTitle())) return; started = true; win.webContents.once('did-finish-load', () => go(win).then(() => require('./leave.cjs')(bad ? 1 : 0), (e) => { console.log('FAIL', e); app.exit(1); })); });
 async function go(win) {
   const js = (c) => win.webContents.executeJavaScript(c); const shot = async (n, w = win) => fs.writeFileSync(path.join(OUT, `${n}.png`), (await w.webContents.capturePage()).toPNG());
   const ok = (what, x) => { console.log(x ? 'ok ' : 'BAD', what); if (x) good++; else bad++; };
@@ -39,7 +40,7 @@ async function go(win) {
     await l.addItem('Fix the shelf'); await l.addItem('Comprar flores'); await l.top(t, 1, { text: 'Finish the report' }); await l.metric(t, 'water', 3);
     for (let i = 0; i < 7; i++) await l.metric(day(-i), 'sleep_min', 390 + ((i * 47) % 120)); await l.addMetric(t, 'move_min', 15); await l.metric(t, 'mood', 4); await l.addCounter('No scrolling in bed'); await l.addBook({ title: 'A long book', pages: 400 }); await l.line(day(-1), 'Rain all day, and it was fine.'); await l.word(new Date().getFullYear(), 'Steady'); await l.saveGoal(new Date().getFullYear(), { title: 'Learn the piano', nextAction: 'Book a first lesson' });
     await api.meds.save({ active: true, name: 'Sample', strength: '10 mg', schedule: { kind: 'daily', times: ['23:58'], amount: '1 tablet', instructions: 'with food', valid_from: t } }); return 1; })()`);
-  await ({ 1: dayAndWeek, 2: yearAndMore, 3: gymAndPhone, 4: homeAndLooks, 5: morning, 6: moreLife, 9: moreLife2, 7: comeBack, 8: simple, 10: dayLine, 11: body, 12: planning }[PART] || dayAndWeek)();
+  await ({ 1: dayAndWeek, 2: yearAndMore, 3: gymAndPhone, 4: homeAndLooks, 5: morning, 6: moreLife, 9: moreLife2, 7: comeBack, 8: simple, 10: dayLine, 11: body, 12: planning, 13: finish }[PART] || dayAndWeek)();
   console.log(`done: ${good} good, ${bad} bad`);
 
   async function gymAndPhone() {
@@ -443,5 +444,31 @@ async function go(win) {
     await press('Add “Send the minutes”'); ok('a line becomes a to-do', (await todo()).someday.some((x) => x.text === 'Send the minutes'));
     // the month
     await at('#/life/review/month'); await press('Bed earlier'); await press('Keep it', '.mr-change .actions'); ok('the month, and one thing to change', await js("api.life.monthReview('').then((m) => m.change === 'Bed earlier' && Boolean(m.doneAt))"));
+  }
+  // What 4.0 added. The rounds are recorded, not played: play:check plays every game.
+  async function finish() {
+    const at = (hash) => js(`location.hash = ${JSON.stringify(hash)}; 0`).then(() => wait(900)); const has = (re) => js(`${re}.test(document.querySelector('#view').innerText)`); const count = (sel) => js(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
+    const press = async (text, where = '#view') => { const done = await js(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(where)} + ' :is(button, a)')].find((x) => x.textContent.trim().startsWith(${JSON.stringify(text)}) || x.getAttribute('aria-label') === ${JSON.stringify(text)}); b?.click(); return Boolean(b); })()`); if (!done) ok(`there is a “${text}”`, false); await wait(500); };
+    // the start of Gym, and the daily five
+    await at('#/gym/home'); ok('Gym’s first page has five games with a picture', await count('.five-card svg') === 5); await shot('gym-first'); const five = await js('[...document.querySelectorAll(".five-card strong")].map((x) => x.textContent).join()');
+    await at('#/gym/five'); ok('the same five on their own page', await js('[...document.querySelectorAll(".five-card strong")].map((x) => x.textContent).join()') === five);
+    await js(`(async () => { const { GAMES } = await import('/gym/games/registry.js'); const { fiveFor } = await import('/shared/daily-five.js'); const { localDateKey } = await import('/shared/rng.js'); const k = localDateKey(); const metas = GAMES.map((g) => g.meta);
+      for (const s of fiveFor(k, metas)) { const m = metas.find((x) => x.id === s.gameId); const r = { score: 100, accuracy: 1, performance: 1, timeMs: 60000, difficulty: s.difficulty, seed: s.seed }; await api.recordResult(r, m); await api.saveDaily(k, { ...r, gameId: s.gameId, usual: 0.5 }); } })()`);
+    await at('#/gym/home'); await at('#/gym/five'); ok('five good rounds are gold', await has('/Gold/')); await press('Copy as a picture'); let said = false; for (let i = 0; i < 25 && !said; i++) { said = await js('/picture is copied/.test(document.body.innerText)'); if (!said) await wait(200); } ok('the result can be copied', said && await require('electron').clipboard.has('image/png')); await shot('five-gold');
+    await at('#/gym/stats/milestones'); ok('milestones count it', await has('/The first daily five[\\s\\S]*A gold day/')); await at('#/gym/train/paths'); ok('ten paths, Chess too', await count('.path-card') === 10); await press('Logic'); ok('a path has ten levels', await count('.path-stop, .path-rail button') === 10); await shot('path');
+    // your own chess games
+    await js("api.chessReviewed([{ fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 3', best: 'f3f7', played: 'Nc3', lost: 900 }])"); await at('#/gym/chess'); await press('Find the better moves'); await press('Start'); ok('a lesson from your own game', await has('/You played Nc3 here/')); await press('Hint'); await press('Hint'); ok('it shows the better move', await has('/Qxf7/')); await shot('own-chess');
+    // the story and the poster
+    await at('#/life/year'); await press('As a story'); const n = await count('.story-dots button'); ok('the year has pages', n >= 4); for (let i = 1; i < n; i++) await press('The next page'); ok('the last one is the poster', await count('canvas.poster') === 1 && await js("(() => { const c = document.querySelector('canvas.poster'); return c.width === 1080 && c.height === 1350; })()"));
+    ok('medicine isn’t in it', !await has('/Sample/')); const pic = () => js("document.querySelector('canvas.poster').toDataURL().length"); const before = await pic(); await js("document.querySelector('.story-pick .choices button').click()"); await wait(300); const less = await pic(); ok('you choose what’s on it, and the rest stays', less !== before && less > before * 0.75); await shot('poster');
+    // the light
+    await js('api.setSettings({ dayLight: true })'); await wait(400); ok('the light lies behind the page', await js("document.querySelector('#wallpaper > .daylight') !== null")); await js('api.setSettings({ dayLight: false })'); await wait(400); ok('and goes when it’s off', await count('.daylight') === 0);
+    // the small window
+    const { BrowserWindow } = require('electron'); const small = () => BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Forty, small'); ok('no small window until you want it', !small()); await js('api.setSettings({ small: true })'); await wait(2000); const w = small(); ok('it opens', Boolean(w)); if (!w) return;
+    const s = (c) => w.webContents.executeJavaScript(c); const water = await js('api.life.today().then((d) => d.water)'); ok('it says when the next dose is, not which', !/Sample/.test(await s('document.body.innerText')) && /Next dose/.test(await s('document.body.innerText')));
+    await s("document.querySelector('.s-water .btn').click()"); await wait(700); ok('a glass from there counts', await js('api.life.today().then((d) => d.water)') === water + 1); const next = await s("document.querySelector('.s-next b').textContent"); const doneOf = () => js('api.life.today().then((d) => [...d.plans.map((p) => p.doneAt), ...d.top.map((x) => x.doneAt), ...d.sent.map((x) => x.done_at), ...d.habits.map((h) => h.done)].filter(Boolean).length)');
+    const was = await doneOf(); await s("document.querySelector('.s-next .check').click()"); await wait(900); ok(`“${next}” is ticked`, await doneOf() === was + 1); await s("document.querySelector('[aria-label^=Take]').click()"); await wait(700); ok('and can be taken back', await doneOf() === was);
+    ok('it can’t answer a dose', await s("Object.keys(window.small).sort().join() === 'add,close,drink,get,onChanged,open,tick,undo'")); await js('api.setSettings({ smallNames: true })'); await wait(700); ok('the name only if you ask for it', /Sample/.test(await s('document.body.innerText'))); if (process.env.LIFE_OUT) fs.writeFileSync(path.join(process.env.LIFE_OUT, 'small.png'), (await w.webContents.capturePage()).toPNG());
+    w.setBounds({ ...w.getBounds(), x: 40, y: 60 }); w.emit('moved'); await s("document.querySelector('[aria-label^=Close]').click()").catch(() => 0); await wait(500); ok('closing it switches it off', !small() && await js('api.getSettings().then((x) => x.small === false && x.smallAt.x === 40)')); await js('api.setSettings({ small: true })'); await wait(1500); ok('and it comes back where it was', small()?.getBounds().x === 40);
   }
 }

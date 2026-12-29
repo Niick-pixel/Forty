@@ -39,6 +39,8 @@ The morning check-in plans the day in a minute, or in ten seconds with *Quick*. 
 
 In detail:
 
+- **Your year as a story.** Up to twelve pages from what you noted, and a poster to save. Medicine is never in it.
+- **A small window for the desktop**, off until you want it: the glass, your next thing, and when the next dose is.
 - **Medicine.** Daily, some weekdays, every few days or hours, days on and off, or when needed. The full story is in [The medicine alarm](#the-medicine-alarm).
 - **Plan.** Your week or the month, on one page. In the week you drag, resize or use the keyboard; moving a repeating plan asks which ones. The month is coloured by what was done, habits, sleep or mood, with *What affects what*, which stays silent until both sides have five days.
 - **Routines.** Steps you run one after another, each with its minutes: morning, evening, leaving the house. One tick on your day, and honest about how long it takes.
@@ -86,11 +88,13 @@ Forty reminds you. It doesn't give medical advice and never works out or changes
   - **Riddles and lateral thinking:** 112 riddles, 42 situation puzzles and 50 rebuses.
 - **Every puzzle has a seed code** like `stroop:4:k9x2mf`. Replay it, or share it, and you get exactly the same puzzle.
 - **Daily Mix that adapts.** Warm-up → logic → memory → extra rounds for your weakest skills while time allows → today's keyword (explained back) → something to think about → something to watch. It favours weaker skills, mostly skips games you played in the last 3 days, varies the keyword's domain, fits the length you set, and puts due reviews first.
+- **The daily five.** The same five short games for everyone on a date, one try each, with a medal against your own average.
+- **Skill paths and milestones.** Ten levels for each of nine skills, and 68 milestones for real things. All your past rounds count.
 - **More ways to play:** Pick a skill (three rounds), Marathon (game after game until you stop), your own playlists, Random anything, Rabbit hole.
 - **Spaced repetition (FSRS).** Key facts from keyword sessions and your video summaries become review cards that come back just before you'd forget them. Grade Again / Hard / Good / Easy (each shows when the card returns); set your target recall and new cards per day.
 - **Streaks that allow rest.** Days trained in a row, with rest days (1 a week by default) that don't break it. You can hide streaks.
 - **Curiosity map.** Every keyword you've explored, clustered by domain and linked where topics are related, plus the frontier: unexplored topics one step from what you know.
-- **Chess Academy.** 36 lessons in 6 units, from how each piece moves to tactics, openings and endgames:
+- **Chess Academy.** 36 lessons in 6 units, from how each piece moves to tactics, openings and endgames, plus lessons made from your own reviewed games:
   - **The pieces:** collect the stars with each piece, in the fewest moves.
   - **The rules:** capturing, check, getting out of check, checkmate, stalemate, castling, en passant, promotion.
   - **Basic checkmates:** back-rank mates, the two-rook ladder, queen + king and rook + king against a king that defends itself.
@@ -212,6 +216,7 @@ Other scripts:
 | `npm run play:check` | Plays every game with random clicks and keys and looks for errors |
 | `npm run fit:check` | Opens every page and game at two window sizes and checks that nothing scrolls |
 | `npm run upgrade:check` | Uses the released 1.3.0, then opens the same data with this version |
+| `npm run upgrade:life` | Uses Life in 2.6, 2.11, 3.0 and 3.1, then checks every row is still there in this version |
 
 Set `MIND_GYM_DATA_DIR` to keep data somewhere other than `%APPDATA%/Mind Gym` while developing.
 

@@ -290,7 +290,7 @@ export function start(root, ctx) {
       }
       if (destroyed) return;
       bar.remove();
-      const counts = { best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
+      const moments = []; const counts = { best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 };
       hist.forEach((m, i) => {
         if (m.color !== player) return;
         // scores are for the side to move: before = mine, after = opponent's
@@ -299,7 +299,7 @@ export function start(root, ctx) {
         const best = evals[i].best;
         const isBest = best === m.from + m.to + (m.promotion || '');
         const kind = classify(before - afterMine, isBest);
-        counts[kind] += 1;
+        counts[kind] += 1; if (best && ['mistake', 'blunder'].includes(kind)) moments.push({ fen: positions[i], best, played: m.san, lost: before - afterMine });
         const bm = best ? parseUci(best) : null;
         const c = new Chess(positions[i]);
         const bestSan = bm ? c.moves({ verbose: true }).find((x) => x.from === bm.from && x.to === bm.to)?.san : null;
@@ -310,6 +310,7 @@ export function start(root, ctx) {
       });
       const mine = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
       summary.textContent = `${counts.best + counts.good} of ${mine} moves best or good · ${counts.inaccuracy} inaccuracies · ${counts.mistake} mistakes · ${counts.blunder} blunders. Click a move to see it.`;
+      const kept = await window.api.chessReviewed(moments).catch(() => 0); if (kept && !destroyed) summary.append(` ${kept === 1 ? 'One position is' : `${kept} positions are`} now a lesson in the Chess Academy.`);
     }
 
     function show(i, m, bm) {

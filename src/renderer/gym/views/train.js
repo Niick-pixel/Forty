@@ -5,6 +5,14 @@ import { GAMES } from '../games/registry.js';
 import { state, continueAt } from '../../state.js';
 import { SKILLS, SKILL_LABELS } from '../../../shared/game-contract.js';
 import { checkinCard } from './checkin.js';
+import { todaysMix, swapStep } from './mix.js';
+import { stepName } from './run.js';
+import { byId } from '../games/registry.js';
+import { gameCover } from '../cover.js';
+import { todaysFive } from './five.js';
+import { iconButton } from '../../ui/kit.js';
+import { estimateSec } from '../../../shared/mix-plan.js';
+import { localDateKey } from '../../../shared/rng.js';
 
 export async function renderTrain(el) {
   const [kotd, summary, cards, streak, srs, settings, reminders] = await Promise.all([
@@ -25,6 +33,14 @@ export async function renderTrain(el) {
   }
   const rabbit = async () => { location.hash = `#/gym/learn/keyword/${(await window.api.randomKeyword({ mode: 'any' })).id}`; };
   const way = (name, title, text, go) => h(typeof go === 'string' ? 'a' : 'button', { class: 'lg-card way', ...(typeof go === 'string' ? { href: go } : { type: 'button', onclick: go }) }, icon(name), h('span', {}, h('strong', {}, title), h('span', { class: 'muted small' }, text)));
+  // the whole session as a row, and any game in it can be another one
+  const row = h('div', { class: 'mix-row' }); const mins = (sec) => `${Math.max(1, Math.round(sec / 60))} min`; const SEC = { review: (s) => s.count * 12, keyword: () => 180, videos: () => 30 };
+  async function drawMix() {
+    const { plan } = await todaysMix();
+    fill(row, plan.steps.map((s, i) => { const g = s.kind === 'game' ? byId(s.gameId).meta : null; return h('div', { class: 'mix-step' }, g ? gameCover(g, true) : h('span', { class: 'mix-pic' }, icon({ review: 'review', keyword: 'learn', videos: 'video' }[s.kind])), h('strong', { title: g?.blurb || null }, stepName(s)), h('span', { class: 'label' }, mins(g ? estimateSec(g) : SEC[s.kind](s))), g ? iconButton('shuffle', `Another game instead of ${g.name}`, async () => { await swapStep(i); await drawMix(); row.children[i]?.querySelector('button')?.focus(); }, { class: 'icon-btn mini' }) : null); }));
+  }
+  drawMix().catch((err) => fill(row, h('p', { class: 'muted' }, `Couldn’t plan a session: ${err.message}`)));
+  const five = (await window.api.gymRecords()).daily[localDateKey()]?.length || 0;
   const past = h('div', {});
   window.api.homeExtras().then(({ onThisDay: d }) => { // only when there's a connection
     if (d) fill(past, h(d.keywordId ? 'a' : 'div', { class: 'lg-card', href: d.keywordId ? `#/gym/learn/keyword/${d.keywordId}` : null }, h('div', { class: 'eyebrow' }, `On this day in ${d.year < 0 ? `${-d.year} BC` : d.year}`), h('div', {}, d.text), h('div', { class: 'muted small' }, d.keywordId ? 'Open the keyword' : 'From Wikipedia')));
@@ -36,7 +52,7 @@ export async function renderTrain(el) {
       settings.showStreaks && streak.current ? h('p', { class: 'muted', title: 'Days trained in a row. Rest days are allowed and don’t break it.' }, `${streak.current}-day streak${streak.trainedToday ? '' : ', train today to keep it'}`) : null),
     h('section', { class: 'lg-card hero start' },
       h('h1', {}, done ? 'Goal reached. One more?' : 'Ready when you are'),
-      h('p', { class: 'muted' }, 'A warm-up, a puzzle, memory, today’s keyword and something to think about, leaning towards your weaker skills.'),
+      row,
       h('a', { class: 'btn primary big-btn', href: '#/gym/train/mix?go=1' }, done ? `Another ${settings.sessionMinutes} minutes` : `Start today’s ${settings.sessionMinutes} minutes`, icon('arrow'))),
     h('div', { class: 'train-three' },
       card('#/gym/review', 'Reviews due', due ? plural(due, 'card') : 'None', due ? 'Just before you’d forget them' : cards ? 'All caught up' : 'Cards from keywords land here', due ? 'due' : ''),
@@ -45,6 +61,8 @@ export async function renderTrain(el) {
     askCount(settings),
     checkinCard(reminders),
     h('section', {}, h('h2', {}, 'More ways to play'), h('div', { class: 'ways' },
+      way('spark', 'The daily five', five >= 5 ? 'Done for today' : five ? `${five} of 5 played` : `Starts with ${byId(todaysFive()[0].gameId).meta.name}`, '#/gym/five'),
+      way('route', 'Skill paths', 'Ten levels for each skill', '#/gym/train/paths'),
       way('train', 'Marathon', 'Game after game until you stop', '#/gym/train/marathon'),
       way('list', 'Your playlists', settings.playlists.length ? plural(settings.playlists.length, 'playlist') : 'Your own games, in your order', '#/gym/train/playlists'),
       way('shuffle', 'Random', 'A game or a topic, by surprise', random),

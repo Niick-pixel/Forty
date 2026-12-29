@@ -17,7 +17,7 @@
 .wk-day.today { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .wk-block { position: absolute; z-index: 1; overflow: hidden; padding: 4px 8px; border-radius: 9px; cursor: grab; user-select: none; touch-action: none; font-size: 13px; line-height: 1.25; background: color-mix(in srgb, var(--accent) 30%, var(--solid)); box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
 .wk-block b { display: block; font-weight: 600; overflow-wrap: anywhere; }
-.wk-block .t { font-family: var(--font-label); font-size: 11px; color: color-mix(in srgb, var(--text) 82%, transparent); }
+.wk-block .t { font-family: var(--font-label); font-size: 11px; color: color-mix(in srgb, var(--text) 94%, transparent); }
 .wk-block.short { display: flex; gap: 6px; padding-top: 3px; white-space: nowrap; }
 .wk-block .icon { position: absolute; right: 5px; top: 5px; width: 12px; height: 12px; opacity: 0.7; }
 .wk-block.done { background: color-mix(in srgb, var(--text) 9%, var(--solid)); box-shadow: inset 3px 0 0 var(--muted); }
@@ -106,3 +106,13 @@ a.lg-card.project-card { height: 100%; display: flex; flex-direction: column; ga
 .heat i.off:not(.ahead) { background: none; outline: 1.5px dashed color-mix(in srgb, var(--text) 42%, transparent); outline-offset: -1.5px; }
 .wk-off { display: block; width: calc(100% - 6px); margin: 0 3px 3px; padding: 2px 6px; border: 1.5px dashed color-mix(in srgb, var(--text) 42%, transparent); border-radius: 7px; background: none; color: var(--text); text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fill-day header { flex-wrap: nowrap; margin-bottom: 10px; } .fill-day header h2 { margin: 0; text-align: center; } .fill-day .water { margin-top: 12px; flex-wrap: nowrap; } .fill-day .items.scroll { max-height: 176px; } .fill-day label.item { cursor: pointer; }
+
+/* ---- your year as a story */
+.fills > .story-page { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: clamp(18px, 3vh, 40px) clamp(20px, 4vw, 64px); }
+.story-top { flex: none; } .story-big { font: 700 clamp(56px, 13vh, 150px)/0.95 var(--font-figure); color: var(--accent); margin: 4px 0 10px; overflow-wrap: anywhere; }
+.story-text { font-size: clamp(16px, 2.2vh, 22px); max-width: 70ch; margin: 0; }
+.story-more { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; } .story-chart { position: relative; flex: 1 1 0; min-height: 90px; max-height: 420px; } .story-rows { display: flex; flex-direction: column; gap: clamp(6px, 1.6vh, 18px); margin: auto 0; min-height: 0; } .story-row { display: grid; grid-template-columns: minmax(120px, 24%) 1fr auto; gap: 18px; align-items: center; font-size: clamp(15px, 2.1vh, 21px); } .story-row .name { font-weight: 600; } .story-row i { height: 14px; border-radius: 7px; background: var(--accent); } .story-row .figure { font-size: clamp(22px, 3.6vh, 38px); grid-column: 3; }
+.story-lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: auto; } .story-lines blockquote { margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--card-track); } .story-lines p { margin: 0 0 6px; }
+.story-poster { display: flex; gap: clamp(20px, 4vw, 60px); flex: 1; min-height: 0; } .poster { height: 100%; aspect-ratio: 4 / 5; border-radius: 18px; box-shadow: 0 0 0 1px var(--card-line); flex: none; } .story-pick { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; justify-content: center; } .story-pick > * { margin: 0; }
+.story-nav { display: flex; align-items: center; justify-content: center; gap: 12px; } .story-dots { display: flex; } .story-dots button { width: 26px; height: 26px; border: 0; background: none; display: grid; place-items: center; cursor: pointer; padding: 0; } .story-dots button::before { content: ""; width: 9px; height: 9px; border-radius: 9px; background: var(--muted); opacity: .6; } .story-dots button.on::before { width: 20px; background: var(--accent); opacity: 1; }
+@media (max-height: 800px) { .story-big { font-size: 64px; } .story-pick { gap: 6px; } }

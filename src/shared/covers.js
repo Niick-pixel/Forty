@@ -1,6 +1,8 @@
-// Line-art covers for the games: one motif for each skill, varied by the game's name, always the
-// same for the same game. Returns SVG shapes as [tag, attributes, isAccent], drawn by gym/cover.js.
+// Line-art covers for the games. Every game has a picture of its own (cover-art.js); a new one that
+// hasn't yet gets its skill's motif, varied by its name. Returns SVG shapes as
+// [tag, attributes, isAccent, text?], drawn by gym/cover.js.
 import { makeRng } from './rng.js';
+import { art } from './cover-art.js';
 
 export const W = 240; export const H = 104;
 const f = (n) => Math.round(n * 10) / 10;
@@ -90,6 +92,7 @@ const MOTIF = {
 };
 
 export function cover(meta) {
+  const own = art(meta.id); if (own) return own;
   const kind = MOTIF[meta.skills[0]] ? meta.skills[0] : 'logic';
   return MOTIF[kind](makeRng(`cover:${meta.id}`));
 }

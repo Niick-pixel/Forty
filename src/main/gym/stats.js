@@ -56,7 +56,7 @@ class Stats {
     if (this.historyFile) appendJsonl(this.historyFile, line);
     else this.memoryHistory.push(line);
     writeJson(this.file, this.data);
-    return { newBest };
+    return { newBest, at };
   }
 
   /** A spaced-repetition review counts as training time too (it's recall without help). */

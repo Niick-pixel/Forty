@@ -11,6 +11,10 @@ import { UNITS, LESSONS, lessonById, nextLesson, starFen, starPar, whiteAgain, s
 const progress = () => state.settings.chessProgress || {};
 const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
+const uci = (s) => ({ from: s.slice(0, 2), to: s.slice(2, 4), promotion: s[4] });
+/** Up to six positions from your own games, the ones you haven't solved first. */
+const ownLesson = (d) => { const open = d.moments.filter((m) => !m.solvedAt); const xs = (open.length ? open : d.moments).slice(-6).reverse(); return xs.length ? { id: 'own', title: 'From your own games', intro: ['Positions from your games against Stockfish where another move was much better. You played the move; now find the better one.'], exercises: xs.map((m) => ({ type: 'own', m })) } : null; };
+
 export function renderAcademy(el) {
   const p = progress();
   const done = LESSONS.filter((l) => p[l.id]?.done).length;
@@ -21,6 +25,8 @@ export function renderAcademy(el) {
     lichess.hidden = false;
     fill(lichess, h('button', { class: 'btn ghost', type: 'button', onclick: () => window.api.openExternal(d.url) }, `Lichess has one too, rated ${d.rating}. It opens in your browser`));
   }).catch(() => {});
+  const own = h('section', { class: 'lg-card academy-unit' }); fill(own, h('h2', {}, 'Your own games'), h('p', { class: 'muted small' }, 'Play Stockfish and press “Review my game” at the end. The moves that cost you most turn into a lesson here.'));
+  window.api.chessMoments().then((d) => { if (!d.moments.length) return; const open = d.moments.filter((m) => !m.solvedAt).length; fill(own, h('h2', {}, 'Your own games'), h('p', { class: 'muted small' }, `${d.moments.length === 1 ? 'One position' : `${d.moments.length} positions`} where another move was better. ${open ? `${open} still to solve.` : 'All solved.'}`), h('a', { class: 'btn primary', href: '#/gym/chess/own' }, open ? 'Find the better moves' : 'Go through them again')); }).catch(() => {});
   const way = (href, title, text) => h('a', { class: 'lg-card', href }, h('h3', {}, title), h('p', { class: 'muted small' }, text));
   el.append(h('div', { class: 'page' },
     h('div', { class: 'page-head' }, h('h1', {}, 'Chess')),
@@ -35,6 +41,7 @@ export function renderAcademy(el) {
       h('div', { class: 'row' },
         next ? h('a', { class: 'btn primary', href: `#/chess/${next.id}` }, done ? `Continue: ${next.title}` : 'Start the first lesson') : null)),
     h('div', { class: 'goal-bar', style: { maxWidth: '100%' } }, h('span', { style: { width: `${(100 * done) / LESSONS.length}%` } }))),
+    own,
     UNITS.map((u, ui) => h('section', { class: 'lg-card academy-unit' },
       h('h2', {}, `${ui + 1}. ${u.title}`),
       h('p', { class: 'muted small' }, u.blurb),
@@ -49,7 +56,7 @@ export function renderAcademy(el) {
 }
 
 export async function renderLesson(el, params) {
-  const lesson = lessonById(params.id);
+  const lesson = params.id === 'own' ? ownLesson(await window.api.chessMoments()) : lessonById(params.id);
   if (!lesson) { el.append(h('div', { class: 'page' }, h('p', {}, 'Lesson not found. '), h('a', { href: '#/chess' }, 'Chess Academy'))); return; }
   const page = h('div', { class: 'page' });
   el.append(page);
@@ -72,7 +79,7 @@ export async function renderLesson(el, params) {
   const results = [];
 
   const head = h('div', { class: 'page-head' },
-    h('div', {}, h('div', { class: 'muted small' }, h('a', { href: '#/chess' }, 'Chess Academy'), ` · ${UNITS.find((u) => u.id === lesson.unit).title}`),
+    h('div', {}, h('div', { class: 'muted small' }, h('a', { href: '#/chess' }, 'Chess Academy'), ` · ${UNITS.find((u) => u.id === lesson.unit)?.title || 'Your own games'}`),
       h('h1', {}, lesson.title)),
     h('div', { class: 'academy-dots', 'aria-hidden': 'true' }));
   const body = h('div', {});
@@ -96,7 +103,7 @@ export async function renderLesson(el, params) {
     if (i >= steps.length) return finish();
     const ex = steps[i];
     const done = (r) => { results.push(r); setTimeout(() => !destroyed && run(i + 1), 900); };
-    const runner = { stars: runStars, goal: runGoal, quiz: runQuiz, line: runLine, puzzle: runPuzzle, mate: runMate }[ex.type];
+    const runner = { stars: runStars, goal: runGoal, quiz: runQuiz, line: runLine, puzzle: runPuzzle, mate: runMate, own: runOwn }[ex.type];
     cleanup = runner(ex, done, `${i + 1} of ${steps.length}`) || (() => {});
   }
 
@@ -305,6 +312,24 @@ export async function renderLesson(el, params) {
     return () => board.destroy();
   }
 
+  // ---- a position from your own game: find the move the engine liked better
+  function runOwn({ m: x }, done, count) {
+    const chess = new Chess(x.fen); const want = uci(x.best); const me = chess.turn(); let mistakes = 0; let hints = 0; let over = false; const better = chess.moves({ verbose: true }).find((v) => v.from === want.from && v.to === want.to && (!want.promotion || v.promotion === want.promotion));
+    const board = chessBoard({
+      orientation: me, legalFrom: (sq) => (over ? [] : chess.moves({ square: sq, verbose: true })),
+      onMove: (from, to, promotion) => {
+        const m = chess.move({ from, to, promotion }); board.set(chess.board()); board.last(from, to); board.check(checkedKing(chess));
+        if ((from === want.from && to === want.to) || chess.isCheckmate()) { over = true; board.mark([], 'hint'); board.flash(to, 'good'); say(ui.msg, `Yes: ${m.san}. In the game you played ${x.played}.`, 'ok'); window.api.chessSolved(x.id).catch(() => {}); return done({ stars: starsFor({ mistakes, hints }) }); }
+        mistakes += 1; board.flash(to, 'bad'); say(ui.msg, m.san === x.played ? 'That’s what you played. There’s something better.' : `${m.san} isn’t the one. Look for checks, captures and threats.`, 'bad');
+        setTimeout(() => { if (destroyed) return; chess.undo(); board.set(chess.board()); board.last(); board.check(checkedKing(chess)); }, 700);
+      },
+    });
+    const hintBtn = h('button', { class: 'btn small', type: 'button', onclick: () => { hints += 1; board.mark(hints === 1 ? [want.from] : [want.from, want.to], 'hint'); say(ui.msg, hints === 1 ? 'Try the highlighted piece.' : `The highlighted move: ${better?.san || x.best}.`); } }, 'Hint');
+    const ui = layout({ board, title: `Position ${count}`, prompt: `You played ${x.played} here. What was better?`, extra: [h('div', { class: 'row' }, hintBtn), h('p', { class: 'muted small' }, new Date(x.at).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' }))] });
+    board.set(chess.board()); board.check(checkedKing(chess));
+    return () => board.destroy();
+  }
+
   // ---- mate a lone king within N moves
   function runMate(ex, done, count) {
     const rng = makeRng(`${lesson.id}:${Date.now()}`);
@@ -348,12 +373,12 @@ export async function renderLesson(el, params) {
   async function finish() {
     cleanup = () => {};
     const stars = Math.max(1, Math.round(results.reduce((a, r) => a + r.stars, 0) / Math.max(1, results.length)));
-    const prev = progress()[lesson.id];
-    const chessProgress = { ...progress(), [lesson.id]: { done: true, stars: Math.max(stars, prev?.stars || 0) } };
+    const prev = progress()[lesson.id]; const mine = lesson.id === 'own';
+    const chessProgress = mine ? progress() : { ...progress(), [lesson.id]: { done: true, stars: Math.max(stars, prev?.stars || 0) } };
     state.settings = await window.api.setSettings({ chessProgress });
     window.api.recordPractice(Math.round(active)).catch(() => {});
     active = 0;
-    const nxt = nextLesson(lesson.id);
+    const nxt = mine ? null : nextLesson(lesson.id);
     fill(body, h('div', { class: 'lg-card hero' },
       h('h2', {}, `Lesson complete ${starText(stars)}`),
       h('p', { class: 'muted' }, stars === 3 ? 'Perfect.' : 'Repeat it any time for more stars.'),
