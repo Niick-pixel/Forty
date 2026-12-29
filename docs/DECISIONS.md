@@ -259,3 +259,15 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Today shows one question at a time** in the checklist, with *more like this* for the rest. Reminders for things that are on the page anyway aren't repeated.
 - **`Ctrl+1` and `Ctrl+2` changed meaning**: they open pages now, and `Ctrl+Tab` switches the space.
 - Tests changed on purpose: the bar after an update (ten instead of five pages), Today's cards (16), the arrangement offer (only for people who arranged Today), the name of The List in search (To-do), and the narrowest card (4 of 20).
+
+## 3.3: your day as a line
+
+- **The line is words, not only a line.** `shared/day-line.js` says what runs, what's next or how long you're free, and nothing when the next thing is hours away. Overlaps are told on one of the two plans, never on an event from your calendar, and only with a time that's really free.
+- **Folding never touches medicine**, and waits a minute after a tick, so nothing jumps away under the pointer.
+- **A routine is one thing on the day, not five.** Its run lives in the database, so a restart in the middle loses nothing. The usual length is the median of the last runs; a plain tick has no length and doesn't count.
+- **Arrangements live next to yours, not instead of it.** `today` stays the arrangement for every day, `todayBoards` holds the others. A pick by hand is for one day. Medicine is on every one of them.
+- **Bigger cards show more** through `sized` in `ui/board.js`: a card is drawn again when it passes a size, never squeezed.
+- **Pictures are in `life.db`**, made smaller first, so a backup or an export is still one thing.
+- **"Your best week" needs six weeks** with five noted days each. Below that Home says what changed instead, or nothing.
+- **Two lines, each on its own scale**, and the chart says so. They're there to look at, and never say that one causes the other.
+- `npm run life:check` runs its ten parts in two waves: all at once was too much for the build machine.

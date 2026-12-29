@@ -50,6 +50,7 @@ const DEFAULTS = {
   quietEnd: '07:00',
   dailyGoalMinutes: 10, // shown on the taskbar button and in the tray
   taskbarProgress: true,
+  uiSounds: false, // soft sounds for a tick and a glass of water
   gameSounds: true, // tones in games like Simon
 
   // Difficulty (1.1): 'adaptive' follows your ratings; the others keep levels in a band

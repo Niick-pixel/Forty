@@ -11,6 +11,9 @@ const { Dates } = require('./dates');
 const { Reviews } = require('./reviews');
 const { NewYear } = require('./new-year');
 const { Back } = require('./back');
+const { Routines } = require('./routines');
+const { Boards } = require('./boards');
+const { Pictures } = require('./pictures');
 const { decide, waterBehind } = require('./nags');
 const { parseLine, parseDump } = require('./capture');
 const { at: momentOf } = require('../core/alarms/schedule');
@@ -20,7 +23,7 @@ const { learn, estimate, usualDay, timeLeft, dayLoad, minutesOf } = require('../
 
 const HOUR = 3600 * 1000;
 const ME = { name: '', wake: '07:00', bed: '23:00', bedLevel: 'quiet', waterLevel: 'quiet', checkIn: '08:00', midday: '13:00', closeOut: '21:00', reviewDay: 0, reviewAt: '18:00', nagEvery: 10, captureKey: 'CommandOrControl+Shift+Space', gymTick: false };
-const TILES = ['hero', 'meds', 'plan', 'dump', 'water', 'habits', 'list', 'sleep', 'move', 'reading', 'checkin', 'streaks', 'line', 'year', 'three', 'tomorrow'];
+const TILES = ['hero', 'meds', 'plan', 'dump', 'water', 'habits', 'list', 'sleep', 'move', 'reading', 'checkin', 'streaks', 'line', 'year', 'three', 'tomorrow', 'routine', 'soon', 'countdown', 'photo', 'words'];
 const KEEP = 30; // days a removed habit or project can be brought back
 /** 2.0 had three sizes; since 2.2 a tile has a width (of 20) and a height in rows. */
 const OLD = { S: [5, 7], M: [7, 7], L: [10, 14] };
@@ -43,6 +46,9 @@ class LifeSpace {
     this.reviews = new Reviews(life, { plans: this.plans, day: this.day, now, history: (a, b) => this.history(a, b) });
     this.newYear = new NewYear(this);
     this.back = new Back(this);
+    this.routines = new Routines(life, { now });
+    this.boards = new Boards(life);
+    this.pictures = new Pictures(life, { now });
     this.calendars = null; // your real calendar, if there is one (see main.js)
     this.version = 0;
   }
@@ -84,11 +90,14 @@ class LifeSpace {
   // --- Today
 
   layout() {
-    const saved = this.life.getSetting('today', null);
+    const saved = this.#board()?.cards || this.life.getSetting('today', null);
     const list = (Array.isArray(saved) ? saved : TODAY).filter((t) => TILES.includes(t.id));
     if (!list.some((t) => t.id === 'meds')) list.splice(1, 0, { id: 'meds', w: 20, h: 0 }); // never hidden; empty without medicine
     return list.map(sized);
   }
+
+  /** The arrangement that's on today, unless it's the first one. */
+  #board() { const day = this.day.today(); return this.boards.active(day, this.day.offOn(day)); }
 
   /** Who arranged Today keeps that. The arrangement of 3.2 is offered to them once: 'new', 'trying' or null. */
   offer() { const o = this.life.getSetting('todayOffer', null); return o?.trying ? 'trying' : Array.isArray(this.life.getSetting('today', null)) && o?.for !== 32 ? 'new' : null; }
@@ -104,6 +113,7 @@ class LifeSpace {
     if (!Array.isArray(list)) throw new Error('Unexpected layout.');
     const seen = new Set();
     const clean = list.filter((t) => TILES.includes(t?.id) && !seen.has(t.id) && seen.add(t.id)).map(sized);
+    const b = this.#board(); if (b) { this.boards.keep(b.id, clean); this.touch(); return this.layout(); }
     if (!Array.isArray(this.life.getSetting('today', null))) this.life.setSetting('todayOffer', { trying: false, for: 32 }); // arranged from this one, so there's nothing new to show
     this.life.setSetting('today', clean);
     this.touch();
@@ -115,12 +125,12 @@ class LifeSpace {
     const plans = this.plans.between(day, day);
     const list = this.day.list(day);
     const sent = list.filter((x) => x.sent_to === day);
-    const top = this.day.topThree(day); const habits = this.day.habits(day);
-    const things = [...plans.map((p) => p.doneAt), ...sent.map((x) => x.done_at), ...top.filter((t) => t.text).map((t) => t.doneAt), ...habits.filter((h) => (h.rule.freq === 'times' ? h.done : h.due)).map((h) => h.done)]; // “three times a week” counts on the days you do it
+    const top = this.day.topThree(day); const habits = this.day.habits(day); const routines = this.routines.list(day);
+    const things = [...plans.map((p) => p.doneAt), ...sent.map((x) => x.done_at), ...top.filter((t) => t.text).map((t) => t.doneAt), ...habits.filter((h) => (h.rule.freq === 'times' ? h.done : h.due)).map((h) => h.done), ...routines.filter((r) => r.done || (r.due && (r.at || r.days))).map((r) => r.done)]; // “three times a week” counts on the days you do it
     const hm = `${String(new Date(now).getHours()).padStart(2, '0')}:${String(new Date(now).getMinutes()).padStart(2, '0')}`;
     const metric = (k) => this.day.metric(day, k);
-    const week = [...Array(7)].map((_, i) => addDays(day, i - 6));
-    const nums = this.day.metrics(week[0], day); const back = day === this.day.today() ? this.back.page(day) : null; // one card at a time: this one comes first
+    const week = [...Array(7)].map((_, i) => addDays(day, i - 6)); const two = [...Array(14)].map((_, i) => addDays(day, i - 13));
+    const nums = this.day.metrics(two[0], day); const num = (k, d) => nums.find((x) => x.kind === k && x.date === d)?.value ?? null; const back = day === this.day.today() ? this.back.page(day) : null; // one card at a time: this one comes first
     return {
       back, newYear: this.newYear.offer(),
       date: day, me: this.me(), goals: this.day.goals(), layout: this.layout(), tiles: TILES,
@@ -130,11 +140,28 @@ class LifeSpace {
       stuck: back ? [] : [...list.filter((x) => x.postponed >= 3 && !x.done_at).map((x) => ({ kind: 'list', id: x.id, title: x.text, n: x.postponed })), ...plans.filter((p) => p.postponed >= 3 && !p.doneAt).map((p) => ({ kind: 'plan', id: p.id, date: p.date, title: p.title, n: p.postponed }))],
       water: metric('water') || 0, waterBehind: this.#waterBehind(day), sleep: metric('sleep_min'), sleepWell: metric('sleep_q'), checkedIn: this.morning.isDone(), canCheckIn: this.morning.due(), move: metric('move_min') || 0, mood: metric('mood'), energy: metric('energy'),
       sleepWeek: week.map((d) => ({ date: d, value: nums.find((x) => x.kind === 'sleep_min' && x.date === d)?.value ?? null })),
+      own: this.own(), routines, routine: this.routines.current(), boards: this.boards.info(day, this.day.offOn(day)), drinks: this.day.drinks(day), recent: two.map((d) => ({ date: d, sleep: num('sleep_min', d), mood: num('mood', d), energy: num('energy', d), water: num('water', d), move: num('move_min', d) })), habitDays: this.day.habitDays(35), yearAgo: this.day.line(addDays(day, -365)) || this.day.line(addDays(day, -364)) || '', did: this.did(day),
       habits, reading: this.day.reading(day), counters: this.day.counters(), line: this.day.line(day), lines: this.day.recentLines(day),
       year: this.day.year(Number(day.slice(0, 4))), tomorrow: { plans: this.plans.between(addDays(day, 1), addDays(day, 1)), top: this.day.topThree(addDays(day, 1)) }, inBed: this.life.getSetting('inBed', null) === this.#night(), closed: this.life.getSetting('closedOut', null) === day, nags: this.waiting(),
       canUndo: this.plans.undos.length > 0, focus: this.focus.current(),
       load: this.load(day), events: this.events(day, day), dates: this.dates.list(day).filter((x) => x.days >= 0).slice(0, 12), tasks: this.projects.next(day).filter((t) => t.planned !== day), byPlan: this.projects.byPlan(), review: this.reviews.due(day, this.me().reviewDay), three: this.reviews.three(weekStart(day)),
     };
+  }
+
+  /** What you put on your own cards: a photo, a sentence, and which date is counted down. */
+  own() { return { photo: null, words: '', countdown: null, ...this.life.getSetting('ownCards', {}) }; }
+
+  setOwn(p) {
+    const o = this.own(); const old = o.photo;
+    if ('photo' in p) o.photo = p.photo && this.pictures.get(p.photo) ? p.photo : null;
+    if ('words' in p) o.words = str(p.words, 280).trim();
+    if ('countdown' in p) o.countdown = str(p.countdown, 60) || null;
+    this.life.setSetting('ownCards', o); if (old && old !== o.photo) this.pictures.remove(old);
+  }
+
+  /** What was done that day by name, for the end of the day. */
+  did(day) {
+    const v = this.dayView(day); return [...v.top.filter((t) => t.doneAt).map((t) => t.text), ...v.plans.filter((p) => p.doneAt).map((p) => p.title), ...v.list, ...v.habits, ...this.routines.list(day).filter((r) => r.done).map((r) => r.name)];
   }
 
   // --- how much a day can hold
@@ -271,6 +298,7 @@ class LifeSpace {
     if (from <= end) for (const p of this.plans.between(from, end)) { const o = at(p.on); o.plans ||= [0, 0]; o.plans[1]++; if (p.doneAt) { o.plans[0]++; o.done++; } }
     const count = (sql, ...a) => { for (const r of this.life.db.prepare(sql).all(...a)) if (r.d >= from && r.d <= end) at(r.d).done += r.n; };
     count('SELECT date d, count(*) n FROM habit_log GROUP BY date');
+    count('SELECT date d, count(DISTINCT routine_id) n FROM routine_runs GROUP BY date');
     count('SELECT date d, count(*) n FROM top_three WHERE done_at IS NOT NULL GROUP BY date');
     for (const r of this.life.db.prepare('SELECT done_at FROM list_items WHERE done_at IS NOT NULL').all()) { const d = keyOf(new Date(r.done_at)); if (d >= from && d <= end) at(d).done++; }
     return { from, to: end, today, days: out, goals: t.goals };
@@ -423,6 +451,7 @@ class LifeSpace {
     const plans = this.plans.between(day, day);
     for (const p of plans) if (p.time && !p.doneAt && p.annoy !== 'never') out.push({ key: `plan:${p.id}|${p.date}|${p.time}`, level: p.annoy, at: momentOf(day, p.time), until: end, title: p.title, body: `Planned for ${p.time}.`, done: ['plan', p.id, p.date] });
     for (const h of this.day.habits(day)) if (h.due && !h.done && h.remindAt && h.annoy !== 'never') out.push({ key: `habit:${h.id}|${day}`, level: h.annoy, at: momentOf(day, h.remindAt), until: end, title: h.name, body: h.run.n > 1 ? `Your ${h.run.n}-${h.run.unit} run is waiting.` : 'Today’s habit.', done: ['habit', h.id, day] });
+    if (!this.routines.current()) for (const r of this.routines.list(day)) if (r.remind && r.at && r.due && !r.done && !this.day.offOn(day)) out.push({ key: `routine:${r.id}|${day}`, level: 'nudge', at: momentOf(day, r.at), until: end, title: r.name, body: `${r.steps.length} ${r.steps.length === 1 ? 'step' : 'steps'}, about ${r.usual || r.min} minutes.`, done: ['routine', r.id, day] });
     const behind = this.#waterBehind(day);
     if (behind >= 2) out.push({ key: `water|${day}`, level: me.waterLevel, at: now, until: end, every: 45, title: `${behind} glasses behind`, body: 'Drink one now?', done: ['water', 1, day] });
     const night = this.#night();
@@ -497,6 +526,7 @@ class LifeSpace {
     }
     if (kind === 'checkin') return { go: '#/life/morning' };
     if (kind === 'midday') { this.hushNag(key); return { go: '#/life/today' }; }
+    if (kind === 'routine') { this.hushNag(key); return { go: `#/life/routine/${a}?play=1` }; }
     if (kind === 'close') return { go: '#/life/today?ask=tomorrow' };
     if (kind === 'review') return { go: `#/life/review?week=${a}` };
     if (kind === 'plan') this.plans.setDone(a, b, true); else if (kind === 'habit') this.day.setHabit(a, b, true); else if (kind === 'water') this.day.addMetric(b, 'water', a); else if (kind === 'bed') { this.inBed(); return {}; } else if (kind === 'date') { this.dateSeen(a); return {}; }

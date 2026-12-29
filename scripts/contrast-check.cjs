@@ -28,7 +28,7 @@ async function go(w) {
     return 1; })()`);
   const more = FULL ? await js(require('./more-life.cjs').page) : {}; // PROJ and HABIT in PAGES are the ones made here
   await js('location.reload(); 0').catch(() => {}); await wait(1300);
-  for (const page of (process.env.PAGES || 'life/home').replaceAll('PROJ', more.project).replaceAll('HABIT', more.habit).split(',')) for (const theme of (process.env.THEMES || 'day,sand,night,dusk,forest').split(',')) {
+  for (const page of (process.env.PAGES || 'life/home').replaceAll('PROJ', more.project).replaceAll('HABIT', more.habit).replaceAll('ROUTINE', more.routine).split(',')) for (const theme of (process.env.THEMES || 'day,sand,night,dusk,forest').split(',')) {
     await js(`api.setSettings({ theme: '${theme}' }).then(() => { location.hash = '#/${page}'; })`); await wait(900);
     const texts = JSON.parse(await js(`(() => { const out = []; const c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
       const rgba = (v) => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; };

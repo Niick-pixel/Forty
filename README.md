@@ -23,8 +23,8 @@ The two sides are kept apart: no game ever shows up in Life, and no plan or medi
 
 Ten pages, each just its icon until you open it. Drag them into your order, or switch off what you don't use.
 
-- **Home.** Everything at a glance: the next medicine, the key numbers, water, a chart over time, your score, the week, goals and what's coming up.
-- **Today.** The day as one checklist in the middle, with the glass of water, sleep, habits, mood, the three that matter and tomorrow around it. Sixteen cards you can move, resize and hide.
+- **Home.** Everything at a glance: the next medicine, the key numbers, water, a chart that compares two things over time, your score and what moved it, the week, goals and what's coming up. Every card opens what's behind it.
+- **Today.** The day as one checklist in the middle, with the glass of water, sleep, habits, mood, the three that matter and tomorrow around it. A red line says what runs now or how long you’re free; drag a plan to another hour. Twenty-one cards you can move, resize and hide, and different ones for the weekend or a day off.
 - **To-do.** Everything by when: today, this week, later, someday, every day.
 - **Plan.** The week by the hour, with its numbers below, and the month. Type a plan as you'd say it. Your calendar can be shown in it.
 - **Habits.** Today's ticks, six weeks of every habit, and the days since something.
@@ -40,6 +40,7 @@ In detail:
 
 - **Medicine.** Daily, some weekdays, every few days or hours, days on and off, or when needed. The full story is in [The medicine alarm](#the-medicine-alarm).
 - **Plan.** Your week or the month, on one page. In the week you drag, resize or use the keyboard; moving a repeating plan asks which ones. The month is coloured by what was done, habits, sleep or mood, with *What affects what*, which stays silent until both sides have five days.
+- **Routines.** Steps you run one after another, each with its minutes: morning, evening, leaving the house. One tick on your day, and honest about how long it takes.
 - **Your real calendar.** Google or Outlook events next to your plans, read-only, through the calendar's private link. Off until you add one.
 - **Dates that matter.** Birthdays, trips, renewals and deadlines, with the days to go and a reminder before.
 - **Days off** that don't break a habit's run, and a way to fill in a day you forgot.

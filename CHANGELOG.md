@@ -1,5 +1,29 @@
 # Changelog
 
+## 3.3.0: your day as a line
+
+The second of five parts on the way to 4.0. Today and Home now know what time it is.
+
+**A red line runs through your day** and says what's on: *Team call, until 11:45*, or *20 minutes free*. What's done folds into *3 done this morning*; a click opens it. Medicine is never folded away.
+
+**Drag a plan to another hour.** Take a row in Today and the hours open next to it, with *Any time* and *Tomorrow*. Undo puts it back. Two plans at the same time are marked right there, with the next free time to move to. A plan whose hour has come offers *Start focus*.
+
+**Routines.** Small steps you run one after another: morning, evening, before the gym, leaving the house. Build one by tapping. Press Play and one step fills the page while its minutes run down: *Done*, *Skip* or *2 more minutes*. The whole routine is one tick on your day, it can remind you, and it learns how long it really takes you.
+
+**Different cards for different days.** Under *Customize*, make an arrangement for the weekend, for workdays or for days off, and choose its weekdays. It changes by itself in the morning, and its name next to the date changes it for one day.
+
+**A shelf with every card**, drawn with your own data, sorted and searchable. Drag one in or press *Add*. Five are new: *Routines*, *Next*, *Countdown*, *A photo* and *A sentence of your own*.
+
+**Cards draw more when you make them bigger.** Water shows when you drank, sleep 14 nights, habits five weeks, the check-in your last two weeks.
+
+**Home says something.** *Your best week for sleep since October*, when that's true. *Over time* compares two lines, such as sleep with mood, and one hover reads both. The score shows what moved it since last week. Click a card and you're at what's behind it.
+
+**After the evening check the day closes**: what you did, tomorrow's first thing, your one line, and what you wrote a year ago.
+
+- *Small sounds* in Settings, Appearance: a soft tick and a pour. Off until you want them, and never for medicine.
+- Rearranging Today for the first time no longer asks whether you want to see a new arrangement.
+- The medicine alarm works exactly as before. A full copy of your data is made before the update adds its new tables.
+
 ## 3.2.0: everything back
 
 3.1 took away too much. This brings it back, tidied up. It's the first of five parts on the way to 4.0.

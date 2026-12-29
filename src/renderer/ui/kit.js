@@ -2,6 +2,7 @@
 import { h, add } from './dom.js';
 import { icon } from './icons.js';
 import { floatGlass, SHEET } from './liquid/use.js';
+import { uiSound } from './sounds.js';
 
 /** Moves a .thumb under the active child. Call again when the choice or the size changes. */
 export function slideThumb(box, thumb, active) {
@@ -73,7 +74,8 @@ export const iconButton = (name, label, onclick, attrs = {}) => h('button', { cl
 /** An on/off switch with a word on it. */
 export const pill = (label, onclick, { cls = '', ic = null, ...attrs } = {}) => h('button', { class: `btn small ${cls}`.trim(), type: 'button', onclick, ...attrs }, ic ? icon(ic) : null, label);
 
-export const checkCircle = (label, checked, onchange) => h('input', { type: 'checkbox', class: 'check', 'aria-label': label, checked: Boolean(checked), onchange: (e) => onchange?.(e.target.checked) });
+/** still: no movement and no sound, for medicine. */
+export const checkCircle = (label, checked, onchange, { still = false } = {}) => h('input', { type: 'checkbox', class: `check ${still ? 'still' : ''}`, 'aria-label': label, checked: Boolean(checked), onchange: (e) => { if (e.target.checked && !still) { e.target.classList.add('drawn'); uiSound('tick'); } onchange?.(e.target.checked); } });
 
 /** A progress ring. ring.set(0..1) animates it. */
 export function ring(value, label, ...inside) {

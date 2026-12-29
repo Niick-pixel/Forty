@@ -5,6 +5,7 @@ const WORDS = {
   plan: { done: 'Done', later: SNOOZE, no: 'Not today' },
   habit: { done: 'Done', later: SNOOZE, no: 'Not today' },
   water: { done: 'Drank one', later: SNOOZE, no: 'Not today' },
+  routine: { done: 'Start', later: SNOOZE, no: 'Not today' },
   bed: { done: 'Good night', later: SNOOZE },
   close: { done: 'Start', later: SNOOZE },
   checkin: { done: 'Start', later: SNOOZE, no: 'Not today' },

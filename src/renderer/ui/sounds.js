@@ -1,6 +1,8 @@
 // Forty's own sounds, synthesized with the Web Audio API (no audio files, works offline).
 // Reminder sounds: chime, bell, marimba, soft. Game tones: tone(i) for Simon and friends.
 
+import { state } from '../state.js';
+
 let ctx = null;
 function audio() {
   if (!ctx) ctx = new AudioContext();
@@ -50,6 +52,16 @@ export function playSound(name = 'chime', volume = 0.7) {
     master.connect(ac.destination);
     (SOUNDS[name] || SOUNDS.chime)(ac, master);
   } catch { /* no audio device: stay silent */ }
+}
+
+/** The two small sounds of the pages: a tick and a glass being filled. Off until you turn them on (uiSounds). */
+export function uiSound(kind) {
+  if (!state.settings?.uiSounds) return;
+  try {
+    const ac = audio(); const master = ac.createGain(); master.gain.value = 0.35; master.connect(ac.destination);
+    if (kind === 'tick') note(ac, master, { f: 880, len: 0.09, gain: 0.2, type: 'triangle', attack: 0.004 });
+    else [330, 392, 466, 554].forEach((f, i) => note(ac, master, { f, at: i * 0.055, len: 0.12, gain: 0.13, attack: 0.02 }));
+  } catch { /* no audio device */ }
 }
 
 // Game tones: a pentatonic scale, so any sequence sounds pleasant.

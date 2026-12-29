@@ -6,8 +6,8 @@ import { icon } from '../ui/icons.js';
 import { ring, segmented, checkCircle, iconButton, pill, nothing, goTo } from '../ui/kit.js';
 import { makeBoard, pageHead, kpi } from '../ui/board.js';
 import { floatGlass } from '../ui/liquid/use.js';
-import { areaChart, spark, weekSpark } from '../ui/charts.js';
-import { scoreCard } from '../ui/score.js';
+import { areaChart, pairChart, spark, weekSpark } from '../ui/charts.js';
+import { scoreCard, explainScore } from '../ui/score.js';
 import { act, nice, howLong, planForm } from './forms.js';
 import { dateForm, dateRows, datesSheet } from './dates.js';
 import { dueText } from './projects.js';
@@ -22,12 +22,14 @@ import { lifeScore } from '../../shared/score.js';
 import { addDays, weekStart } from '../../shared/recurrence.js';
 import { dateFacts } from '../../shared/date-facts.js';
 import { whatChanged } from '../../shared/what-changed.js';
+import { bestWeek, scoreMoved } from '../../shared/best-week.js';
 
 const life = window.api.life;
 const last = (d, n) => Array.from({ length: n }, (_, i) => { const date = addDays(d.date, i + 1 - n); return { date, ...d.history.days[date] }; });
 const short = (date) => new Date(`${date}T12:00`).toLocaleDateString('en', { weekday: 'short' });
 const level = (n) => (!n ? 0 : n < 3 ? 1 : n < 5 ? 2 : n < 8 ? 3 : 4);
-export const scoreOf = (d) => lifeScore(last(d, 28).map(({ date, ...x }) => x), d.goals);
+export const scoreOf = (d, back = 0) => lifeScore(last({ ...d, date: addDays(d.date, -back) }, 28).map(({ date, ...x }) => x), d.goals);
+const moved = (d) => scoreMoved(scoreOf(d), scoreOf(d, 7));
 
 // A chart shows up once it means something. Until then the card says what's missing, in one line.
 const NIGHTS = 3; const WEEK = 7;
@@ -64,18 +66,23 @@ const CARDS = {
     draw(d, keep) {
       if (noTrend(d)) return nothing(span(d) < WEEK ? `Your first week shows here. ${more(WEEK - span(d), 'day')}.` : 'Note a few more days and your line shows here.', goTo('Open Today', '#/life/today'), 'line');
       let kind = TRENDS[read('home.trend')] ? read('home.trend') : drawable(d);
-      const box = h('div', { class: 'trend-box' }); const head = h('div', { class: 'trend-sum' });
+      const box = h('div', { class: 'trend-box' }); const head = h('div', { class: 'trend-sum' }); const withBox = h('label', { class: 'with-row label' });
       const paint = () => {
         const n = days(d); const T = TRENDS[kind]; const firstNoted = Object.keys(d.history.days).sort()[0] || d.date; const all = last(d, n).filter((x) => x.date >= firstNoted); let sum = 0;
         const data = all.filter((x) => T.sum || x[kind] != null).map((x) => ({ label: nice(x.date), value: T.sum ? (sum += x.done || 0) : T.of ? T.of(x[kind]) : x[kind] }));
         const avg = data.length ? data.reduce((a, x) => a + x.value, 0) / data.length : 0;
         const busy = all.filter((x) => x.done).length; const line = data.length >= WEEK && (!T.sum || busy >= NIGHTS); head.hidden = !data.length || (T.sum && !sum);
         head.replaceChildren(h('span', { class: 'figure' }, T.say(T.sum ? sum : T.of ? avg : Math.round(avg * 10) / 10)), h('span', { class: 'label' }, T.sum ? `added up over ${plural(data.length, 'day')}` : `on average, ${plural(data.length, 'day')} noted`));
+        const other = TRENDS[read('home.with')] && read('home.with') !== kind && canDraw(d, read('home.with')) ? read('home.with') : null;
+        const word = (id) => TRENDS[id]; const day = (id, x) => (id === 'done' ? x.done || 0 : x[id] == null ? null : word(id).of ? word(id).of(x[id]) : x[id]);
+        const others = Object.keys(TRENDS).filter((id) => id !== kind && canDraw(d, id)); withBox.replaceChildren('with', h('select', { 'aria-label': 'Compare with', onchange: (e) => { write('home.with', e.target.value); paint(); withBox.querySelector('select').focus(); } }, h('option', { value: '' }, 'nothing'), others.map((id) => h('option', { value: id, selected: id === other }, TRENDS[id].name.toLowerCase())))); withBox.hidden = !others.length;
+        if (other && all.length >= WEEK) { head.hidden = false; head.replaceChildren(h('span', { class: 'pair-key' }, h('i', {}), TRENDS[kind].name), h('span', { class: 'pair-key second' }, h('i', {}), TRENDS[other].name), h('span', { class: 'label' }, 'each on its own scale'));
+          const side = (id) => ({ name: TRENDS[id].name, values: all.map((x) => day(id, x)), say: (v) => (id === 'done' ? String(v) : TRENDS[id].say(Math.round(v * 10) / 10)) }); box.replaceChildren(pairChart(all.map((x) => nice(x.date)), side(kind), side(other), `${TRENDS[kind].name} and ${TRENDS[other].name.toLowerCase()}. Arrow keys read a day.`)); return; }
         box.replaceChildren(line ? areaChart(data, { format: T.sum ? String : T.of ? (v) => String(Math.round(v * 10) / 10) : String, ariaLabel: `${T.name}. Arrow keys read a day.` }) : h('p', { class: 'muted chart-empty' }, T.sum ? `A line shows here after ${NIGHTS} days with something done. ${more(NIGHTS - busy, 'day')}.` : `A line shows here after ${WEEK} noted days. ${more(WEEK - data.length, 'day')}.`));
       };
       if (keep.off) removeEventListener('home:trend', keep.off); keep.off = () => box.isConnected && paint(); keep.stop = () => removeEventListener('home:trend', keep.off); addEventListener('home:trend', keep.off);
       paint();
-      return h('div', { class: 'trend-card' }, h('div', { class: 'row', style: { justifyContent: 'space-between' } }, head, segmented({ label: 'What to show', options: Object.entries(TRENDS).map(([id, T]) => [id, T.name]), value: kind, onChange: (id) => { kind = id; write('home.trend', id); paint(); } })), box);
+      return h('div', { class: 'trend-card' }, h('div', { class: 'row', style: { justifyContent: 'space-between' } }, head, segmented({ label: 'What to show', options: Object.entries(TRENDS).map(([id, T]) => [id, T.name]), value: kind, onChange: (id) => { kind = id; write('home.trend', id); paint(); } }), withBox), box);
     } },
   week: { name: 'This week', w: 7, h: 9, part: (d) => [d.date, last(d, 14)], actions: (d) => (weekDone(d, 0) || weekDone(d, 7) ? h('a', { class: 'btn small ghost', href: '#/life/plan?view=week' }, 'Open') : null), draw(d) {
     if (!weekDone(d, 0) && !weekDone(d, 7)) return nothing('What you finish shows here, day by day.', goTo('Plan the week', '#/life/plan?view=week'), 'bars');
@@ -87,7 +94,7 @@ const CARDS = {
   plan: { name: 'Today’s plan', w: 5, h: 9, min: 5, part: (d) => [d.plans, d.top], actions: (d) => iconButton('plus', 'New plan', () => planForm({ date: d.date })), draw: (d) => {
     const rows = [...d.top.filter((t) => t.text).map((t) => ({ t: t.text, at: String(t.slot), on: t.doneAt, set: (v) => life.top(d.date, t.slot, { done: v }) })), ...d.plans.map((p) => ({ t: p.title, at: p.time || '', on: p.doneAt, set: (v) => life.donePlan(p.id, p.date, v) }))];
     return rows.length ? h('div', { class: 'items' }, rows.map((r) => h('div', { class: `item ${r.on ? 'done' : ''}` }, checkCircle(`${r.t}, done`, r.on, act(r.set)), h('span', { class: 'figure when' }, r.at), h('span', { class: 'name' }, r.t)))) : nothing('Nothing planned yet.', goTo('Plan it in Today', '#/life/today'), 'list'); } },
-  score: { name: 'Forty score', w: 5, h: 9, min: 5, part: (d) => scoreOf(d), draw: (d) => scoreCard(scoreOf(d)) },
+  score: { name: 'Forty score', w: 5, h: 9, min: 5, part: (d) => [scoreOf(d), moved(d)], draw: (d) => scoreCard(scoreOf(d), moved(d)) },
   streaks: { name: 'Habit by habit', w: 5, h: 9, part: (d) => d.habits, draw: (d) => (d.habits.length ? h('div', { class: 'habit-rows' }, h('div', { class: 'habit-row label', 'aria-hidden': 'true' }, h('span', {}), last(d, 7).map((x) => h('span', {}, short(x.date)[0]))),
     d.habits.map((x) => h('div', { class: 'habit-row', role: 'group', 'aria-label': `${x.name}: ${x.last7.filter(Boolean).length} of the last 7 days` }, h('a', { class: 'name', href: `#/life/habit/${x.id}` }, x.name), x.last7.map((on) => h('i', { class: on ? 'on' : null }))))) : nothing('Seven squares for each habit, one per day.', goTo('Add a habit', '#/life/habits'), 'heat')) },
   goals: { name: 'Goals', w: 5, h: 9, part: (d) => [d.year, d.paths], actions: (d) => !d.year.goals.length ? null : h('a', { class: 'btn small ghost', href: '#/life/year' }, 'Year'), draw: (d) => (d.year.goals.length ? h('div', { class: 'goal-list' }, d.year.goals.map((g) => { const p = d.paths[g.id]; const at = g.done_at ? 1 : p?.share ?? 0;
@@ -108,7 +115,11 @@ Object.assign(CARDS, {
 });
 const FIRST = [['meds', 8, 4], ['done', 4, 4], ['sleep', 4, 4], ['habits', 4, 4], ['water', 4, 9], ['trend', 11, 9], ['score', 5, 9], ['three', 5, 5], ['goals', 5, 5], ['dates', 5, 5], ['memory', 5, 5],
   ['week', 10, 9], ['streaks', 10, 9], ['heat', 10, 9], ['projects', 5, 9], ['focus', 5, 9], ['affects', 20, 8]].map(([id, w, x]) => ({ id, w, h: x }));
+const HREF = { done: 'today', sleep: 'body', water: 'body', habits: 'habits', trend: 'body', week: 'plan?view=week', plan: 'today', streaks: 'habits', goals: 'year', heat: 'plan?view=month', affects: 'body', focus: 'focus', mood: 'body', three: 'plan?view=week', memory: 'notes', projects: 'projects', meds: 'meds' };
+for (const [id, to] of Object.entries(HREF)) if (CARDS[id]) CARDS[id].href = `#/life/${to}`;
+CARDS.dates.open = () => datesSheet(); CARDS.score.open = (d) => explainScore(scoreOf(d));
 const MIN = { water: 6, trend: 6, score: 6, week: 6, streaks: 5, heat: 5, projects: 5, focus: 7, affects: 6 };
+for (const [g, ids] of Object.entries({ Today: 'done plan water focus dates three', Numbers: 'sleep habits trend score mood affects streaks', Goals: 'goals projects', 'Looking back': 'week heat memory' })) for (const id of ids.split(' ')) CARDS[id].group = g;
 for (const [id, n] of Object.entries(MIN)) CARDS[id].min = n;
 
 /** Someone who arranged Home gets the new cards once, after their own. What they hide stays hidden. */
@@ -124,7 +135,7 @@ const hour = () => new Date().getHours();
 export async function renderHome(view) {
   await offerNew().catch(() => {});
   const med = medCard(null, { home: true }); let d = null; let gone = false;
-  const board = makeBoard({ id: 'life-home', cards: { ...CARDS, meds: { name: 'Medicine', w: 8, h: 4, el: med.el, size: () => (med.el.dataset.n > 2 ? { w: 20 } : {}) } }, first: FIRST, surface: 'lg-card', least: 36 }); // one or two doses leave room for a card next to it
+  const board = makeBoard({ id: 'life-home', groups: ['Today', 'Numbers', 'Goals', 'Looking back'], cards: { ...CARDS, meds: { name: 'Medicine', w: 8, h: 4, el: med.el, size: () => (med.el.dataset.n > 2 ? { w: 20 } : {}) } }, first: FIRST, surface: 'lg-card', least: 36 }); // one or two doses leave room for a card next to it
   const review = reviewPill(); const bar = h('div', { class: 'toolbar' }, morningPill(), review, pill('Evening check', act(() => eveningCheck()), { cls: hour() >= 17 ? 'now' : '' }), pill('Open Today', () => { location.hash = '#/life/today'; }), board.button); let glass = null;
   const title = h('div', {}); const asks = h('div', { class: 'asks' }); let asked = ''; const page = h('div', { class: 'life home' }, title, asks, board.el);
   view.append(page);
@@ -133,7 +144,8 @@ export async function renderHome(view) {
     const f = dateFacts(new Date()); const day = `${f.weekday}, ${f.day} ${f.month}`; const named = next.me.name; const say = `${f.hello.replace(/[.?]$/, '')}${named ? `, ${named}` : ''}${f.hello.slice(-1)}`;
     if (!d) { title.replaceChildren(pageHead(day, say, bar)); glass = floatGlass(bar); }
     const h1 = title.querySelector('h1'); if (h1.textContent !== day) h1.textContent = day; // past midnight
-    const line = [say, whatChanged(next.history.days, next.date).text].filter(Boolean).join(' '); const sub = title.querySelector('.top p'); if (sub.textContent !== line) sub.textContent = line;
+    const best = bestWeek(next.history.days, next.date); const change = whatChanged(next.history.days, next.date); // a best week, unless something else changed more
+    const line = [say, best && (!change.kinds.length || change.kinds.includes(best.kind)) ? best.text : change.text].filter(Boolean).join(' '); const sub = title.querySelector('.top p'); if (sub.textContent !== line) sub.textContent = line;
     const ask = JSON.stringify([next.back, next.newYear]); if (ask !== asked) { asked = ask; asks.replaceChildren(...[backCard(next.back), newYearCard(next.newYear)].filter(Boolean)); }
     review.hidden = !next.review; d = next; board.update(d);
   }

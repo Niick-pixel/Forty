@@ -37,14 +37,23 @@ class Day {
     const lim = LIMITS[kind];
     if (!lim) throw new Error('Unknown number.');
     date(day);
-    if (value === null) { this.#q('DELETE FROM metrics WHERE date = ? AND kind = ?').run(day, kind); return null; }
+    if (value === null) { this.#q('DELETE FROM metrics WHERE date = ? AND kind = ?').run(day, kind); if (kind === 'water') this.#q('DELETE FROM drinks WHERE date = ?').run(day); return null; }
     const v = Math.min(lim[1], Math.max(lim[0], Math.round(Number(value))));
     if (!Number.isFinite(v)) throw new Error('That isn’t a number.');
+    if (kind === 'water') this.#drank(day, v - (this.metric(day, kind) || 0));
     this.#q('INSERT INTO metrics VALUES (?, ?, ?, ?) ON CONFLICT(date, kind) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at').run(day, kind, v, this.now());
     return v;
   }
 
   addMetric(day, kind, by) { return this.setMetric(day, kind, (this.metric(day, kind) || 0) + Number(by)); }
+
+  /** Each glass keeps its time. Taking some back removes the last ones. */
+  #drank(day, by) {
+    if (by > 0) { const at = day === this.today() ? this.now() : null; for (let i = 0; i < by; i++) this.#q("INSERT INTO drinks (date, at, kind, ml, glasses) VALUES (?, ?, 'water', NULL, 1)").run(day, at); }
+    for (let left = -by; left > 0;) { const r = this.#q('SELECT id, glasses FROM drinks WHERE date = ? ORDER BY id DESC LIMIT 1').get(day); if (!r) break; this.#q('DELETE FROM drinks WHERE id = ?').run(r.id); left -= r.glasses; }
+  }
+
+  drinks(day) { return this.#q('SELECT id, at, kind, ml, glasses FROM drinks WHERE date = ? ORDER BY id').all(day).map((r) => ({ ...r })); }
 
   metrics(from, to) { return this.#q('SELECT date, kind, value FROM metrics WHERE date BETWEEN ? AND ? ORDER BY date').all(from, to).map((r) => ({ ...r })); }
 
@@ -270,6 +279,7 @@ class Day {
     const add = (d) => { if (d >= a && d <= b) out[d] = (out[d] || 0) + 1; };
     for (const r of this.#q('SELECT date FROM plan_done WHERE date BETWEEN ? AND ?').all(a, b)) add(r.date);
     for (const r of this.#q('SELECT date FROM habit_log WHERE date BETWEEN ? AND ?').all(a, b)) add(r.date);
+    for (const r of this.#q('SELECT DISTINCT routine_id, date FROM routine_runs WHERE date BETWEEN ? AND ?').all(a, b)) add(r.date);
     for (const r of this.#q('SELECT date FROM top_three WHERE done_at IS NOT NULL AND date BETWEEN ? AND ?').all(a, b)) add(r.date);
     for (const r of this.#q('SELECT done_at FROM list_items WHERE done_at IS NOT NULL').all()) add(keyOf(new Date(r.done_at)));
     return out;

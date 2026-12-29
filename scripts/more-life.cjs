@@ -15,4 +15,5 @@ exports.page = `(async () => { const l = api.life; const k = ${JSON.stringify(Ob
   const h = await l.addHabit({ name: 'Practise guitar', rule: { freq: 'daily' }, small: 'One song' }); for (let i = 1; i < 45; i++) if (i % 7 !== 3 && i !== 12 && i !== 13) await l.habit(h, k[-i], true, i % 9 === 0 ? 'small' : undefined);
   const mon = k[-((new Date().getDay() + 6) % 7)]; await l.weekThree(mon, 1, { text: 'Send the offer' }); await l.weekThree(mon, 1, { done: true }); await l.weekThree(mon, 2, { text: 'Two evenings without a screen' });
   let s = await l.addPlan({ title: 'Sort the tax papers', date: k[-3], durationMin: 120 }); for (const d of [-2, -1, 0]) await l.postpone(s, k[d - 1], k[d]); await l.addPlan({ title: 'Prepare the workshop', date: k[0], durationMin: 480 });
-  return { project: a, habit: h }; })()`;
+  const r = await l.saveRoutine({ name: 'Before the gym', icon: 'gauge', steps: [{ title: 'Pack the bag', min: 3 }, { title: 'Fill the bottle', min: 1 }, { title: 'Warm up', min: 8 }], days: [], at: '17:30' }); for (const n of [-3, -2, -1]) await l.tickRoutine(r, k[n], true);
+  return { project: a, habit: h, routine: r }; })()`;
