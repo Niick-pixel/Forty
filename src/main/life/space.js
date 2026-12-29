@@ -104,6 +104,7 @@ class LifeSpace {
     if (!Array.isArray(list)) throw new Error('Unexpected layout.');
     const seen = new Set();
     const clean = list.filter((t) => TILES.includes(t?.id) && !seen.has(t.id) && seen.add(t.id)).map(sized);
+    if (!Array.isArray(this.life.getSetting('today', null))) this.life.setSetting('todayOffer', { trying: false, for: 32 }); // arranged from this one, so there's nothing new to show
     this.life.setSetting('today', clean);
     this.touch();
     return this.layout();

@@ -215,9 +215,10 @@ test('"Never stop" uses the medicine alarm: it rings until done, from either sid
 });
 
 test('Today for someone who already had one: it changes only when you say so, and back again', (t) => {
-  const s = space(t); s.day.addToList('From before'); assert.deepEqual([s.layout().length, s.today().offer], [16, null], 'never arranged: all cards, no question'); const own = s.setLayout([{ id: 'water', w: 5, h: 7 }, { id: 'meds' }]); assert.equal(s.today().offer, 'new');
+  const s = space(t); s.day.addToList('From before'); assert.deepEqual([s.layout().length, s.today().offer], [16, null], 'never arranged: all cards, no question'); const before = (x, cards) => { x.life.setSetting('today', cards); x.touch(); return x.layout(); }; const own = before(s, [{ id: 'water', w: 5, h: 7 }, { id: 'meds', w: 20, h: 0 }]); assert.equal(s.today().offer, 'new');
   s.todayAll('try'); assert.deepEqual([s.layout().length, s.today().offer], [16, 'trying']); s.todayAll('back'); assert.deepEqual(s.layout(), own); assert.equal(s.today().offer, null);
-  const u = space(t); const had = u.setLayout([{ id: 'line' }, { id: 'meds' }]); u.todayAll('try'); u.todayAll('keep'); assert.deepEqual([u.layout().length, u.today().offer], [16, null]); u.todayAll('back'); assert.deepEqual(u.layout(), had, 'Undo after Keep'); assert.throws(() => space(t).todayAll('back'));
+  const n = space(t); n.setLayout([{ id: 'water' }, { id: 'meds' }]); assert.equal(n.today().offer, null, 'who arranges this one is not asked');
+  const u = space(t); const had = before(u, [{ id: 'line', w: 7, h: 7 }, { id: 'meds', w: 20, h: 0 }]); u.todayAll('try'); u.todayAll('keep'); assert.deepEqual([u.layout().length, u.today().offer], [16, null]); u.todayAll('back'); assert.deepEqual(u.layout(), had, 'Undo after Keep'); assert.throws(() => space(t).todayAll('back'));
 });
 
 test('Done today counts plans and the habits due today, not the ones that rest', (t) => {

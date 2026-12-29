@@ -3,7 +3,7 @@
 // PART=3 is Gym's own pages, and phone backup against a small server that stands in for ntfy.
 // PART=4 is what 2.2 added: Home, arranging cards, Calendar, Focus, goal paths, the Now panel, settings and looks.
 // PART=5 is the morning check-in, and turning pages.
-// PART=6 is what 2.7 added: Plan, dates, your real calendar, stuck plans, a full day, one habit, projects, the review.
+// PART=6 is what 2.7 added: Plan, dates, your real calendar, stuck plans, a full day, one habit; PART=9 is its second half: projects, the review, the new year.
 // PART=7 is what 3.0 added: coming back after days away.
 // LIFE_OUT=folder for screenshots, SIZE=1920x1080, THEME=sand
 const { app, BrowserWindow } = require('electron'); const fs = require('fs'); const os = require('os'); const path = require('path');
@@ -18,7 +18,7 @@ if (['5', '7'].includes(process.env.PART)) { // the check-in, at any hour of the
   const { Morning } = require('../src/main/life/morning.js'); Morning.prototype.due = function due() { return Boolean(global.itIsMorning) && this.life.getSetting('morning', {}).done !== this.day.today(); };
 }
 // the new year is set up in December and January; the check runs in any month
-const NY = { year: new Date().getMonth() < 6 ? new Date().getFullYear() : new Date().getFullYear() + 1 }; if (process.env.PART === '6') require('../src/main/life/new-year.js').NewYear.prototype.year = () => NY.year;
+const NY = { year: new Date().getMonth() < 6 ? new Date().getFullYear() : new Date().getFullYear() + 1 }; if (process.env.PART === '9') require('../src/main/life/new-year.js').NewYear.prototype.year = () => NY.year;
 setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 80000);
 let started = false;
 app.on('browser-window-created', (_e, win) => { win.webContents.on('console-message', (m) => { if ((m.level === 'error' || m.level === 'warning') && !require('./not-ours.cjs')(m)) { console.log('page:', m.message); bad++; } }); if (started || ['Medicine', 'Quick capture'].includes(win.getTitle())) return; started = true; win.webContents.once('did-finish-load', () => go(win).then(() => require('./leave.cjs')(bad ? 1 : 0), (e) => { console.log('FAIL', e); app.exit(1); })); });
@@ -36,7 +36,7 @@ async function go(win) {
     await l.addItem('Fix the shelf'); await l.addItem('Comprar flores'); await l.top(t, 1, { text: 'Finish the report' }); await l.metric(t, 'water', 3);
     for (let i = 0; i < 7; i++) await l.metric(day(-i), 'sleep_min', 390 + ((i * 47) % 120)); await l.addMetric(t, 'move_min', 15); await l.metric(t, 'mood', 4); await l.addCounter('No scrolling in bed'); await l.addBook({ title: 'A long book', pages: 400 }); await l.line(day(-1), 'Rain all day, and it was fine.'); await l.word(new Date().getFullYear(), 'Steady'); await l.saveGoal(new Date().getFullYear(), { title: 'Learn the piano', nextAction: 'Book a first lesson' });
     await api.meds.save({ active: true, name: 'Sample', strength: '10 mg', schedule: { kind: 'daily', times: ['23:58'], amount: '1 tablet', instructions: 'with food', valid_from: t } }); return 1; })()`);
-  await ({ 1: dayAndWeek, 2: yearAndMore, 3: gymAndPhone, 4: homeAndLooks, 5: morning, 6: moreLife, 7: comeBack, 8: simple }[PART] || dayAndWeek)();
+  await ({ 1: dayAndWeek, 2: yearAndMore, 3: gymAndPhone, 4: homeAndLooks, 5: morning, 6: moreLife, 9: moreLife2, 7: comeBack, 8: simple }[PART] || dayAndWeek)();
   console.log(`done: ${good} good, ${bad} bad`);
 
   async function gymAndPhone() {
@@ -323,6 +323,13 @@ async function go(win) {
     await at('#/life/plan?view=month'); await l("window.y = day(-1); const { showDay } = await import('/life/day.js'); showDay(window.y)"); await wait(400); await press('Fill it in', 'dialog'); await wait(500); await shot('fill-day');
     await js("(() => { const q = (t) => document.querySelector(`dialog [aria-label=\"${t}\"]`); q('Mood: Good').click(); q('One more glass').click(); q('One more glass').click(); q('The day in one line').value = 'Better late'; })()"); await wait(300); await send('dialog form'); await wait(500);
     ok('a forgotten day is filled in', await l("const d = await l.day(window.y); return d.mood === 4 && d.water === 2 && d.line === 'Better late'"));
+  }
+
+  // The second half: projects, the review and the new year. On its own, so neither half runs out of time.
+  async function moreLife2() {
+    const at = (hash) => js(`location.hash = ${JSON.stringify(hash)}; 0`).then(() => wait(800)); const has = (re, sel = '#view') => js(`${re}.test(document.querySelector(${JSON.stringify(sel)})?.innerText || '')`); const l = (code) => js(`(async () => { const l = api.life; const t = (await l.today()).date; const day = (n) => { const d = new Date(t + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }; ${code} })()`);
+    const press = async (text, where = '#view') => { const y = await js(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(where)} + ' :is(button, a, [role=radio])')].find((x) => x.textContent.trim().startsWith(${JSON.stringify(text)}) || x.getAttribute('aria-label') === ${JSON.stringify(text)}); b?.click(); return Boolean(b); })()`); await wait(450); return y; };
+    const put = async (sel, v) => { await js(`(() => { const i = document.querySelector(${JSON.stringify(sel)}); i.focus(); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); })()`); await wait(150); }; const send = (sel) => js(`document.querySelector(${JSON.stringify(sel)}).requestSubmit(); 0`).then(() => wait(600));
     // 9 projects
     await at('#/life/projects'); await press('Start a project'); await put('dialog input[type=text]', 'Paint the kitchen'); await send('dialog form'); await wait(500); const project = await js('location.hash.split("/").pop()'); ok('a project opens', await has('/Paint the kitchen/')); for (const t of ['Choose a colour', 'Buy paint']) { await put('.project-tasks form input', t); await send('.project-tasks form'); }
     ok('two tasks', await js('document.querySelectorAll(".item.task").length === 2')); await press('Plan “Choose a colour” on a day'); await press('Today', 'dialog'); await wait(300); ok('one planned today', await l("return (await l.today()).plans.some((p) => p.title === 'Choose a colour')")); await l("const d = await l.today(); const p = d.plans.find((x) => x.title === 'Choose a colour'); await l.donePlan(p.id, t, true); return 1"); await wait(500); ok('ticking it in Today ticks it here', await js('document.querySelectorAll(".item.task.done").length === 1'));
