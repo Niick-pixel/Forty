@@ -36,7 +36,7 @@ async function go(win) {
   await press(a.n, a.key, 'Done'); ok('Done ticks the plan', Boolean((await plan(a.id))?.doneAt));
   const b = await remind('Call the bank', 'nudge'); await press(b.n, b.key, 'Not today'); const moved = await plan(b.id); ok('Not today moves it to tomorrow', moved && moved.on > day);
   const said = shown.at(-1); ok('and says so, with Undo', said.title === 'Moved to tomorrow: Call the bank' && said.actions[0]?.text === 'Undo');
-  const c = await remind('Post the letter', 'nag'); await press(c.n, c.key, 'In 30 minutes'); ok('In 30 minutes: it stops asking, and stays open', await js('api.life.today().then((t) => !t.nags.length)') && !(await plan(c.id)).doneAt);
+  const c = await remind('Post the letter', 'nag'); await press(c.n, c.key, 'In 30 minutes'); ok('In 30 minutes: it stops asking, and stays open', await js(`api.life.today().then((t) => !t.nags.some((n) => n.key === ${JSON.stringify(c.key)}))`) && !(await plan(c.id)).doneAt);
   if (WIN) { // the same with a press on the banner itself, where this machine shows one
     const e = await remind('Take the bins out', 'nag'); await wait(2500);
     const how = await ps(['-Command', `Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes; $r=[Windows.Automation.AutomationElement]::RootElement; $c=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty,'Not today'); $b=$r.FindFirst('Descendants',$c); if($b){$b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); 'pressed'}else{'no banner'}`]).catch((err) => err.message.slice(0, 200)); await wait(1200);
