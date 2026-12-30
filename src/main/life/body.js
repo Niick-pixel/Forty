@@ -35,7 +35,7 @@ class Body {
     date(on); const size = Math.round(Number(ml)); if (!(size >= 20 && size <= 3000)) throw new Error('A drink holds between 20 and 3000 ml.');
     const s = this.drinkSettings(); const k = kind === 'coffee' ? 'coffee' : 'water'; const glasses = one((size / s.glassMl) * (k === 'coffee' ? s.coffee : 1));
     return this.life.tx(() => {
-      const id = Number(this.#q('INSERT INTO drinks (date, at, kind, ml, glasses) VALUES (?, ?, ?, ?, ?)').run(on, on === this.day.today() ? this.now() : null, k, size, glasses).lastInsertRowid);
+      const id = this.day.drinkId(); this.#q('INSERT INTO drinks (id, date, at, kind, ml, glasses) VALUES (?, ?, ?, ?, ?, ?)').run(id, on, on === this.day.today() ? this.now() : null, k, size, glasses);
       if (glasses) this.day.putMetric(on, 'water', one((this.day.metric(on, 'water') || 0) + glasses)); return id;
     });
   }

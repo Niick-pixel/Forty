@@ -1,5 +1,18 @@
 # Changelog
 
+## 5.1.0: The same Forty on all your computers
+
+**Your data can live in OneDrive.** *Settings, Your data, Use OneDrive*, or choose any other folder that your computers share. On the next computer you install Forty, choose the same folder, and Life, Work and Mind are there.
+
+- **It works with both on, or one of them offline.** Each computer keeps its own fast copy and puts only its changes in the folder. They come together by themselves.
+- **Changed the same thing on two computers?** The newest one counts. The other is kept under *Older versions*, and one press puts it back.
+- **Glasses of water and training minutes add up**, also when they come from two computers on the same day.
+- **Medicine:** the alarm rings on every computer that's on. An answer on one stops the others once OneDrive has passed it on, which can take a moment. The dose history only ever grows.
+- **An accident isn't passed on.** If a lot disappears at once, nothing is shared until you say whether you deleted it. A backup is made before the first time.
+- Restoring a backup or importing a file changes your other computers too, and it says so first.
+
+The files in the folder aren't encrypted, and they include your medicines, mood and notes: keep the folder to yourself. API keys, the calendar link, phone backup, the alarm's volume, and window and startup settings stay with each computer.
+
 ## 5.0.0: Work
 
 **A third space beside Life and Mind, for finding a job.** Switch at the top left, or with Ctrl+Tab.

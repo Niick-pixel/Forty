@@ -379,3 +379,5 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 .daylight { position: absolute; inset: 0; transition: background 2s linear; } :root:is([data-theme="day"], [data-theme="sand"]) .daylight { opacity: .45; } /* dark text on a light page has less to spare */
 .tiles .slab > .body:has(> .date-hero) { overflow: visible; } /* it's a card of its own, and its shadow was cut off square */
 .slab[data-tile="week"] > .body { overflow: hidden; } .slab[data-tile="week"] .trend-sum { flex-wrap: nowrap; } .slab[data-tile="week"] .trend-sum .figure { white-space: nowrap; } .slab[data-tile="week"] .trend-sum .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .slab .week-bars { min-height: 64px; }
+.older-list { max-height: 46vh; overflow: auto; display: grid; gap: 10px; margin: 8px 0; } .older-list > .row { padding: 6px 2px; }
+.shared-data { margin-bottom: 14px; } .shared-data .field .hint { overflow-wrap: anywhere; }

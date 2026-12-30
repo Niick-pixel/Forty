@@ -50,7 +50,12 @@ function readText(file) {
   }
 }
 
+const writes = new Map(); // file → how often it was saved: two saves in one instant can have the same time and size
+const count = (file) => writes.set(path.resolve(file), (writes.get(path.resolve(file)) || 0) + 1);
+const writesOf = (file) => writes.get(path.resolve(file)) || 0;
+
 function writeAtomic(file, text) {
+  count(file);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = file + '.tmp';
   const fd = fs.openSync(tmp, 'w', 0o600);
@@ -171,4 +176,4 @@ function readJsonl(file) {
   return lines.map((l) => JSON.parse(l));
 }
 
-module.exports = { readJson, writeJson, appendJsonl, readJsonl, configureRecovery, report, keepCorrupt, writeAtomic, storageIssues: () => issues.map((i) => ({ ...i })) };
+module.exports = { readJson, writeJson, appendJsonl, readJsonl, configureRecovery, report, keepCorrupt, writeAtomic, writesOf, storageIssues: () => issues.map((i) => ({ ...i })) };

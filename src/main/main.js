@@ -30,7 +30,10 @@ const { Reminders } = require('./gym/reminders');
 const { Backups, DB: LIFE_DB } = require('./core/backup');
 const { dosesBetween } = require('./core/alarms/schedule');
 const { configureRecovery, report, storageIssues, readJson, writeJson } = require('./core/json-file');
-const { LifeDb } = require('./life/db');
+const { LifeDb, MIGRATIONS } = require('./life/db');
+const { lifePart } = require('./life/shared');
+const { mindPart } = require('./gym/shared');
+const { Sync } = require('./core/sync/sync');
 const { Meds } = require('./life/meds');
 const { registerLifeIpc, registerSpaceIpc } = require('./life/ipc');
 const { Calendars } = require('./life/calendars');
@@ -107,6 +110,8 @@ let space = null; // everything in Life except medicine; null if life.db couldn'
 let work = null; // job applications; in life.db too
 let capture = null;
 let small = null; // the small window for the desktop
+let syncAsked = false;
+let sync = null; // the same data on your other computers; null when life.db isn't open
 let toasts = null; // Life's reminders, with buttons
 
 const dateKey = (ms = Date.now()) => localDateKey(ms);
@@ -430,18 +435,45 @@ function onSettingsChanged(next) {
 }
 
 // ---------------------------------------------------------------------------
+// The same data on your other computers, through a folder of your choice. core/sync does the work; here it meets the app.
+
+function startSync(dir, { learning: lessons, daily, ownChess, media, restored }) {
+  if (!life) return; // the page says why the database isn't open
+  let look = JSON.stringify(store.get()); const words = () => new Set(lessons.userKeywords().map((k) => k.id)); let known = words();
+  sync = new Sync({
+    dir, app: app.getVersion(), schema: MIGRATIONS.length, before: () => { backups.create('before'); },
+    parts: [lifePart({ life, version: MIGRATIONS.length }), mindPart({ dir, store, stats, ratings, daily, ownChess, learning: lessons, media })],
+    ready: () => (storageIssues().some((i) => i.kind === 'unreadable') ? 'A file of Forty can’t be opened on this computer. Restart Forty first.' : null),
+    changed: () => {
+      broadcast('sync:changed'); const asks = Boolean(sync?.question); // a stop nobody notices would be worse than a question
+      if (asks && !syncAsked) notify({ title: 'A lot disappeared at once', body: 'Forty isn’t passing that on to your other computers until you say what happened.', silent: true }, () => { showWindow(); broadcast('navigate', '#/settings/data'); });
+      syncAsked = asks;
+    },
+    applied: (names) => {
+      if (names.has('life')) { meds?.reload(); space?.touch(); broadcast('work:changed'); alarms?.check(); phone?.soon(); }
+      if (names.has('mind')) {
+        const now = words(); for (const k of lessons.userKeywords()) if (!bank.get(k.id)) bank.add(k); for (const id of known) if (!now.has(id)) bank.remove(id); known = now;
+        const next = store.get(); if (JSON.stringify(next) !== look) { look = JSON.stringify(next); onSettingsChanged(next); }
+      }
+    },
+  });
+  const bad = storageIssues().filter((i) => i.kind === 'corrupt').map((i) => i.file);
+  sync.begin({ restored: Boolean(restored), damaged: [bad.includes(LIFE_DB) && 'life', bad.some((f) => f !== LIFE_DB) && 'mind'].filter(Boolean) });
+}
+
+// ---------------------------------------------------------------------------
 // The medicine alarm. The logic is in core/alarms; this connects it to Windows.
 
 function startAlarms(dir, { ipcMain: ipc, secrets }) {
   meds = new Meds({ getLife: () => life, dir });
   const isWindows = process.platform === 'win32';
-  space = life ? new LifeSpace({ life, meds, changed: () => { broadcast('life:changed'); small?.changed(); }, onFocusTime: (s) => {
+  space = life ? new LifeSpace({ life, meds, changed: () => { broadcast('life:changed'); small?.changed(); sync?.soon(); }, onFocusTime: (s) => {
     const [title, body] = s.rest ? ['The break is over', `Round ${s.round + 1} of ${s.rounds} is ready when you are.`] : s.then === 'break' ? [`Round ${s.round} of ${s.rounds} done`, `${s.title}. Take ${s.restMin} minutes off.`] : s.then === 'over' ? ['All rounds done', `${s.title}: that was round ${s.rounds} of ${s.rounds}.`] : ['Time’s up', `${s.title}: ${s.plannedMin} minutes done. Finish it, or take a few more.`];
     notify({ title, body, silent: true }, () => { showWindow(); broadcast('navigate', '#/life/focus'); });
     const set = store.get(); broadcast('life:nag', { sound: set.reminderSound === 'none' ? 'chime' : set.reminderSound, volume: set.reminderVolume });
   } }) : null;
   if (space) {
-    work = new Work({ life, changed: () => { broadcast('work:changed'); broadcast('life:changed'); } });
+    work = new Work({ life, changed: () => { broadcast('work:changed'); broadcast('life:changed'); sync?.soon(); } });
     space.extra = work; // interviews in the calendar, and Work's reminders
     toasts = new Toasts({
       direct: isWindows, open: openAt,
@@ -523,7 +555,7 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
       if (on && d && !alarms.view().test) notify({ title: `Time for your ${d.local.slice(11)}`, body: 'The alarm rings until you answer it.', silent: true });
     },
     changed: () => {
-      broadcast('meds:changed');
+      broadcast('meds:changed'); sync?.soon();
       phone.soon();
       if (Date.now() - lastPlan > 10 * 60000) { lastPlan = Date.now(); helpers.planWake().catch((err) => console.error('wake task:', err.message)); }
     },
@@ -584,7 +616,9 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
 
   alarmWindows.prepare();
   if (DEMO) require('./life/demo').startDemo({ meds, life });
-  alarms.start();
+  // What you answered on another computer comes in first, so this one doesn't ring for it. It never waits long.
+  const begin = () => { if (!alarms.timer) alarms.start(); };
+  if (sync?.on) { setTimeout(begin, 4000); sync.run().then(begin, begin); } else { begin(); sync?.run(); }
   phone.soon(3000);
   helpers.volume.restore().catch(() => {}); // if we were closed while it was raised
 }
@@ -597,7 +631,7 @@ app.whenReady().then(() => {
   backups = new Backups(dir);
   configureRecovery({ findBackup: (name, ok) => backups.find(name, ok), onIssue: () => broadcast('storage:issues', storageIssues()) });
   const attempt = (what, fn) => { try { return fn(); } catch (err) { console.error(`${what}:`, err); report({ kind: 'backup-failed', file: what, detail: err.message }); return null; } };
-  attempt('restore', () => backups.applyPending());
+  const restored = attempt('restore', () => backups.applyPending());
   attempt('first backup', () => { if (!fs.existsSync(path.join(dir, LIFE_DB)) && !backups.list().length) backups.create('first'); });
   attempt('daily backup', () => backups.daily());
   try {
@@ -657,6 +691,8 @@ app.whenReady().then(() => {
     dateKey,
   });
 
+  attempt('shared folder', () => startSync(dir, { learning, daily, ownChess, media, restored }));
+
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
   session.defaultSession.webRequest.onBeforeRequest((details, cb) => {
     const ok = [`${SCHEME}://`, `${CACHE_SCHEME}://`, 'devtools://', 'data:'].some((p) => details.url.startsWith(p));
@@ -694,7 +730,7 @@ app.whenReady().then(() => {
     appInfo: () => ({ name: ME.name, preview: ME.preview, dev: DEV, onBattery: powerMonitor.isOnBatteryPower(), softwareRendering: !/^enabled/.test(app.getGPUFeatureStatus().gpu_compositing || '') }),
   };
   registerCoreIpc({
-    ...deps, dir, backups, storageIssues,
+    ...deps, dir, backups, storageIssues, sync: () => sync,
     life: { get: () => life, error: () => lifeError, exportLife: () => exportLife(life.db), importLife },
     relaunch: () => { quitting = true; app.relaunch({ args: process.argv.slice(1).filter((a) => a !== '--hidden' && a !== '-Embedding') }); app.quit(); },
   });
@@ -727,4 +763,4 @@ app.on('window-all-closed', () => {
   if (!store || quitting || closeAction() === 'quit') app.quit();
 });
 
-app.on('will-quit', () => { small?.destroy(); capture?.destroy(); alarms?.stop(); phone?.stop(); alarmWindows?.destroy(); life?.close(); });
+app.on('will-quit', () => { small?.destroy(); capture?.destroy(); alarms?.stop(); phone?.stop(); alarmWindows?.destroy(); sync?.close(); life?.close(); });

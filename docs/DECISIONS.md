@@ -357,3 +357,14 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **One reminder a day for all applications together**, on weekdays, and each one only once. Interviews have their own.
 - **CSV cells that Excel would run as a formula get an apostrophe** on the way out, and lose it on the way in.
 - Tests changed on purpose: `boundaries.test.js` and `routes.test.mjs` know the third space.
+
+## 5.1: the same data on several computers
+
+- **The databases stay out of the cloud folder.** OneDrive copying a SQLite file that's in use damages it. The folder only holds small finished files that never change once they have their name, and each computer writes only its own.
+- **Changes are found by comparing**, not by hooks in the code: every round compares the real data with what's known (`sync.db`). So a restore, an import or an older version of the code can't slip past it.
+- **The newest change wins, a row at a time**, with a clock that never runs behind what it has heard. What lost without knowing is kept, on every computer.
+- **Some things aren't "newest wins".** Training minutes are kept per computer and added; the best score, the rating with more games behind it and lesson stars take the higher one; dose events and drinks come together.
+- **The first time, the folder comes before what only this computer thought**, and what's only here is added. It doesn't start before everything in the folder has arrived.
+- **More than 50 entries and more than a fifth gone at once is a question**, not a deletion.
+- **A drink's number comes from the moment**, not from 1, 2, 3, which two computers would both use (migration 011).
+- **The files aren't encrypted.** A password would have to be typed on each computer and couldn't be recovered. The page says so before you start.

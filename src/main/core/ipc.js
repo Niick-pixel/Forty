@@ -9,7 +9,7 @@ const str = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
 
 const { NAMES } = require('./secrets');
 
-function registerCoreIpc({ ipcMain, app, shell, store, secrets, cache, updater, guard, onSettingsChanged, appInfo = () => ({}), dir, backups, storageIssues, life, relaunch, dialog, getWindow }) {
+function registerCoreIpc({ ipcMain, app, shell, store, secrets, cache, updater, guard, onSettingsChanged, appInfo = () => ({}), dir, backups, storageIssues, life, sync = () => null, relaunch, dialog, getWindow }) {
   const handle = (channel, fn) => ipcMain.handle(channel, (_e, ...args) => fn(...args));
 
   // --- settings
@@ -49,6 +49,28 @@ function registerCoreIpc({ ipcMain, app, shell, store, secrets, cache, updater, 
     fs.writeFileSync(filePath, JSON.stringify(buildExport(dir, { exportLife: life.exportLife, version: app.getVersion() })));
     return path.basename(filePath);
   });
+  // --- the same data on your other computers
+  const need = () => { const s = sync(); if (!s) throw new Error('The Life database isn’t open, so this can’t be changed right now.'); return s; };
+  const cloud = () => { const at = [process.env.OneDriveConsumer, process.env.OneDrive, process.env.OneDriveCommercial].find((p) => p && fs.existsSync(p)); return at ? path.join(at, 'Forty') : null; };
+  const syncStatus = () => { const s = sync(); return s ? { ...s.status(), oneDrive: cloud() } : null; };
+  handle('sync:status', syncStatus);
+  handle('sync:use', async (where) => {
+    let at = where === 'onedrive' ? cloud() : null;
+    if (where === 'onedrive' && !at) throw new Error('Forty can’t find OneDrive on this computer. Is it installed and signed in?');
+    if (at) fs.mkdirSync(at, { recursive: true });
+    else {
+      const { canceled, filePaths } = await dialog.showOpenDialog(getWindow(), { title: 'A folder that all your computers can reach', properties: ['openDirectory', 'createDirectory'], defaultPath: cloud() ? path.dirname(cloud()) : app.getPath('documents') });
+      if (canceled || !filePaths[0]) return null; at = filePaths[0];
+    }
+    need().start(at); await need().tick(); return syncStatus();
+  });
+  handle('sync:now', async () => { await need().tick(); return syncStatus(); });
+  handle('sync:stop', () => { need().stop(); return syncStatus(); });
+  handle('sync:answer', (what) => { need().answer(what === 'back' ? 'back' : 'gone'); return syncStatus(); });
+  handle('sync:older', () => need().older());
+  handle('sync:bring', (id) => { need().bring(str(id, 2000)); return true; });
+  handle('sync:open', () => { const f = need().status().folder; if (f) shell.openPath(f); return true; });
+
   let picked = null; // the file you chose, waiting for your OK
   handle('data:pickImport', async () => {
     picked = null;

@@ -306,3 +306,9 @@ test('without the calm start it rings at once, and a plan you asked to ring alwa
   const r = engine.evaluate({ schedules: [plan], events: [], now, settings: { bell: 5 * 60000 } }); assert.deepEqual([r.bell.length, r.ringing.length], [0, 1]);
   const m = pc.meds.settings(); assert.throws(() => pc.meds.setSettings({ bellMin: 60 })); assert.equal(pc.meds.setSettings({ bellMin: 0 }).bellMin, 0); assert.equal(m.maxSnoozes, 3);
 });
+
+test('after stop, a look that was still planned doesn’t start the alarm again', async () => {
+  const { AlarmService: Service } = (await import('../src/main/core/alarms/service.js')).default; let looks = 0; let now = new Date(2027, 2, 10, 9, 0).getTime(); const events = [];
+  const s = new Service({ now: () => now, pace: 100, source: { schedules: () => { looks++; return [{ id: 's', medicine_id: 'm', kind: 'daily', rule: { times: ['09:00'] }, from_at: 0, valid_from: '2027-01-01' }]; }, events: () => events, describe: () => ({ name: 'Sample' }), add: (e) => events.push(e), settings: () => ({}), setPause() {} }, window: { show() {}, update() {}, hide() {}, restart() {}, isUp: () => true }, keepAwake() {}, volume() {} });
+  s.check(); now += 60000; s.check(); s.taken(s.state.ringing[0].key); s.stop(); const before = looks; await new Promise((r) => { setTimeout(r, 200); }); assert.equal(looks, before);
+});

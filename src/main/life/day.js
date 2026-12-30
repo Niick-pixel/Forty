@@ -52,9 +52,12 @@ class Day {
 
   addMetric(day, kind, by) { return this.setMetric(day, kind, (this.metric(day, kind) || 0) + Number(by)); }
 
+  /** From the moment, so two computers never use the same number; always after the last one, so the order stays. */
+  drinkId() { return Math.max(this.now() * 1000 + Math.floor(Math.random() * 1000), (this.#q('SELECT max(id) m FROM drinks').get().m || 0) + 1); }
+
   /** Each glass keeps its time. Taking some back removes the last ones. */
   #drank(day, by) {
-    if (by > 0) { const at = day === this.today() ? this.now() : null; for (let left = by; left > 0.05; left -= 1) this.#q("INSERT INTO drinks (date, at, kind, ml, glasses) VALUES (?, ?, 'water', NULL, ?)").run(day, at, Math.round(Math.min(1, left) * 10) / 10); }
+    if (by > 0) { const at = day === this.today() ? this.now() : null; for (let left = by; left > 0.05; left -= 1) this.#q("INSERT INTO drinks (id, date, at, kind, ml, glasses) VALUES (?, ?, ?, 'water', NULL, ?)").run(this.drinkId(), day, at, Math.round(Math.min(1, left) * 10) / 10); }
     for (let left = -by; left > 0.05;) { const r = this.#q('SELECT id, glasses FROM drinks WHERE date = ? AND glasses > 0 ORDER BY id DESC LIMIT 1').get(day); if (!r) break; if (r.glasses > left + 0.05) this.#q('UPDATE drinks SET glasses = ?, ml = NULL WHERE id = ?').run(Math.round((r.glasses - left) * 10) / 10, r.id); else this.#q('DELETE FROM drinks WHERE id = ?').run(r.id); left -= r.glasses; }
   }
 

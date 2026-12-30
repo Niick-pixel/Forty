@@ -247,6 +247,7 @@ Then run `npm run keywords:build`. The build fails on duplicate ids, duplicate W
 | --- | --- |
 | App start, window, tray, updates, security policy | `src/main/main.js` |
 | Shared core: settings, safe files, backups, secrets, protocol, window guard | `src/main/core/` |
+| The same data on several computers | `src/main/core/sync/`, `src/main/life/shared.js`, `src/main/gym/shared.js` |
 | The alarm: rules (pure), dose times, service, window, phone, Windows helpers | `src/main/core/alarms/`, `src/renderer/alarm/`, `assets/windows/` |
 | Life: SQLite database and its migrations, plans, habits, medicine, notes, maps, nags | `src/main/life/`, `src/renderer/life/` |
 | Reading typed lines in English and Spanish; repeating rules | `src/main/life/capture.js`, `src/shared/recurrence.js` |

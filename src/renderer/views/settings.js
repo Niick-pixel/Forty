@@ -10,6 +10,7 @@ import { floatGlass } from '../ui/liquid/use.js';
 import { lifeOptions } from '../life/options.js';
 import { workOptions } from '../work/settings.js';
 import { dataSection } from './data.js';
+import { sharedSection } from './shared.js';
 import { LOOK, BACKDROPS, TYPES, ALWAYS, cleanNav } from '../../shared/look.js';
 import { SPACES } from '../../shared/routes.js';
 import { MODE_LABELS } from '../../shared/difficulty.js';
@@ -24,7 +25,7 @@ const GROUPS = [
   ['Life', [['life', 'Goals and reminders', 'Your day, your goals, and what may remind you.', 'target'], ['medicine', 'Medicine alarm', 'How it rings, and your phone as a backup.', 'meds']]],
   ['Work', [['work', 'Applications', 'Reminders, your CVs, and lists in and out.', 'jobs']]],
   ['Mind', [['training', 'Training', 'Length, difficulty and games.', 'train'], ['reviews', 'Reviews and streaks', 'How often cards come back, and rest days.', 'review'], ['checkins', 'Reminders and check-ins', 'When Forty asks you to train.', 'bell'], ['channels', 'YouTube channels', 'Where Watch finds its videos.', 'video']]],
-  ['App', [['window', 'Window and startup', 'Taskbar, tray, start with Windows, Focus Point.', 'window'], ['sources', 'Online sources', 'What Forty may look up, and offline mode.', 'globe'], ['keys', 'Keys and Claude', 'Optional API keys and the Claude features.', 'key'], ['keyboard', 'Keyboard', 'Every shortcut.', 'keyboard'], ['data', 'Your data', 'Backups, export, and starting over.', 'data'], ['about', 'Updates and about', 'Version, what’s new, licenses.', 'refresh']]],
+  ['App', [['window', 'Window and startup', 'Taskbar, tray, start with Windows, Focus Point.', 'window'], ['sources', 'Online sources', 'What Forty may look up, and offline mode.', 'globe'], ['keys', 'Keys and Claude', 'Optional API keys and the Claude features.', 'key'], ['keyboard', 'Keyboard', 'Every shortcut.', 'keyboard'], ['data', 'Your data', 'All your computers, backups, and starting over.', 'data'], ['about', 'Updates and about', 'Version, what’s new, licenses.', 'refresh']]],
 ];
 
 export async function renderSettings(el, params) {
@@ -73,6 +74,7 @@ export async function renderSettings(el, params) {
   const [life, workBox, online, keys, ai, channels, data] = await Promise.all([lifeCard(), workOptions().catch((err) => card(h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, '')))), onlineSection(save), keysSection(), aiSection(save), channelsSection(save), dataSection(field)]);
   const { reminders, startup } = habitSection(save, field, toggle, number);
   const key = (k, what) => field(what, null, h('span', {}, k.split(' ').map((x) => [h('kbd', {}, x), ' '])));
+  const shared = sharedSection(field);
   const content = {
     work: [workBox],
     look: [card(field('Theme', 'Day and Sand are light, the others dark.', h('div', { class: 'theme-picks', role: 'radiogroup', 'aria-label': 'Theme' }, THEMES.map(([id, name]) => h('button', { type: 'button', role: 'radio', class: 'theme-pick', 'data-theme': id, 'aria-checked': String(s.theme === id), onclick: async (e) => { for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); await save({ theme: id }); } }, h('i', {}), name))))), glassCard(save, field, glassWhy, showWhy, s), card(field('Light that follows the day', 'The background is a little brighter in the morning and warmer in the evening. Your theme and colours stay as they are.', toggle('dayLight')), field('Small sounds', 'A soft tick when something is done, a pour for a glass of water. Never for medicine.', toggle('uiSounds'))), info.dev ? card(field('Glass gallery', 'Every material and component, with a frame counter.', h('a', { class: 'btn small', href: '#/dev/glass' }, 'Open'))) : null],
@@ -103,7 +105,7 @@ export async function renderSettings(el, params) {
     sources: [online],
     keys: [h('h3', {}, 'API keys (optional)'), keys, h('h3', {}, 'Claude features (optional)'), ai],
     keyboard: [card(key('Ctrl K', 'Search this space'), key('Ctrl Shift K', 'Search Life, Work and Mind'), key('Ctrl 1 to 0', 'The pages in the bar, from left to right'), key('Ctrl Tab', 'Switch between Life and Mind'), key('Ctrl Z', 'Undo on Today'), key('Ctrl Enter', 'Sort or add what you wrote'), field('In the week', 'Tab to a plan. Arrows move it, Shift and arrows change its length, Space ticks it, Delete removes it.'), key('F11', 'Fullscreen, if you allow it'), field('Quick capture, from anywhere in Windows', 'You choose the keys.', h('a', { class: 'btn small', href: '#/settings/life' }, 'Goals and reminders')))],
-    data: [data, h('h3', {}, 'Start over'), card(
+    data: [shared.box, data, h('h3', {}, 'Start over'), card(
       field('Reset stats', 'Deletes your Mind history, personal bests and skill ratings. Can’t be undone.', h('button', { class: 'btn small danger', type: 'button', onclick: async () => { if (!confirm('Delete all stats, history and ratings?')) return; await window.api.resetStats(); toast('Stats reset.'); } }, 'Reset stats')),
       field('Reset settings', 'Everything on these pages goes back to how it came. Your data stays.', h('button', { class: 'btn small', type: 'button', onclick: async () => { if (!confirm('Put all settings back to how they came?')) return; state.settings = await window.api.resetSettings(); location.reload(); } }, 'Reset settings')))],
     about: [card(field(`${info.name} ${info.version}`, updaterLine, h('div', { class: 'row' }, h('button', { class: 'btn small', type: 'button', onclick: () => window.api.checkForUpdates() }, 'Check now'), restartBtn)), field('Update by itself', 'Downloads in the background and installs when you quit.', toggle('autoUpdate')),
@@ -136,7 +138,7 @@ export async function renderSettings(el, params) {
   });
   el.append(page);
   show();
-  return () => { preview?.destroy(); preview = null; unbook?.(); off(); applyLook(); }; // a preview that wasn't saved is taken back
+  return () => { preview?.destroy(); preview = null; unbook?.(); off(); shared.off(); applyLook(); }; // a preview that wasn't saved is taken back
 }
 
 /** Glass: how much of it, and how clear, with something behind to try it on. */
