@@ -8,6 +8,7 @@
 // PART=12 is what 3.5 added: lists and steps, planning a week, a day, the focus room, number goals, a board, pictures in notes, the month.
 // PART=13 is what 4.0 added: the daily five, paths, milestones, your own chess games, the story, the light and the small window.
 // PART=14 is Work: applications, interviews, reports, its settings.
+// PART=15 is 5.1: the same data on two computers, through a folder that stands in for OneDrive.
 // PART=7 is what 3.0 added: coming back after days away.
 // LIFE_OUT=folder for screenshots, SIZE=1920x1080, THEME=sand
 const { app, BrowserWindow } = require('electron'); const fs = require('fs'); const os = require('os'); const path = require('path');
@@ -41,7 +42,7 @@ async function go(win) {
     await l.addItem('Fix the shelf'); await l.addItem('Comprar flores'); await l.top(t, 1, { text: 'Finish the report' }); await l.metric(t, 'water', 3);
     for (let i = 0; i < 7; i++) await l.metric(day(-i), 'sleep_min', 390 + ((i * 47) % 120)); await l.addMetric(t, 'move_min', 15); await l.metric(t, 'mood', 4); await l.addCounter('No scrolling in bed'); await l.addBook({ title: 'A long book', pages: 400 }); await l.line(day(-1), 'Rain all day, and it was fine.'); await l.word(new Date().getFullYear(), 'Steady'); await l.saveGoal(new Date().getFullYear(), { title: 'Learn the piano', nextAction: 'Book a first lesson' });
     await api.meds.save({ active: true, name: 'Sample', strength: '10 mg', schedule: { kind: 'daily', times: ['23:58'], amount: '1 tablet', instructions: 'with food', valid_from: t } }); return 1; })()`);
-  await ({ 1: dayAndWeek, 2: yearAndMore, 3: gymAndPhone, 4: homeAndLooks, 5: morning, 6: moreLife, 9: moreLife2, 7: comeBack, 8: simple, 10: dayLine, 11: body, 12: planning, 13: finish, 14: workSpace }[PART] || dayAndWeek)();
+  await ({ 1: dayAndWeek, 2: yearAndMore, 3: gymAndPhone, 4: homeAndLooks, 5: morning, 6: moreLife, 9: moreLife2, 7: comeBack, 8: simple, 10: dayLine, 11: body, 12: planning, 13: finish, 14: workSpace, 15: sharedFolder }[PART] || dayAndWeek)();
   console.log(`done: ${good} good, ${bad} bad`);
 
   async function gymAndPhone() {
@@ -445,6 +446,31 @@ async function go(win) {
     await at('#/life/review/month'); await press('Bed earlier'); await press('Keep it', '.mr-change .actions'); ok('the month, and one thing to change', await js("api.life.monthReview('').then((m) => m.change === 'Bed earlier' && Boolean(m.doneAt))"));
   }
   // What 5.0 added: Work.
+  async function sharedFolder() {
+    const at = (hash) => js(`location.hash = ${JSON.stringify(hash)}; 0`).then(() => wait(900)); const has = (re, where = '#view') => js(`${re}.test(document.querySelector('${where}').innerText)`); const M = (p) => require(`../src/main/${p}`);
+    const press = async (text, where = '#view') => { const done = await js(`(() => { const b = [...document.querySelectorAll('${where} button')].find((x) => x.textContent.trim().startsWith(${JSON.stringify(text)}) && !x.closest('[hidden]')); b?.click(); return Boolean(b); })()`); await wait(500); return done; };
+    const until = async (re, where) => { for (let i = 0; i < 40; i++) { if (await has(re, where)) return true; await wait(250); } return false; };
+    const cloud = fs.mkdtempSync(path.join(os.tmpdir(), 'mgt-cloud-')); delete process.env.OneDriveConsumer; process.env.OneDrive = cloud; const folder = path.join(cloud, 'Forty');
+    await at('#/settings/data'); await shot('off'); ok('it offers OneDrive, and nothing is shared yet', await has('/On all your computers[\\s\\S]*Use OneDrive/') && !fs.existsSync(folder));
+    await press('Use OneDrive'); await shot('ask'); ok('first it says what that means', await has('/aren’t encrypted[\\s\\S]*API keys/', 'dialog[open]') && !fs.existsSync(folder)); await press('Start with OneDrive', 'dialog[open]');
+    ok('it’s on', await until('/In step since today/')); await shot('on'); ok('a backup was made first', await js('api.dataStatus().then((d) => d.backups.some((b) => b.kind === "before"))')); ok('only its own files are in the folder', fs.readdirSync(folder).sort().map((x) => x.slice(0, 4)).join() === 'READ,pc-' + fs.readdirSync(folder).find((x) => x.startsWith('pc-'))[3]);
+    // another computer: the same code, its own data folder
+    const other = fs.mkdtempSync(path.join(os.tmpdir(), 'mgt-other-')); const key = (t = Date.now()) => new Date(t).toLocaleDateString('sv'); const life = new (M('life/db.js').LifeDb)(other); const { Sync } = M('core/sync/sync.js'); const { Learning } = M('gym/learning.js'); const learning = new Learning(other); const stats = new (M('gym/stats.js').Stats)(other, { dateKey: key }); const store = new (M('core/store.js').Store)(other);
+    const v = M('life/db.js').MIGRATIONS.length; const pc = new Sync({ dir: other, app: '5.1.0', schema: v, host: 'LAPTOP', parts: [M('life/shared.js').lifePart({ life, version: v }), M('gym/shared.js').mindPart({ dir: other, store, stats, ratings: new (M('gym/rating.js').Ratings)(other, { dateKey: key }), daily: new (M('gym/daily.js').Daily)(other, { dateKey: key }), ownChess: new (M('gym/own-chess.js').OwnChess)(other), learning, media: new (M('gym/media.js').Media)(other, { learning }) })] });
+    pc.start(folder); await pc.tick(); const q = (sql, ...a) => life.db.prepare(sql).all(...a); const theme = await js('api.getSettings().then((x) => x.theme)');
+    ok('the other one has the plans, the medicine and the look', q("SELECT 1 FROM plans WHERE title = 'Team call'").length === 1 && q("SELECT 1 FROM medicines WHERE name = 'Sample'").length === 1 && store.get().theme === theme);
+    const today = await js('api.life.today().then((d) => d.date)'); const glasses = await js('api.life.today().then((d) => d.water)'); await at('#/life/today');
+    const plan = q("SELECT * FROM plans WHERE title = 'Walk'")[0]; life.db.prepare("UPDATE plans SET title = 'Walk by the river' WHERE id = ?").run(plan.id); life.db.prepare("INSERT INTO drinks (id, date, at, kind, ml, glasses) VALUES (?, ?, ?, 'water', NULL, 1)").run(Date.now() * 1000, today, Date.now()); life.db.prepare("UPDATE metrics SET value = value + 1 WHERE date = ? AND kind = 'water'").run(today); store.set({ theme: theme === 'forest' ? 'dusk' : 'forest' }); await pc.tick();
+    ok('what it changed shows up here by itself', await until('/Walk by the river/')); ok('the glass counts', await js('api.life.today().then((d) => d.water)') === glasses + 1); ok('and so does the theme', await js('document.documentElement.dataset.theme') === store.get().theme); await shot('today');
+    // the same thing changed on both
+    life.db.prepare("UPDATE plans SET title = 'Walk to the lake' WHERE id = ?").run(plan.id); pc.scan(); await wait(60); await js(`api.life.editPlan(${JSON.stringify(plan.id)}, '${today}', { title: 'Walk home' }, 'all')`); await js('api.sync.now()'); await pc.tick(); await js('api.sync.now()');
+    const mine = q('SELECT title FROM plans WHERE id = ?', plan.id)[0].title; ok(`the newest counts on both (${mine})`, mine === await js(`api.life.today().then((d) => JSON.stringify(d).match(/Walk (home|to the lake)/)?.[0])`));
+    await at('#/settings/data'); ok('the other computer is named', await until('/LAPTOP, last change today/')); ok('the older one is kept', await press('Look')); await shot('older'); ok('it says what and from where', await has('/Walk to the lake[\\s\\S]*Plan[\\s\\S]*from LAPTOP/', 'dialog[open]')); await press('Use this one', 'dialog[open]'); await wait(1200); await js('api.sync.now()'); await pc.tick(); ok('and comes back, everywhere', q('SELECT title FROM plans WHERE id = ?', plan.id)[0].title === 'Walk to the lake');
+    // the folder goes away and comes back
+    fs.renameSync(folder, `${folder}-x`); await js('api.sync.now()'); ok('no folder: it says so and goes on', await until('/isn’t there right now/')); await shot('away'); await js("api.life.addItem('While away')"); fs.renameSync(`${folder}-x`, folder); await js('api.sync.now()'); await pc.tick(); ok('and catches up', q("SELECT 1 FROM list_items WHERE text = 'While away'").length === 1 && await until('/In step since/'));
+    await press('Stop sharing'); await press('Stop sharing', 'dialog[open]'); ok('stopping leaves everything where it is', await until('/Use OneDrive/') && fs.existsSync(folder) && await js('api.life.today().then((d) => d.plans.length > 0)')); pc.close(); life.close();
+  }
+
   async function workSpace() {
     const at = (hash) => js(`location.hash = ${JSON.stringify(hash)}; 0`).then(() => wait(900)); const has = (re) => js(`${re}.test(document.querySelector('#view').innerText)`); const count = (sel) => js(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
     const press = async (text, where = '#view') => { const done = await js(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(where)} + ' :is(button, a, summary)')].find((x) => x.checkVisibility() && (x.textContent.trim().startsWith(${JSON.stringify(text)}) || x.getAttribute('aria-label')?.startsWith(${JSON.stringify(text)}))); if (b) b.click(); return Boolean(b); })()`); if (!done) ok(`there is a button “${text}”`, false); await wait(700); };

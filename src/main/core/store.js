@@ -196,6 +196,10 @@ function clampInt(v, min, max) {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
 }
 
+// These belong to one computer; everything else is shared with your other ones (core/sync, gym/shared.js).
+const OF_THIS_PC = ['glass', 'windowBounds', 'small', 'smallTop', 'smallNames', 'smallAt', 'trayIcon', 'launchAtLogin', 'closeAction', 'persistNotice', 'trayNoticeShown', 'relaunchHidden',
+  'dailyReminderTime', 'habitDefaults', 'bar', 'welcomed', 'knowsName', 'lastSeenVersion', 'taskbarProgress', 'safeMaximize', 'allowFullscreen', 'offlineMode', 'aiEnabled', 'autoUpdate', 'reminderVolume'];
+
 class Store {
   /** @param {string|null} dir app-data folder; null keeps everything in memory (tests) */
   constructor(dir, { firstRun = {} } = {}) {
@@ -245,4 +249,4 @@ class Store {
   }
 }
 
-module.exports = { Store, DEFAULTS, THEMES, SOUNDS, DIFFICULTY_MODES, CLOSE_ACTIONS, HABIT_DEFAULTS };
+module.exports = { Store, DEFAULTS, OF_THIS_PC, THEMES, SOUNDS, DIFFICULTY_MODES, CLOSE_ACTIONS, HABIT_DEFAULTS };

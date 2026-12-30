@@ -59,14 +59,14 @@ export async function dataSection(field) {
     ], { label: 'Restore a backup' });
     if (!id) return;
     const b = backups.find((x) => x.id === id);
-    if (await ask('Go back to this backup?', `Everything returns to how it was on ${niceDate(b.date)} at ${b.time}. Forty restarts.`, 'Restore and restart')) await window.api.restoreBackup(id);
+    if (await ask('Go back to this backup?', `Everything returns to how it was on ${niceDate(b.date)} at ${b.time}${(await window.api.sync.status())?.on ? ', on your other computers too' : ''}. Forty restarts.`, 'Restore and restart')) await window.api.restoreBackup(id);
   }
 
   async function importFile() {
     const s = await window.api.pickImport();
     if (!s) return;
     const parts = [[s.rounds, 'round'], [s.cards, 'review card'], [s.medicines, 'medicine'], [s.doses, 'dose event'], [s.plans, 'plan'], [s.habits, 'habit'], [s.notes, 'note'], [s.jobs, 'job application']].filter(([n]) => n).map(([n, w]) => plural(n, w));
-    if (await ask('Replace your data with this file?', [`${s.file}${s.exportedAt ? `, exported ${niceDate(s.exportedAt.slice(0, 10))}` : ''}: ${parts.join(', ') || 'no entries'}.`, 'A copy of what you have now is saved first. Forty restarts.'], 'Import and restart')) await window.api.importPicked();
+    if (await ask('Replace your data with this file?', [`${s.file}${s.exportedAt ? `, exported ${niceDate(s.exportedAt.slice(0, 10))}` : ''}: ${parts.join(', ') || 'no entries'}.`, (await window.api.sync.status())?.on ? 'Your other computers get it too. A copy of what you have now is saved first. Forty restarts.' : 'A copy of what you have now is saved first. Forty restarts.'], 'Import and restart')) await window.api.importPicked();
   }
 
   async function draw() {
@@ -76,7 +76,7 @@ export async function dataSection(field) {
       d.lifeOpen ? null : h('p', { class: 'g-msg bad' }, `The Life database isn’t open: ${d.lifeError}`),
       field('Backups', last ? `Made every day, 14 kept. Last: ${niceDate(last.date)}, ${last.time}.` : 'Made every day, 14 kept. None yet.',
         h('div', { class: 'row' }, button('Back up now', async () => { await window.api.backupNow(); toast('Backed up.'); await draw(); }), d.backups.length ? button('Restore…', () => chooseBackup(d.backups)) : null)),
-      field('Move to another PC', 'One file with everything from Life, Work and Mind. It isn’t encrypted and includes your medicines, mood and job applications, so keep it somewhere private. Saved API keys are left out.',
+      field('Move to another PC', 'For once, without a shared folder. One file with everything from Life, Work and Mind. It isn’t encrypted and includes your medicines, mood and job applications, so keep it somewhere private. Saved API keys are left out.',
         h('div', { class: 'row' }, button('Export…', async () => { const f = await window.api.exportAll(); if (f) toast(`Saved as ${f}.`); }), button('Import…', importFile))),
       field('Data folder', d.folder, button('Open', () => window.api.openDataFolder())));
   }

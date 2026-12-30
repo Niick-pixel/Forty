@@ -136,6 +136,8 @@ contextBridge.exposeInMainWorld('api', {
   importPicked: call('data:import'),
   openDataFolder: call('data:openFolder'),
   onStorageIssues: on('storage:issues'),
+  sync: Object.fromEntries(['status', 'use', 'now', 'stop', 'answer', 'older', 'bring', 'open'].map((n) => [n, call(`sync:${n}`)])),
+  onSyncChanged: on('sync:changed'),
 
   // app
   info: call('app:info'),

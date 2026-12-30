@@ -82,4 +82,14 @@ Do this only after A went well, once the new version is released.
 | 36 | Drag a job to another column with the mouse, and with a finger if the screen has touch | It moves, and *Undo* takes it back |
 | 37 | *Settings, Applications, Save as a CSV file*, then open it in Excel | Columns and accents are right |
 
+## F. Two computers
+
+| # | Do this | The goal |
+| --- | --- | --- |
+| 38 | *Settings, Your data, Use OneDrive* on the first computer | *In step since …*, and a *Forty* folder in OneDrive |
+| 39 | The same on the second one, after OneDrive has finished | Everything is there, and the first computer is named |
+| 40 | Tick something on one, wait a minute | It's ticked on the other |
+| 41 | Let a medicine ring on both, answer on one | The other one stops by itself a little later |
+| 42 | Switch off the internet on one, change things on both, switch it on again | Both have everything |
+
 Tell me the number and what happened for anything that doesn't match, and I'll fix it.
