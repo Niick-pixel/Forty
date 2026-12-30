@@ -4,15 +4,11 @@ import { h, fill, toast } from '../ui/dom.js';
 import { sheet, choices } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { cleanRule, describeRule, weekday } from '../../shared/recurrence.js';
+import { reason, act, field, field2, nice, undoToast } from '../ui/forms.js';
 
-export const reason = (err) => String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
-export const act = (fn) => async (...a) => { try { return await fn(...a); } catch (err) { toast(reason(err), 6000); return undefined; } };
-export const field = (label, control, hint) => h('label', { class: 'f' }, h('span', {}, label), control, hint ? h('small', { class: 'muted' }, hint) : null);
-/** The same, around several buttons. */
-export const field2 = (label, control) => h('div', { class: 'f' }, h('span', {}, label), control);
+export { reason, act, field, field2, nice, undoToast };
 export const LEVELS = [['quiet', 'Quiet', 'Shows in the app only'], ['nudge', 'Nudge', 'One notification with a sound'], ['nag', 'Nag', 'Repeats, louder each time, until it’s done or snoozed'], ['never', 'Never stop', 'The full alarm. It rings until you answer']];
 const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
-export const nice = (date) => new Date(`${date}T12:00`).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short' });
 export const loadText = (l) => { const about = (n) => howLong(Math.max(5, Math.round(n / 5) * 5)); return !l?.why ? '' : `About ${about(l.likely)} planned${l.unknown ? `, and ${l.unknown} more without a length` : ''}. ${l.why === 'time' ? (l.left ? `Until bed you have ${howLong(l.left)}.` : 'It’s past your bedtime.') : `On most days you finish under ${about(l.usual)}.`}`; };
 export const howLong = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}`);
 
@@ -52,7 +48,6 @@ export const askScope = (verb) => sheet((close) => [h('h2', {}, `${verb} which o
   h('div', { class: 'menu' }, [['one', 'Only this one'], ['following', 'This one and the ones after it'], ['all', 'All of them']].map(([v, t], i) => h('button', { type: 'button', autofocus: i === 0, onclick: () => close(v) }, t))),
   h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'))], { label: `${verb} which ones?` });
 
-export const undoToast = (text, undo) => toast([text, ' ', h('button', { class: 'btn small', type: 'button', style: { marginLeft: '10px' }, onclick: (e) => { e.currentTarget.closest('.toast').remove(); act(undo)(); } }, 'Undo')], 7000);
 
 /** The notes linked to a plan or goal, and a button to write one. */
 export function aboutRow(kind, id, title, close = () => {}) {

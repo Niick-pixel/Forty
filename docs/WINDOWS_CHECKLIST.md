@@ -73,4 +73,13 @@ Do this only after A went well, once the new version is released.
 | 27 | *Customize* on Home: drag a card, pull its corner, press Done, restart Forty | The page is how you left it |
 | 28 | Start a focus session, put the PC to sleep for a few minutes | The timer stands still while it sleeps |
 
+## E. Work
+
+| # | Do this | The goal |
+| --- | --- | --- |
+| 34 | *Work, New*: paste the link of a job on a company's own site | The form fills itself in. If not, it says why, and pasting the text works |
+| 35 | The same with a LinkedIn link | It says LinkedIn doesn't let apps read its pages |
+| 36 | Drag a job to another column with the mouse, and with a finger if the screen has touch | It moves, and *Undo* takes it back |
+| 37 | *Settings, Applications, Save as a CSV file*, then open it in Excel | Columns and accents are right |
+
 Tell me the number and what happened for anything that doesn't match, and I'll fix it.

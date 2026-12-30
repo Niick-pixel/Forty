@@ -34,6 +34,8 @@ const { LifeDb } = require('./life/db');
 const { Meds } = require('./life/meds');
 const { registerLifeIpc, registerSpaceIpc } = require('./life/ipc');
 const { Calendars } = require('./life/calendars');
+const { Work } = require('./work/work');
+const { registerWorkIpc } = require('./work/ipc');
 const { LifeSpace } = require('./life/space');
 const { createCapture } = require('./life/capture-window');
 const { createSmall } = require('./life/small-window');
@@ -102,6 +104,7 @@ let alarmWindows = null;
 let helpers = null;
 let phone = null;
 let space = null; // everything in Life except medicine; null if life.db couldn't be opened
+let work = null; // job applications; in life.db too
 let capture = null;
 let small = null; // the small window for the desktop
 let toasts = null; // Life's reminders, with buttons
@@ -398,7 +401,7 @@ function tickLife() {
       toasts.remind(n);
       broadcast('life:nag', { sound: s.reminderSound === 'none' ? 'chime' : s.reminderSound, volume: n.volume });
     }
-    toasts.keep(space.waiting().map((n) => n.key));
+    toasts.keep(space.waiting({ all: true }).map((n) => n.key));
   } catch (err) { console.error('life reminders:', err.message); }
 }
 
@@ -438,6 +441,8 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
     const set = store.get(); broadcast('life:nag', { sound: set.reminderSound === 'none' ? 'chime' : set.reminderSound, volume: set.reminderVolume });
   } }) : null;
   if (space) {
+    work = new Work({ life, changed: () => { broadcast('work:changed'); broadcast('life:changed'); } });
+    space.extra = work; // interviews in the calendar, and Work's reminders
     toasts = new Toasts({
       direct: isWindows, open: openAt,
       make: (opts) => (Notification.isSupported() ? new Notification(opts) : null),
@@ -552,7 +557,21 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
     fs.writeFileSync(filePath, bytes);
     return path.basename(filePath);
   };
-  registerSpaceIpc({ ipcMain: ipc, space, alarms, capture, saveFile, safety: () => { try { backups.create('before'); } catch (err) { report({ kind: 'backup-failed', file: 'before', detail: err.message }); } } });
+  const safety = () => { try { backups.create('before'); } catch (err) { report({ kind: 'backup-failed', file: 'before', detail: err.message }); } };
+  registerSpaceIpc({ ipcMain: ipc, space, alarms, capture, saveFile, safety });
+  // A job's page is read with a session of its own: no cookies, nothing kept, and nothing in the request that says who's asking.
+  const jobNet = session.fromPartition('work-read'); jobNet.setUserAgent(jobNet.getUserAgent().split(' ').filter((x) => !x.includes('/') || /^(Mozilla|AppleWebKit|Chrome|Safari)\//.test(x)).join(' '));
+  registerWorkIpc({ ipcMain: ipc, work, safety,
+    net: { fetch: (url, opts) => jobNet.fetch(url, opts), allowed: () => (DEMO ? 'Not in the demo.' : store.get().offlineMode ? 'Offline mode is on in Settings.' : !net.isOnline() ? 'There’s no internet right now.' : null) },
+    open: (url) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); },
+    saveCsv: async (text) => { const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), 'Job applications.csv'), filters: [{ name: 'CSV', extensions: ['csv'] }] }); if (canceled || !filePath) return null; fs.writeFileSync(filePath, text); return path.basename(filePath); },
+    openCsv: async () => {
+      const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Bring in a list of applications', properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv', 'tsv', 'txt'] }] }); if (canceled || !filePaths[0]) return null;
+      if (fs.statSync(filePaths[0]).size > 20e6) throw new Error('This file is too big for a list of jobs.');
+      const b = fs.readFileSync(filePaths[0]); let text = b.toString('utf8'); if (b[0] === 0xff && b[1] === 0xfe) text = b.toString('utf16le'); else if (text.includes('\ufffd')) text = b.toString('latin1'); // Excel saves both
+      return { name: path.basename(filePaths[0]), text };
+    },
+  });
   small.apply();
   if (space && !DEMO) capture.setKey(space.me().captureKey);
 

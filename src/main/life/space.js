@@ -60,11 +60,12 @@ class LifeSpace {
     this.again = new Again(life, { now });
     this.#oneToday();
     this.calendars = null; // your real calendar, if there is one (see main.js)
+    this.extra = null; // another space with dates and reminders: { events(from, to), items() }. Life only knows this much about it
     this.version = 0;
   }
 
   /** What your real calendar says, if you added one. Read-only. */
-  events(from, to) { return this.calendars?.between(from, to) || []; }
+  events(from, to) { const own = this.calendars?.between(from, to) || []; const more = this.extra?.events(from, to) || []; return more.length ? [...own, ...more].sort((a, b) => a.date.localeCompare(b.date) || String(a.time || '').localeCompare(String(b.time || ''))) : own; }
 
   /** Finishing a focus session can tick the task it was about. If the task is gone, that's fine. */
   #focusDone({ kind, ref_id: ref, ref_date: on }) {
@@ -567,6 +568,7 @@ class LifeSpace {
       out.push({ key, level: 'nudge', at: late(nine), until: x.days ? momentOf(x.next, '00:00') : end, title: x.days ? `${x.title}, ${x.days === 1 ? 'tomorrow' : `in ${x.days} days`}` : `Today: ${x.title}`, body: new Date(`${x.next}T12:00`).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' }), done: ['date', key, day] });
     }
     if (me.reviewDay !== null && weekday(day) === me.reviewDay) { const w = this.reviews.due(day, me.reviewDay); if (w) out.push({ key: `review|${w}`, level: 'nudge', at: late(momentOf(day, me.reviewAt)), until: end, title: 'Your weekly review', body: 'Five minutes: what went well, what slipped, and three things for next week.', done: ['review', w, day] }); }
+    if (this.extra) out.push(...this.extra.items());
     return out;
   }
 
@@ -577,13 +579,14 @@ class LifeSpace {
     let next = {}; const say = [];
     for (const it of items) { const r = decide({ items: [it], log, now, everyMin: it.every || every, quietStart, quietEnd }); say.push(...r.say); next = { ...next, ...r.log }; }
     if (JSON.stringify(next) !== JSON.stringify(log)) { this.life.setSetting('nags', next); this.changed(); }
+    for (const it of say) it.told?.();
     return say;
   }
 
-  /** What's reminding you right now, for the page. */
-  waiting() {
+  /** What's reminding you right now. The page only shows what's Life's own; all: for the notifications. */
+  waiting({ all = false } = {}) {
     const log = this.life.getSetting('nags', {}); const now = this.now();
-    return this.#items().filter((i) => log[i.key]?.n && !(log[i.key].snoozed > now) && now >= i.at && now < i.until).map(({ key, title, body, done }) => ({ key, title, body, done }));
+    return this.#items().filter((i) => (all || !i.away) && log[i.key]?.n && !(log[i.key].snoozed > now) && now >= i.at && now < i.until).map(({ key, title, body, done }) => ({ key, title, body, done }));
   }
 
   snoozeNag(key, minutes = 30) {
@@ -614,6 +617,7 @@ class LifeSpace {
       if (p?.repeats) this.plans.remove(a, b, 'one'); else this.plans.postpone(a, b, addDays(day, 1));
       this.touch(); return { say: p?.repeats ? `Skipped today: ${it.title}` : `Moved to tomorrow: ${it.title}`, undo: this.plans.last() };
     }
+    if (it.away) { this.hushNag(key); return { go: a }; }
     if (kind === 'checkin') return { go: '#/life/today?ask=checkin' };
     if (kind === 'midday') { this.hushNag(key); return { go: '#/life/today' }; }
     if (kind === 'routine') { this.hushNag(key); return { go: `#/life/routine/${a}?play=1` }; }

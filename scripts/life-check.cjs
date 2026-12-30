@@ -7,6 +7,7 @@
 // PART=10 is what 3.3 added. PART=11 is what 3.4 added: drinks, sleep times, moving, tags, counting, habits with numbers, books, a month of medicine, the sheet for the doctor.
 // PART=12 is what 3.5 added: lists and steps, planning a week, a day, the focus room, number goals, a board, pictures in notes, the month.
 // PART=13 is what 4.0 added: the daily five, paths, milestones, your own chess games, the story, the light and the small window.
+// PART=14 is Work: applications, interviews, reports, its settings.
 // PART=7 is what 3.0 added: coming back after days away.
 // LIFE_OUT=folder for screenshots, SIZE=1920x1080, THEME=sand
 const { app, BrowserWindow } = require('electron'); const fs = require('fs'); const os = require('os'); const path = require('path');
@@ -40,7 +41,7 @@ async function go(win) {
     await l.addItem('Fix the shelf'); await l.addItem('Comprar flores'); await l.top(t, 1, { text: 'Finish the report' }); await l.metric(t, 'water', 3);
     for (let i = 0; i < 7; i++) await l.metric(day(-i), 'sleep_min', 390 + ((i * 47) % 120)); await l.addMetric(t, 'move_min', 15); await l.metric(t, 'mood', 4); await l.addCounter('No scrolling in bed'); await l.addBook({ title: 'A long book', pages: 400 }); await l.line(day(-1), 'Rain all day, and it was fine.'); await l.word(new Date().getFullYear(), 'Steady'); await l.saveGoal(new Date().getFullYear(), { title: 'Learn the piano', nextAction: 'Book a first lesson' });
     await api.meds.save({ active: true, name: 'Sample', strength: '10 mg', schedule: { kind: 'daily', times: ['23:58'], amount: '1 tablet', instructions: 'with food', valid_from: t } }); return 1; })()`);
-  await ({ 1: dayAndWeek, 2: yearAndMore, 3: gymAndPhone, 4: homeAndLooks, 5: morning, 6: moreLife, 9: moreLife2, 7: comeBack, 8: simple, 10: dayLine, 11: body, 12: planning, 13: finish }[PART] || dayAndWeek)();
+  await ({ 1: dayAndWeek, 2: yearAndMore, 3: gymAndPhone, 4: homeAndLooks, 5: morning, 6: moreLife, 9: moreLife2, 7: comeBack, 8: simple, 10: dayLine, 11: body, 12: planning, 13: finish, 14: workSpace }[PART] || dayAndWeek)();
   console.log(`done: ${good} good, ${bad} bad`);
 
   async function gymAndPhone() {
@@ -215,7 +216,7 @@ async function go(win) {
     const steps = await js('api.life.year(new Date().getFullYear()).then((y) => api.life.path(y.goals[0].id)).then((p) => p.steps.length)'); ok(`a number becomes steps by month (${steps})`, steps === 12 - new Date().getMonth());
     await js('document.querySelector(".month.now [aria-label^=Plan]").click()'); await wait(500); ok('a step lands on today’s plan', await js('api.life.today().then(async (d) => { const p = d.plans.find((x) => /lessons/.test(x.title)); await api.life.donePlan(p.id, p.date, true); return Boolean(p); })')); await wait(500); await shot('goal'); ok('and ticking it there moves the goal', await js(`/^${Math.round(100 / steps)}$/.test(document.querySelector(".goal-page .ring .figure").textContent)`));
     // --- settings
-    await at('#/settings'); await shot('settings'); ok('settings are sorted', await js('document.querySelectorAll(".set-nav a").length === 15 && [...document.querySelectorAll(".set-part")].filter((x) => !x.hidden).length === 1'));
+    await at('#/settings'); await shot('settings'); ok('settings are sorted', await js('document.querySelectorAll(".set-nav a").length === 16 && [...document.querySelectorAll(".set-part")].filter((x) => !x.hidden).length === 1'));
     await js('(() => { const i = document.querySelector(".set-nav input"); i.value = "tray icon"; i.dispatchEvent(new Event("input")); })()'); await wait(200); await shot('settings-search'); ok('search finds one in any category', await js('[...document.querySelectorAll(".set-part .field")].filter((x) => x.offsetParent).some((x) => /^Tray icon/.test(x.innerText))'));
     await press('Personalization'); await wait(300); await js('document.querySelector("[aria-label=\\"Colour #4cc9e0\\"]").click()'); await wait(400); ok('your own colour', await js('api.getSettings().then((s) => s.look.accentLife === "#4cc9e0" && document.documentElement.style.getPropertyValue("--accent") !== "")'));
     await js('(() => { const i = document.querySelector("[aria-label=\\"Name this setup\\"]"); i.value = "Mine"; i.form.requestSubmit(); })()'); await wait(400); await press('Reset the look'); await wait(400); ok('back to the theme’s', await js('document.documentElement.style.getPropertyValue("--accent") === ""')); await press('Use it'); await wait(500); ok('a saved setup comes back', await js('api.getSettings().then((s) => s.look.accentLife === "#4cc9e0")')); await shot('settings-personal');
@@ -442,6 +443,38 @@ async function go(win) {
     await press('Add “Send the minutes”'); ok('a line becomes a to-do', (await todo()).someday.some((x) => x.text === 'Send the minutes'));
     // the month
     await at('#/life/review/month'); await press('Bed earlier'); await press('Keep it', '.mr-change .actions'); ok('the month, and one thing to change', await js("api.life.monthReview('').then((m) => m.change === 'Bed earlier' && Boolean(m.doneAt))"));
+  }
+  // What 5.0 added: Work.
+  async function workSpace() {
+    const at = (hash) => js(`location.hash = ${JSON.stringify(hash)}; 0`).then(() => wait(900)); const has = (re) => js(`${re}.test(document.querySelector('#view').innerText)`); const count = (sel) => js(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
+    const press = async (text, where = '#view') => { const done = await js(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(where)} + ' :is(button, a, summary)')].find((x) => x.checkVisibility() && (x.textContent.trim().startsWith(${JSON.stringify(text)}) || x.getAttribute('aria-label')?.startsWith(${JSON.stringify(text)}))); if (b) b.click(); return Boolean(b); })()`); if (!done) ok(`there is a button “${text}”`, false); await wait(700); };
+    const put = (sel, v) => js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.focus(); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); })()`); const jobs = () => js('api.work.page().then((p) => p.jobs)');
+    const field = (label, v) => js(`(() => { const e = [...document.querySelectorAll('dialog label')].find((x) => x.textContent.trim().startsWith(${JSON.stringify(label)})).querySelector('input, select, textarea'); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    const save = async () => { await js("document.querySelector('dialog[open] button[type=submit]').click()"); await wait(700); };
+    // an empty Work, and the first job from the text of an advert
+    await at('#/work'); ok('Work opens on its applications', await js("location.hash === '#/work/jobs' && document.documentElement.dataset.space === 'work'")); await shot('work-empty'); await js("document.querySelector('.btn.primary.new').click()"); await wait(600);
+    await put('dialog .paste textarea', 'Support engineer\nQuill Systems\nHeredia, Costa Rica (Remote)\n\nRequirements:\n• Fluent English\n• SQL\n• Power BI\n\nBenefits\n• Fruit\nSalary: $2,000 - $2,600 per month'); await press('Read it', 'dialog'); await shot('work-form'); await save(); await wait(500); let [j] = await jobs();
+    ok('the advert filled in the form', j?.company === 'Quill Systems' && j.title === 'Support engineer' && j.mode === 'remote' && j.pay.min === 2000 && j.wants.n === 3 && j.stage === 'applied'); ok('saving opens its page', await js(`location.hash === '#/work/job/${j?.id}'`)); await at('#/work/jobs'); ok('it is on the board', await count('.job-card') === 1);
+    await js("document.querySelector('.btn.primary.new').click()"); await wait(600); await field('Company', 'QUILL SYSTEMS'); await field('Job', 'support engineer'); await wait(700); ok('the same job again is noticed', await js("!document.querySelector('.twin').hidden && document.querySelector('.twin').classList.contains('same')")); await press('Cancel', 'dialog'); await at('#/work/jobs');
+    // drag it on, the way a hand does
+    const box = (sel) => js(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: Math.round(r.x + 60), y: Math.round(r.y + 20) }; })()`); const mouse = (type, p, o = {}) => win.webContents.sendInputEvent({ type, x: p.x, y: p.y, button: 'left', clickCount: 1, ...o });
+    const a = await box('.job-card'); const b = await box('.job-col:nth-child(3) .job-cards'); mouse('mouseMove', a); mouse('mouseDown', a); for (let i = 1; i <= 8; i++) { mouse('mouseMove', { x: Math.round(a.x + ((b.x - a.x) * i) / 8), y: Math.round(a.y + ((b.y - a.y) * i) / 8) }, { modifiers: ['leftButtonDown'] }); await wait(40); } mouse('mouseUp', b); await wait(900);
+    ok('dragged to Screening', (await jobs())[0].stage === 'screening'); await js("[...document.querySelectorAll('.toast button')].find((x) => /Undo/.test(x.textContent))?.click()"); await wait(700); ok('and taken back', (await jobs())[0].stage === 'applied');
+    // its page
+    await js("document.querySelector('.job-card a').click()"); await wait(900); ok('a card opens the job', await has('/What they ask for[\\s\\S]*Power BI/')); await js("[...document.querySelectorAll('.want')].at(-1).querySelectorAll('.choices button')[2].click()"); await wait(500); ok('one skill is missing', await has('/1 missing/'));
+    await press('They wrote'); await put('dialog textarea', 'They will call'); await save(); ok('a note is in the story', await has('/They wrote[\\s\\S]*They will call/')); await press('The advert'); ok('the advert is kept', await js("/Fluent English/.test(document.querySelector('dialog .ad-text').textContent)")); await press('Close', 'dialog');
+    const soon = await js("(() => { const d = new Date(); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })()");
+    await press('Interview', '.adds'); await field('Day', soon); await field('Time', '10:00'); await save(); await shot('work-job'); [j] = await jobs(); ok('an interview moves the job on', j.stage === 'interview' && Boolean(j.next));
+    // interviews, and Life's calendar
+    await at('#/work/interviews'); ok('it is under Interviews, with things to prepare', await count('.talk-prep .item') >= 3); await js("document.querySelector('.talk-prep .check').click()"); await wait(500); ok('one is ready', await count('.talk-prep .item.done') === 1); await shot('work-talks');
+    await at(`#/life/plan?view=week&from=${soon}`); ok('Life’s week shows the interview', await js("/Quill/.test(document.querySelector('#view').textContent)")); await at('#/life/today'); ok('Life shows no application', !await has('/Support engineer/'));
+    // a rejection, and the reports
+    await at(`#/work/job/${j.id}`); await press('Rejected', '.ends'); if (await count('dialog[open]')) { await js("document.querySelector('dialog .choices button').click()"); await wait(700); } [j] = await jobs(); ok('rejected, with where it was', j.stage === 'rejected' && j.reached === 'interview');
+    await at('#/work/results'); ok('the report says who, and that it is too early', await has('/Too early[\\s\\S]*Quill Systems/')); await js(require('./work-demo.cjs').page); await at('#/work/jobs'); await at('#/work/results'); ok('with more of them come the rates', await has('/%/') && !await has('/Too early/')); ok('and the picture', await count('.flow .band') > 6); await shot('work-results');
+    // the list, and Settings
+    await at('#/work/jobs'); await press('List'); await put('.job-tools input', 'quill'); await wait(500); ok('the list finds it', await count('.job-row') === 2); await press('Board'); await at('#/settings/work'); ok('Settings has its reminders and CVs', await has('/Follow up after/') && await js("[...document.querySelectorAll('#view input')].some((x) => x.value === 'Support, short')")); await js("document.querySelector('[aria-label^=\"Follow up after\"]').value = 10; document.querySelector('[aria-label^=\"Follow up after\"]').dispatchEvent(new Event('change'))"); await wait(400); ok('a rule is kept', await js('api.work.rules().then((r) => r.followDays === 10)'));
+    // delete and undo
+    await at(`#/work/job/${j.id}`); await press('Delete'); ok('deleted', !(await jobs()).some((x) => x.id === j.id)); await js("[...document.querySelectorAll('.toast button')].find((x) => /Undo/.test(x.textContent))?.click()"); await wait(700); ok('and back, with everything', (await js(`api.work.job('${j.id}').then((x) => x.wants.length + x.talks.length + x.log.length)`)) === 5);
   }
   // What 4.0 added. The rounds are recorded, not played: play:check plays every game.
   async function finish() {

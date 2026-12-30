@@ -12,6 +12,8 @@ const WORDS = {
   midday: { done: 'Show me', later: SNOOZE },
   date: { done: 'Got it' },
   review: { done: 'Start', no: 'Not this week' },
+  talk: { done: 'Show me' }, // an interview
+  chase: { done: 'Show me', later: SNOOZE, no: 'Not today' }, // applications waiting for a word from you
 };
 export const nagWord = (kind) => WORDS[kind]?.done || 'Done';
 /** [['done', 'Done'], …] in the order they're shown. */

@@ -4,20 +4,30 @@
 
 *When your mind says you’re done, you’re at 40 %.* Until version 2.1 this app was called Mind Gym.
 
-A Windows app with two sides. **Life** runs the day: plans, habits, notes, and a medicine alarm that keeps ringing until you answer it. **Mind** keeps my own thinking sharp: quick games, chess, and a big bank of topics to be curious about.
+A Windows app with three sides. **Life** runs the day: plans, habits, notes, and a medicine alarm that keeps ringing until you answer it. **Mind** keeps my own thinking sharp: quick games, chess, and a big bank of topics to be curious about.
 
 Forty is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purpose): same themes, same kind of installer and updates, and it's built to stay out of Focus Point's way (see [Plays well with Focus Point](#plays-well-with-focus-point)).
 
 > What changed: [`CHANGELOG.md`](CHANGELOG.md). Why it's built this way: [`docs/DECISIONS.md`](docs/DECISIONS.md). What to try on a real PC: [`docs/WINDOWS_CHECKLIST.md`](docs/WINDOWS_CHECKLIST.md).
 
-The two sides are kept apart: no game ever shows up in Life, and no plan or medicine in Mind. Only three things cross over: a ringing alarm, a habit that can tick itself after training (off by default), and `Ctrl+Shift+K`, which searches both.
+The sides are kept apart: no game ever shows up in Life, and no plan or medicine in Mind. Only three things cross over: a ringing alarm, a habit that can tick itself after training (off by default), and `Ctrl+Shift+K`, which searches both.
 
 | Keys | |
 | --- | --- |
-| `Ctrl+Tab` | Switch between Life and Mind |
+| `Ctrl+Tab` | The next side: Life, Work, Mind |
 | `Ctrl+1`, `Ctrl+2` and on | The pages in the bar, from left to right |
-| `Ctrl+K`, `Ctrl+Shift+K` | Search this side, search both |
+| `Ctrl+K`, `Ctrl+Shift+K` | Search this side, search all |
 | `Ctrl+Shift+Space` | Quick capture, from anywhere in Windows |
+
+## Work
+
+For finding a job. Three pages:
+
+- **Applications.** A board from *Saved* to *Offer*, or a list. Paste a link or the text of an advert and the form fills itself in; the advert is kept, and what they ask for becomes a list to tick.
+- **Interviews.** What's coming, what to prepare, how it went. The only thing from Work that Life's calendar shows.
+- **Reports.** Where the applications went, who said no and at which step, how long answers take, which place and CV work better, and which skills are missing.
+
+It reminds you to prepare, to say thank you and to follow up. CSV files go in and out. A link you paste is opened once, without cookies, and only when you ask.
 
 ## Life
 
@@ -240,6 +250,7 @@ Then run `npm run keywords:build`. The build fails on duplicate ids, duplicate W
 | The alarm: rules (pure), dose times, service, window, phone, Windows helpers | `src/main/core/alarms/`, `src/renderer/alarm/`, `assets/windows/` |
 | Life: SQLite database and its migrations, plans, habits, medicine, notes, maps, nags | `src/main/life/`, `src/renderer/life/` |
 | Reading typed lines in English and Spanish; repeating rules | `src/main/life/capture.js`, `src/shared/recurrence.js` |
+| Work: applications, adverts, reports, CSV | `src/main/work/`, `src/renderer/work/`, `src/shared/work.js` |
 | Mind: stats, ratings, keywords, sessions, reviews, reminders | `src/main/gym/`, `src/renderer/gym/` |
 | Online sources: base, rate limiter, one file per source | `src/main/gym/providers/` |
 | Games (pure logic in `logic.js`, UI in `index.js`) and shared engines | `src/renderer/gym/games/` |

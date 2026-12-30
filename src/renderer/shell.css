@@ -168,7 +168,7 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 .now-meds .strip { flex-direction: column; } .now-meds .strip .dose { flex: none; }
 /* room for the Now tab, which stands at the right edge in Life */
 @media (max-width: 1800px) { html[data-space="life"] #view { padding-right: 50px; padding-left: 50px; } }
-@media (max-width: 1240px) { html[data-space="life"] #view { padding-left: 20px; } html[data-space="gym"] #view { padding-right: 20px; padding-left: 20px; } }
+@media (max-width: 1240px) { html[data-space="life"] #view { padding-left: 20px; } html:is([data-space="gym"], [data-space="work"]) #view { padding-right: 20px; padding-left: 20px; } }
 
 /* ---- Home, Calendar, Focus, Goals ---- */
 .today-pills { justify-content: flex-end; gap: 8px; margin-bottom: var(--gap); }

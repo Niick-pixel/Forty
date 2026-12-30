@@ -1,4 +1,4 @@
-// Two spaces, one router. Every link from 1.x still works: it is rewritten to its new home here.
+// Three spaces, one router. Every link from 1.x still works: it is rewritten to its new home here.
 // Pure, so test/routes.test.mjs can check all of them.
 
 // [old pattern, new path]. $1 is the captured part.
@@ -8,6 +8,7 @@ const MOVED = [
   [/^\/life\/home$/, '/life/today'],
   [/^\/life\/morning$/, '/life/today?ask=checkin'],
   [/^\/gym$/, '/gym/home'],
+  [/^\/work$/, '/work/jobs'],
   [/^\/life\/week$/, '/life/plan?view=week'],
   [/^\/life\/calendar$/, '/life/plan?view=month'],
   [/^\/life\/maps$/, '/life/notes?view=map'],
@@ -51,7 +52,7 @@ export function canonical(hash) {
 
 /** Which space a path belongs to, or null for shared pages (settings, licenses…). */
 export function spaceOf(path) {
-  const m = /^\/(life|gym)(\/|$)/.exec(path);
+  const m = /^\/(life|gym|work)(\/|$)/.exec(path);
   return m ? m[1] : null;
 }
 
@@ -59,6 +60,8 @@ export function spaceOf(path) {
 export const isTraining = (path) => /^\/gym\/(play\/|chess|review|learn\/keyword\/|train\/(mix|checkin|marathon|playlist|skill))/.test(path);
 
 /** The page to reopen when you come back to a space. A game in progress becomes the games list. */
-export const resumePath = (path) => (/^\/gym\/play\//.test(path) ? '/gym/games' : path.replace(/[?&](?:edit|ask)=[^&]*/, ''));
+export const resumePath = (path) => (/^\/gym\/play\//.test(path) ? '/gym/games' : path.replace(/[?&](?:edit|ask|new)=[^&]*/, ''));
 
-export const HOME = { life: '/life/today', gym: '/gym/home' };
+/** The spaces in the order of the switch. */
+export const SPACES = [['life', 'Life'], ['work', 'Work'], ['gym', 'Mind']];
+export const HOME = { life: '/life/today', gym: '/gym/home', work: '/work/jobs' };

@@ -1,4 +1,4 @@
-// npm run life:check: all thirteen parts of the Life check, in three waves, each part in its own folder.
+// npm run life:check: all fourteen parts of the Life check, in three waves, each part in its own folder.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 const electron = createRequire(import.meta.url)('electron');
@@ -10,5 +10,5 @@ const run = (part) => new Promise((done) => {
 // Three waves: nine at once is too much for a small machine, and a window that opens later takes the keyboard from
 // the ones already at work, so a wave starts together and the next one waits for all of it.
 let good = true;
-for (const wave of [['1', '2', '4', '6', '8'], ['3', '5', '7', '9', '10', '11'], ['12', '13']]) good = (await Promise.all(wave.map(run))).every(Boolean) && good;
+for (const wave of [['1', '2', '4', '6', '8'], ['3', '5', '7', '9', '10', '11'], ['12', '13', '14']]) good = (await Promise.all(wave.map(run))).every(Boolean) && good;
 process.exit(good ? 0 : 1);

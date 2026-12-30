@@ -22,10 +22,11 @@ export async function renderWelcome(view) {
 
   const steps = [
     () => ({
-      title: 'Your day and your training, side by side',
+      title: 'Your day, your job search and your training',
       body: [h('p', { class: 'muted' }, 'When your mind says you’re done, you’re at 40 %. Forty is for the rest.'), h('div', { class: 'two-spaces' },
         h('div', {}, h('h3', {}, icon('today'), 'Life'), h('p', {}, 'Your to-dos, habits, reminders and medicine. The medicine alarm keeps ringing until you answer it.')),
-        h('div', {}, h('h3', {}, icon('train'), 'Mind'), h('p', {}, `All ${GAMES.length} games, chess, keywords and reviews. Nothing from Mind shows up in Life.`))),
+        h('div', {}, h('h3', {}, icon('jobs'), 'Work'), h('p', {}, 'Every job you apply for: what they ask for, where it stands, your interviews, and who answers.')),
+        h('div', {}, h('h3', {}, icon('train'), 'Mind'), h('p', {}, `All ${GAMES.length} games, chess, keywords and reviews. None of it shows up in Life.`))),
       h('p', { class: 'safe' }, icon('check'), list ? `Mind Gym is now called Forty. Your old training data is safe in Mind: ${list}.` : 'Everything stays on this PC. No account, no tracking.'),
       h('p', { class: 'muted small' }, 'Switch at the top left, or with Ctrl+Tab.')],
     }),
