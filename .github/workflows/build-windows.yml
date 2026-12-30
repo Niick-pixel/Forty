@@ -94,6 +94,7 @@ jobs:
 
       - run: npm ci
       - run: npm test
+        timeout-minutes: 6
       - name: Check the keyword bank is built from the latest shards
         run: npm run keywords:build -- --check
       - run: npm run dist

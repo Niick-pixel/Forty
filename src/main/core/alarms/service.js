@@ -37,6 +37,7 @@ class AlarmService {
   }
 
   start() {
+    this.stopped = false;
     this.timer = null;
     this.safety = setInterval(() => this.check(), CHECK);
     this.watch = setInterval(() => this.watchdog(), BEAT);
@@ -44,6 +45,7 @@ class AlarmService {
   }
 
   stop() {
+    this.stopped = true; // a look that was still planned must not start it again
     clearTimeout(this.timer); clearInterval(this.safety); clearInterval(this.watch); clearInterval(this.beeper);
     this.beeper = null;
     for (const k of ['keepAwake', 'volume']) if (this.on[k]) this.#try(k, () => this.deps[k](false));
@@ -81,6 +83,7 @@ class AlarmService {
 
   /** The one place where anything is decided. Safe to call at any time, as often as you like. */
   check() {
+    if (this.stopped) return this.state;
     clearTimeout(this.timer);
     let wait = CHECK;
     try {

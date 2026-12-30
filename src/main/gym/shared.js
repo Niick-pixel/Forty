@@ -7,7 +7,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { readJsonl, writeJson, writeAtomic } = require('../core/json-file');
+const { readJsonl, writeJson, writeAtomic, writesOf } = require('../core/json-file');
 const { DEFAULTS, OF_THIS_PC } = require('../core/store');
 
 const LINES = ['history.jsonl', 'sessions.jsonl', 'reviews.jsonl'];
@@ -30,7 +30,7 @@ const whole = (d) => ({ ms: 0, games: 0, sessions: 0, noAiMs: 0, bySkill: {}, by
 function mindPart({ dir, store, stats, ratings, daily, ownChess, learning, media }) {
   const files = ['settings.json', 'stats.json', 'ratings.json', 'daily.json', 'chess-moments.json', 'user-keywords.json', 'cards.json', 'watch.json', ...LINES];
   const cache = {}; const others = new Map(); // date → what the other computers added to it, as it's in the numbers here now
-  const at = (f) => { try { const s = fs.statSync(path.join(dir, f)); return `${s.mtimeMs}:${s.size}`; } catch { return ''; } };
+  const at = (f) => { try { const file = path.join(dir, f); const s = fs.statSync(file); return `${s.mtimeMs}:${s.size}:${writesOf(file)}`; } catch { return ''; } };
   const lines = (f) => {
     const stamp = at(f); if (cache[f]?.stamp === stamp) return cache[f].map;
     const map = new Map(); for (const x of readJsonl(path.join(dir, f))) { const v = json(x); map.set(crypto.createHash('sha1').update(v).digest('hex').slice(0, 20), v); }
