@@ -68,14 +68,14 @@ function tableToggle(frame, rows, headers) {
  * @param data  [{ label, value, detail? }]
  * @param o     { height?, format(v) → string, name (for the table header), labelEvery? }
  */
-export function columnChart(data, { width = 560, height = 150, format = String, name = 'Value', labelEvery = 1, ariaLabel = 'Column chart', empty = null, table = true } = {}) {
+export function columnChart(data, { width = 560, height = 150, format = String, name = 'Value', labelEvery = 1, ariaLabel = 'Column chart', empty = null, table = true, max: least = 0 } = {}) {
   if (empty && !data.some((d) => d.value > 0)) return h('p', { class: 'muted chart-empty' }, empty);
   const W = width, H = height, padL = 34, padB = 20, padT = 8;
-  const max = Math.max(0, ...data.map((d) => d.value));
+  const max = Math.max(least, ...data.map((d) => d.value));
   const ticks = niceTicks(max);
   const top = ticks[ticks.length - 1] || 1;
   const band = (W - padL) / Math.max(1, data.length);
-  const bw = Math.min(24, band * 0.62);
+  const bw = Math.min(W > 420 ? 40 : 24, band * 0.62);
   const y = (v) => padT + (H - padT - padB) * (1 - v / top);
   const frame = h('div', { class: 'chart' });
   const tt = withTooltip(frame);

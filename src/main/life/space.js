@@ -308,7 +308,7 @@ class LifeSpace {
     const out = {}; const at = (d) => (out[d] ||= {}); const off = this.day.off();
     for (const r of this.day.metrics(from, to)) at(r.date)[r.kind] = r.value;
     const trackers = this.body.trackers(from); for (const t of trackers) for (const [d, v] of Object.entries(t.days)) if (d <= to) at(d)[`t:${t.id}`] = v;
-    const habits = this.life.db.prepare('SELECT * FROM habits WHERE archived_at IS NULL').all().map((h) => ({ rule: JSON.parse(h.rule_json), start: keyOf(new Date(h.created_at)), done: new Set(this.life.db.prepare('SELECT date FROM habit_log WHERE habit_id = ? AND date BETWEEN ? AND ?').all(h.id, from, to).map((r) => r.date)) })).filter((h) => h.rule.freq !== 'times');
+    const habits = this.life.db.prepare('SELECT * FROM habits WHERE archived_at IS NULL').all().map((h) => ({ rule: JSON.parse(h.rule_json), start: keyOf(new Date(h.created_at)), done: new Set(this.life.db.prepare('SELECT date FROM habit_log WHERE habit_id = ? AND date BETWEEN ? AND ?').all(h.id, from, to).map((r) => r.date)) })).filter((h) => h.rule.freq !== 'times').map((h) => { const first = [...h.done].sort()[0]; return first && first < h.start ? { ...h, start: first } : h; }); // ticked for days before it was written down: it began then
     for (let d = from; d <= to; d = addDays(d, 1)) {
       const due = habits.filter((h) => h.done.has(d) || (!off.has(d) && d >= h.start && occursOn(h.rule, h.start, d)));
       if (due.length && (d < to || due.every((h) => h.done.has(d)))) at(d).habits = due.filter((h) => h.done.has(d)).length / due.length; // today isn't over
