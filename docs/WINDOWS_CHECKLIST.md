@@ -19,7 +19,7 @@ The Preview starts quiet on purpose. In its *Settings*, turn on *Always on* befo
 | 5 | Lock the PC with `Win+L` one minute before | Be heard on the lock screen. The window is there when you unlock |
 | 6 | Ignore it for 10 minutes | Never stop, never get quieter |
 | 7 | While it rings, end *every* Forty Preview task in Task Manager, then open the app | Ring again within seconds, for the same dose |
-| 8 | Start a Gym game, then let a dose come due | Pause the game. After you answer, the game goes on and lost time isn't counted |
+| 8 | Start a Mind game, then let a dose come due | Pause the game. After you answer, the game goes on and lost time isn't counted |
 | 9 | Snooze three times | Offer only *Quiet for 2 minutes* after that, and always come back |
 
 ## B. The awkward cases
@@ -43,7 +43,7 @@ Do this only after A went well, once the new version is released.
 2. Copy the folder `%APPDATA%\Mind Gym` somewhere safe. Forty also makes its own copy, but two are better than one.
 3. Let it update (or run `Forty-Setup-2.1.0.exe`).
 4. The tour opens and names what it found: rounds, cards, topics, chess lessons, streak. Compare with step 1.
-5. Look in *Gym*: Stats, Review, Chess, your playlist. If you saved API keys, Settings still says they are saved.
+5. Look in *Mind*: Stats, Review, Chess, your playlist. If you saved API keys, Settings still says they are saved.
 6. Restart the PC and sign in. Forty starts by itself, and a dose that was ringing before the restart rings again.
 
 **If anything is missing, stop and don't train.** Quit from the tray and keep the folder from step 2. Nothing is deleted: 2.0 keeps a copy of the 1.3 files in `backups`.

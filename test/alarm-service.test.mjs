@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import lifeDb from '../src/main/life/db.js';
 import medsModule from '../src/main/life/meds.js';
+import engine from '../src/main/core/alarms/engine.js';
 import serviceModule from '../src/main/core/alarms/service.js';
 
 const { LifeDb } = lifeDb; const { Meds, units } = medsModule; const { AlarmService } = serviceModule;
@@ -14,9 +15,9 @@ const input = (over = {}, schedule = {}) => ({ name: 'Samplex', strength: '50 mg
 
 /** One PC. start() and kill() are the app opening and dying; the folder is the disk. */
 class Pc {
-  constructor(t, now, { live = true } = {}) {
+  constructor(t, now, { live = true, bellMin = 0 } = {}) {
     this.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-alarm-'));
-    this.calls = []; this.up = false; this.live = live;
+    this.calls = []; this.up = false; this.live = live; this.bellMin = bellMin;
     mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now });
     this.mono = 0;
     t.after(() => { this.kill(); mock.timers.reset(); });
@@ -28,9 +29,9 @@ class Pc {
     this.meds = new Meds({ getLife: () => this.life, dir: this.dir });
     const log = (name) => (...a) => { this.calls.push([name, ...a]); };
     this.alarm = new AlarmService({
-      source: this.meds.source(), mono: () => this.mono,
+      source: { ...this.meds.source(), settings: () => ({ ...this.meds.settings(), bellMin: this.bellMin }) }, mono: () => this.mono,
       window: { show: (v) => { this.up = true; log('show')(v); }, update: log('update'), hide: () => { this.up = false; log('hide')(); }, restart: log('restart'), isUp: () => this.up },
-      note: log('note'), beep: log('beep'), keepAwake: log('awake'), flash: log('flash'), volume: log('volume'), active: log('active'),
+      note: log('note'), beep: log('beep'), keepAwake: log('awake'), flash: log('flash'), volume: log('volume'), active: log('active'), bell: log('bell'), bellOver: (k) => { this.waiting = k; },
     });
     this.alarm.start();
   }
@@ -257,4 +258,51 @@ test('the test alarm reaches every stage and logs nothing; a real dose takes ove
   assert.deepEqual([pc.alarm.view().test, pc.alarm.view().doses[0].name], [false, 'Samplex']);
   pc.alarm.endTest();
   assert.equal(pc.up, true);
+});
+
+// --- the calm start (4.3)
+
+test('a soft bell first: no window, no flashing, and the PC stays awake; the alarm comes 5 minutes later', (t) => {
+  const pc = new Pc(t, T(10, 7, 59), { bellMin: 5 });
+  assert.equal(pc.meds.settings().bellMin, 5, 'on unless you change it');
+  pc.meds.save(input()); pc.alarm.check(); pc.run(65000);
+  assert.deepEqual([pc.count('bell'), pc.up, pc.alarm.state.bell.length, pc.alarm.state.stage], [1, false, 1, -1]);
+  assert.deepEqual(pc.life.doseEvents().map((e) => e.type), ['rang'], 'saved before the first sound');
+  assert.deepEqual([pc.alarm.busy(), pc.waiting.length], [true, 1], 'no update now');
+  assert.ok(pc.calls.some(([n, v]) => n === 'awake' && v === true)); assert.equal(pc.count('active'), 0, 'a game isn’t interrupted');
+  pc.run(5 * 60000 - 10000); assert.deepEqual([pc.up, pc.count('bell')], [false, 1], 'one bell, not again and again');
+  pc.run(10000); assert.deepEqual([pc.up, pc.alarm.state.stage, pc.waiting.length], [true, 0, 0], 'then the alarm, gentle');
+  pc.run(3 * 60000 + 5000); assert.equal(pc.alarm.state.stage, 2, 'and it gets louder as always');
+  pc.run(3 * 3600000); assert.equal(pc.up, true, 'it never gives up');
+});
+
+test('answered during the bell: the alarm never opens; taken back, it comes', (t) => {
+  const pc = new Pc(t, T(10, 7, 59), { bellMin: 5 });
+  pc.meds.save(input()); pc.alarm.check(); pc.run(2 * 60000);
+  const { event } = pc.alarm.taken(pc.alarm.state.bell[0].key);
+  pc.run(7 * 60000); assert.deepEqual([pc.up, pc.count('show')], [false, 0]);
+  pc.alarm.undo(event); assert.equal(pc.up, true, 'more than five minutes have passed');
+});
+
+test('killed during the bell, or asleep: the alarm still comes on time', (t) => {
+  const pc = new Pc(t, T(10, 7, 59), { bellMin: 5 });
+  pc.meds.save(input()); pc.alarm.check(); pc.run(3 * 60000); pc.kill(); pc.start();
+  assert.deepEqual([pc.up, pc.alarm.state.bell.length], [false, 1]);
+  pc.run(3 * 60000 + 5000); assert.equal(pc.up, true);
+  pc.alarm.taken(pc.alarm.state.ringing[0].key); pc.run(60000);
+  pc.sleepUntil(T(10, 20, 0)); assert.equal(pc.alarm.state.bell.length, 1); pc.sleepUntil(T(10, 23)); assert.equal(pc.up, true, 'slept through the five minutes');
+});
+
+test('a dose that comes due while another alarm is on the screen joins it; one you snoozed has no second bell', (t) => {
+  const pc = new Pc(t, T(10, 7, 59), { bellMin: 5 });
+  pc.meds.save(input()); pc.meds.save(input({ name: 'Otherex' }, { times: ['08:07'] })); pc.alarm.check();
+  pc.run(8.5 * 60000); assert.deepEqual([pc.ringing.length, pc.alarm.state.bell.length, pc.count('bell')], [2, 0, 1]);
+  pc.alarm.snooze(5); pc.run(4 * 60000); assert.equal(pc.up, false); pc.run(65000); assert.deepEqual([pc.up, pc.alarm.state.bell.length], [true, 0]);
+});
+
+test('without the calm start it rings at once, and a plan you asked to ring always does', (t) => {
+  const pc = new Pc(t, T(10, 7, 59)); pc.meds.save(input()); pc.alarm.check(); pc.run(65000); assert.deepEqual([pc.up, pc.count('bell')], [true, 0]);
+  const now = T(12, 9); const plan = { id: 'p1', medicine_id: 'plan:p1', kind: 'daily', rule: { times: ['09:00'] }, valid_from: '2026-06-12', valid_to: null, from_at: T(12), to_at: null };
+  const r = engine.evaluate({ schedules: [plan], events: [], now, settings: { bell: 5 * 60000 } }); assert.deepEqual([r.bell.length, r.ringing.length], [0, 1]);
+  const m = pc.meds.settings(); assert.throws(() => pc.meds.setSettings({ bellMin: 60 })); assert.equal(pc.meds.setSettings({ bellMin: 0 }).bellMin, 0); assert.equal(m.maxSnoozes, 3);
 });

@@ -1,6 +1,6 @@
 // The alarm window's page. The main process decides everything; this shows it, makes the sound and
 // reports every 5 seconds that it's still alive.
-import { ring, audioRuns } from './tones.js';
+import { ring, bell, audioRuns } from './tones.js';
 
 const SILENT = location.search === '?silent'; // the copies on your other screens
 const HOLD = 1500;
@@ -127,6 +127,7 @@ window.alarm.onState((v) => {
   if (v?.theme) document.documentElement.dataset.theme = v.theme;
   sound(); draw();
 });
+if (!SILENT) window.alarm.onBell(bell);
 setInterval(() => { tickClock(); sound(); }, 1000);
 if (!SILENT) {
   const beat = () => window.alarm.beat({ audio: audioRuns() });

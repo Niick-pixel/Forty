@@ -112,7 +112,7 @@ contextBridge.exposeInMainWorld('api', {
     month: call('meds:month'), sheet: call('meds:sheet'), savePdf: call('meds:savePdf'), page: call('meds:page'), health: call('meds:health'), save: call('meds:save'), setStatus: call('meds:setStatus'), removeDraft: call('meds:removeDraft'),
     taken: call('meds:taken'), skip: call('meds:skip'), takeNow: call('meds:takeNow'), undo: call('meds:undo'), correct: call('meds:correct'), history: call('meds:history'),
     pauseUntil: call('meds:pauseUntil'), settings: call('meds:settings'), parse: call('meds:parse'),
-    testAlarm: call('meds:testAlarm'), heardIt: call('meds:heardIt'), readVolume: call('meds:readVolume'), wakeTest: call('meds:wakeTest'),
+    testAlarm: call('meds:testAlarm'), hearBell: call('meds:hearBell'), heardIt: call('meds:heardIt'), readVolume: call('meds:readVolume'), wakeTest: call('meds:wakeTest'),
     phoneSetUp: call('meds:phoneSetUp'), phoneLink: call('meds:phoneLink'), phoneTest: call('meds:phoneTest'), phoneHeard: call('meds:phoneHeard'), phoneOn: call('meds:phoneOn'), phoneNew: call('meds:phoneNew'),
   },
   onMedsChanged: on('meds:changed'),

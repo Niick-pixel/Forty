@@ -202,7 +202,7 @@
 [data-theme="sand"] { --clear-a: 0.3; --clear-b: 0.2; }
 [data-theme="day"] { --clear-a: 0.42; --clear-b: 0.28; }
 
-/* Gym has its own accent; everything else about the theme stays. */
+/* Mind has its own accent; everything else about the theme stays. */
 html[data-space="gym"] { --accent: var(--gym-accent); --accent-ink: var(--gym-ink); }
 html[data-space="gym"] .board { --chart-1: var(--accent); }
 

@@ -1,4 +1,4 @@
-// The Gym space: its pages, its navigation and its search.
+// The Mind space: its pages, its navigation and its search.
 import { h } from '../ui/dom.js';
 import { searchGames, choose } from './games/registry.js';
 import { renderHome } from './views/home.js';

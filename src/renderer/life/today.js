@@ -301,7 +301,7 @@ export function asks(d) {
 /** Home and Today became one page. Who had arranged Today sees the new one first, and theirs is a tap away. */
 function everything(d) {
   if (d.offer !== 'trying') return null; const back = async () => { await life.todayAll('back'); toast('Yours is back.', 3000); };
-  return h('div', { class: 'lg-card ask-card', 'data-offer': d.offer }, h('div', { class: 'grow' }, h('b', {}, 'Home and Today are one page now.'), h('div', { class: 'small muted' }, 'Medicine, water and your day come first, the charts are on the second page. You can still move and hide everything under Customize.')), small('Put mine back', back), small('Keep this', async () => { await life.todayAll('keep'); undoToast('Kept.', back); }, 'primary'));
+  return h('div', { class: 'lg-card ask-card', 'data-offer': d.offer }, h('div', { class: 'grow' }, h('b', {}, 'Home and Today are one page now.'), h('div', { class: 'small muted' }, 'Medicine, water and your day are in front, the charts are below them: point at a card with dots and turn the wheel. You can still move and hide everything under Customize.')), small('Put mine back', back), small('Keep this', async () => { await life.todayAll('keep'); undoToast('Kept.', back); }, 'primary'));
 }
 
 /** Today's doses as a card. It's hidden only when there is nothing to take. */
@@ -314,7 +314,8 @@ export function medCard(emptyText = null, { home = false, narrow } = {}) {
 // How low a card may get before it goes to the next page.
 const MIN = { count: 5, routine: 5, countdown: 4, photo: 4, words: 3, soon: 3, plan: 9, water: 6, habits: 5, sleep: 4, list: 6, reading: 5, move: 5, streaks: 4, year: 5 };
 const SIZE = { count: [6, 7], routine: [5, 7], soon: [4, 5], countdown: [4, 5], photo: [5, 8], words: [6, 4], plan: [8, 13], water: [4, 9], line: [7, 7], streaks: [7, 7] };
-export const CARDS = Object.fromEntries(Object.entries(NAMES).map(([id, name]) => [id, { name, w: id === 'hero' ? 20 : id === 'meds' ? 20 : (SIZE[id] || [5])[0], h: id === 'hero' ? 4 : id === 'meds' ? 3 : (SIZE[id] || [0, 7])[1], must: id === 'meds', min: MIN[id], ...TILES[id], group: GROUP[id] }]));
+const UNDER = { three: ['habits'], dates: ['hero'], week: ['hero'], score: ['water'], memory: ['water'], heat: ['habits'], trend: ['habits'], byhabit: ['habits'], sleep: ['water'], move: ['water'], count: ['water'], week3: ['hero'], soon: ['hero'], countdown: ['hero'], tomorrow: ['three', 'hero'], goals: ['three'], projects: ['three'], line: ['three'] }; // where a card goes when the window is too small for it
+export const CARDS = Object.fromEntries(Object.entries(NAMES).map(([id, name]) => [id, { name, w: id === 'hero' ? 20 : id === 'meds' ? 20 : (SIZE[id] || [5])[0], h: id === 'hero' ? 4 : id === 'meds' ? 3 : (SIZE[id] || [0, 7])[1], must: id === 'meds', stay: ['meds', 'plan'].includes(id), under: UNDER[id], min: MIN[id], ...TILES[id], group: GROUP[id] }]));
 // a card's name opens the page behind it
 for (const [id, to] of Object.entries({ habits: 'habits', water: 'body/water', sleep: 'body/sleep_min', move: 'body/move_min', reading: 'books', count: 'body', plan: 'plan?view=day', list: 'plan?view=todo', heat: 'story' })) CARDS[id].href ||= `#/life/${to}`;
 /** What Today can show. Goals and projects only while their page is switched on. */

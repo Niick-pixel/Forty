@@ -21,12 +21,13 @@ class AlarmService {
    * @param {object} deps
    *   source: { schedules(), events(), describe(dose), add(event), settings(), setPause(p) }
    *   window: { show(state), update(state), hide(), restart(), isUp() }
-   *   note(dose) heads-up · beep() · keepAwake(on) · flash(on) · volume(on) · active(on) · changed()
+   *   note(dose) heads-up · bell(doses) the calm start · bellOver(keys still waiting) · beep() · keepAwake(on) · flash(on) · volume(on) · active(on) · changed()
    */
   constructor({ now = Date.now, mono = () => performance.now(), id = () => require('crypto').randomUUID(), pace = 1, ...deps }) {
     Object.assign(this, { now, mono, id, pace, deps });
     this.unsaved = []; // events the disk refused; they count, and are tried again at every check
     this.headsUps = new Set();
+    this.belled = new Set(); // doses whose bell was heard since the app started
     this.state = null;
     this.lastCheck = null;
     this.beat = null;
@@ -73,7 +74,7 @@ class AlarmService {
 
   #settings() {
     const s = this.deps.source.settings();
-    return { maxSnoozes: s.maxSnoozes ?? DEFAULTS.maxSnoozes, pause: s.pause || null, headsUp: DEFAULTS.headsUp / this.pace, stages: DEFAULTS.stages.map((t) => t / this.pace) };
+    return { maxSnoozes: s.maxSnoozes ?? DEFAULTS.maxSnoozes, pause: s.pause || null, bell: ((s.bellMin ?? 5) * MIN) / this.pace, headsUp: DEFAULTS.headsUp / this.pace, stages: DEFAULTS.stages.map((t) => t / this.pace) };
   }
 
   #evaluate() { return evaluate({ schedules: this.deps.source.schedules(), events: this.#events(), now: this.now(), settings: this.#settings() }); }
@@ -106,6 +107,10 @@ class AlarmService {
       this.headsUps.add(d.key);
       this.#try('heads-up', () => this.deps.note?.(this.deps.source.describe(d)));
     }
+    const fresh = r.bell.filter((d) => !this.belled.has(d.key));
+    for (const d of [...r.bell, ...r.ringing]) this.belled.add(d.key);
+    if (fresh.length) this.#try('bell', () => this.deps.bell?.(fresh.map((d) => ({ ...d, ...this.deps.source.describe(d) }))));
+    this.#try('bell', () => this.deps.bellOver?.(r.bell.map((d) => d.key)));
     this.shownAnswers = this.shownAnswers.filter((a) => this.now() < a.until && this.now() >= a.at - MIN);
     const ringing = r.ringing.length > 0 || Boolean(this.test);
     const loud = r.stage >= 0 ? r.stage : this.test ? this.#testStage() : -1;
@@ -114,7 +119,7 @@ class AlarmService {
       if (this.on.window) this.#try('window', () => this.deps.window.update(view));
       else { this.beat = this.mono(); this.on.window = true; this.#try('window', () => this.deps.window.show(view)); }
     } else if (this.on.window) { this.on.window = false; this.#try('window', () => this.deps.window.hide()); }
-    this.#set('keepAwake', ringing);
+    this.#set('keepAwake', ringing || r.bell.length > 0); // or the PC could fall asleep before the alarm
     this.#set('active', ringing);
     this.#set('flash', loud >= 1);
     this.#set('volume', loud >= 2);
@@ -175,7 +180,7 @@ class AlarmService {
 
   #dose(key) {
     const r = this.state || this.check();
-    const known = [...r.ringing, ...r.snoozed, ...r.unconfirmed, ...r.soon].find((d) => d.key === key);
+    const known = [...r.bell, ...r.ringing, ...r.snoozed, ...r.unconfirmed, ...r.soon].find((d) => d.key === key);
     if (known) return known;
     const old = this.deps.source.findDose?.(key);
     if (!old) throw new Error('That dose isn’t in the list any more.');
@@ -288,7 +293,7 @@ class AlarmService {
   busy() {
     const r = this.check();
     if (!r || this.failed) return true; // if we can't tell, don't
-    return r.ringing.length > 0 || r.snoozed.length > 0 || Boolean(r.next && r.next.at - this.now() <= NEAR_DOSE);
+    return r.bell.length > 0 || r.ringing.length > 0 || r.snoozed.length > 0 || Boolean(r.next && r.next.at - this.now() <= NEAR_DOSE);
   }
 
   status() {

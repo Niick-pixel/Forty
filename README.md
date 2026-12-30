@@ -4,17 +4,17 @@
 
 *When your mind says you’re done, you’re at 40 %.* Until version 2.1 this app was called Mind Gym.
 
-A Windows app with two sides. **Life** runs the day: plans, habits, notes, and a medicine alarm that keeps ringing until you answer it. **Gym** keeps my own thinking sharp: quick games, chess, and a big bank of topics to be curious about.
+A Windows app with two sides. **Life** runs the day: plans, habits, notes, and a medicine alarm that keeps ringing until you answer it. **Mind** keeps my own thinking sharp: quick games, chess, and a big bank of topics to be curious about.
 
 Forty is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purpose): same themes, same kind of installer and updates, and it's built to stay out of Focus Point's way (see [Plays well with Focus Point](#plays-well-with-focus-point)).
 
 > What changed: [`CHANGELOG.md`](CHANGELOG.md). Why it's built this way: [`docs/DECISIONS.md`](docs/DECISIONS.md). What to try on a real PC: [`docs/WINDOWS_CHECKLIST.md`](docs/WINDOWS_CHECKLIST.md).
 
-The two sides are kept apart: no game ever shows up in Life, and no plan or medicine in Gym. Only three things cross over: a ringing alarm, a habit that can tick itself after training (off by default), and `Ctrl+Shift+K`, which searches both.
+The two sides are kept apart: no game ever shows up in Life, and no plan or medicine in Mind. Only three things cross over: a ringing alarm, a habit that can tick itself after training (off by default), and `Ctrl+Shift+K`, which searches both.
 
 | Keys | |
 | --- | --- |
-| `Ctrl+Tab` | Switch between Life and Gym |
+| `Ctrl+Tab` | Switch between Life and Mind |
 | `Ctrl+1`, `Ctrl+2` and on | The pages in the bar, from left to right |
 | `Ctrl+K`, `Ctrl+Shift+K` | Search this side, search both |
 | `Ctrl+Shift+Space` | Quick capture, from anywhere in Windows |
@@ -28,7 +28,7 @@ Six pages, each just its icon until you open it. Drag them into your order, or s
 - **Habits.** Five weeks of every habit side by side, by part of the day; ticks, numbers and limits; thirty ready-made ones; and the days since something.
 - **Body.** A clock for the night, how you've felt, moving, every line over time in one card, what goes with what, books, and anything else you want to count. Each has its own page where any day can be put right.
 - **Meds** also shows a month of doses, and makes a sheet for the doctor.
-- **Meds.** An alarm that rings until you answer. It says plainly what a PC can't do.
+- **Meds.** A soft bell first. Five minutes later, an alarm that rings until you answer. It says plainly what a PC can't do.
 - **Goals** (off at first)**.** Your word for the year, up to five goals as paths or numbers, the life wheel, and your projects as boards.
 - **Focus** (off at first)**.** A quiet room where the glass is the timer, in rounds if you like, with rain or waves made by Forty itself.
 - **Notes.** Notes with pictures, tables, folders and templates, and the mind map.
@@ -65,13 +65,14 @@ It ends only when you answer. Everything about it is built around that:
 
 - It runs in the main process with its own window. If a page crashes or hangs, it still rings. A watchdog checks at least every 15 seconds.
 - Every step is written to disk first, so after a crash, a restart or sleep it continues where it was. Doses that came due while the PC was off are listed for you to fill in, never guessed.
-- It gets louder after 1 minute and shows on every screen after 3. After three snoozes it can only be made quiet for 2 minutes at a time.
+- When a dose is due, a soft bell rings for 8 seconds and a Windows notification names it. If you don't answer within 5 minutes (or 2, 10, 15, or at once: your choice), the alarm window opens.
+- From then on it gets louder after 1 minute and shows on every screen after 3. After three snoozes it can only be made quiet for 2 minutes at a time.
 - **Its limits:** the PC has to be on and Forty running. A muted PC stays silent unless you turn on *Raise the volume* (never on headphones). *Meds → Will it ring?* shows all of this for your PC and has a real test.
 - **Phone backup** sends a message through [ntfy](https://ntfy.sh/) 5, 10, 15 and 20 minutes after a dose you didn't answer. The messages say only "Time for your 08:00". They are planned up to 48 hours ahead, so they arrive even if the PC is off.
 
 Forty reminds you. It doesn't give medical advice and never works out or changes a dose.
 
-## Gym
+## Mind
 
 - **137 game types, seeded, and all but three playable fully offline** (the picture quizzes need the internet the first time). Another 53 are put away: they still open and can be brought back, and some are named below.
   - **Longer games, since 4.2:** falling blocks, brick wall, bubble cannon, mini golf, rail yard, hold the road (towers), the deep cave (turn by turn), lantern maze, short orders, five dice, lemonade stand, small town, border run and mahjong tiles (every deal can be cleared). Most take four to six minutes.
@@ -209,7 +210,7 @@ Other scripts:
 | `npm run dist:preview` | Builds *Forty Preview*, a separate app with its own data |
 | `npm run alarm:demo` | Shows the real alarm window with everything squeezed into 60 seconds |
 | `npm run smoke` | Opens every page and saves screenshots in `smoke/` |
-| `npm run life:check`, `alarm:check` | Use Life, Gym and the alarm in the real app and check what happens |
+| `npm run life:check`, `alarm:check` | Use Life, Mind and the alarm in the real app and check what happens |
 | `npm run toast:check` | Press the buttons on a reminder and check what they do (on Windows, through Windows itself) |
 | `npm run a11y:check`, `perf:check` | Accessibility on every page; startup time and idle use |
 | `npm run play:check` | Plays every game with random clicks and keys and looks for errors |
@@ -239,7 +240,7 @@ Then run `npm run keywords:build`. The build fails on duplicate ids, duplicate W
 | The alarm: rules (pure), dose times, service, window, phone, Windows helpers | `src/main/core/alarms/`, `src/renderer/alarm/`, `assets/windows/` |
 | Life: SQLite database and its migrations, plans, habits, medicine, notes, maps, nags | `src/main/life/`, `src/renderer/life/` |
 | Reading typed lines in English and Spanish; repeating rules | `src/main/life/capture.js`, `src/shared/recurrence.js` |
-| Gym: stats, ratings, keywords, sessions, reviews, reminders | `src/main/gym/`, `src/renderer/gym/` |
+| Mind: stats, ratings, keywords, sessions, reviews, reminders | `src/main/gym/`, `src/renderer/gym/` |
 | Online sources: base, rate limiter, one file per source | `src/main/gym/providers/` |
 | Games (pure logic in `logic.js`, UI in `index.js`) and shared engines | `src/renderer/gym/games/` |
 | Chess Academy: the course as data | `src/renderer/gym/academy/lessons.js` |
@@ -252,7 +253,7 @@ Then run `npm run keywords:build`. The build fails on duplicate ids, duplicate W
 | Every bridge call, with argument checks | `src/preload.js`, `ipc.js` in `core`, `life` and `gym` |
 | Simon Tatham's puzzles | `.github/workflows/build-tatham.yml`, `scripts/tatham-presets.cjs` |
 
-Life's data is in `life.db`, with every dose written a second time to `doses.jsonl`. Gym's data stays in the same JSON files as 1.x. `test/boundaries.test.js` fails if Life and Gym import from each other.
+Life's data is in `life.db`, with every dose written a second time to `doses.jsonl`. Mind's data stays in the same JSON files as 1.x. `test/boundaries.test.js` fails if Life and Mind import from each other.
 
 The renderer is plain JavaScript modules with no framework and no bundler. Games load on demand. Pages run with `contextIsolation`, `sandbox`, no Node access, and a strict Content Security Policy. The renderer can't reach the network at all; external links open in your browser, and only for a short list of known sites.
 

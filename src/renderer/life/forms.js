@@ -129,7 +129,7 @@ export function habitForm(x, today) {
       if (v.annoy === 'never' && x?.annoy !== 'never') warnNever();
     } catch (err) { msg.textContent = reason(err); msg.hidden = false; }
   } }, h('h2', {}, isNew ? 'New habit' : 'Change this habit'), field('Habit', name), kinds, stopNote, amount, fill(rest, repeat, field2('When', partPick), h('div', { class: 'two' }, field('Remind me at', at), field('A smaller version (optional)', small, 'For hard days. It counts, and keeps your run going.')), level,
-  h('details', {}, h('summary', {}, 'Picture and colour'), looks), h('details', { open: Boolean(x?.gymMinutes) }, h('summary', {}, 'Tick it by itself'), field('After this many minutes of training in Gym', gym, 'Leave it empty to always tick it yourself.'))), msg,
+  h('details', {}, h('summary', {}, 'Picture and colour'), looks), h('details', { open: Boolean(x?.gymMinutes) }, h('summary', {}, 'Tick it by itself'), field('After this many minutes of training in Mind', gym, 'Leave it empty to always tick it yourself.'))), msg,
   h('div', { class: 'actions' }, isNew ? null : h('button', { class: 'btn danger', type: 'button', style: { marginRight: 'auto' }, onclick: act(async () => { await life.archiveHabit(x.id); close(true); undoToast('Removed. Its history is kept.', () => life.archiveHabit(x.id, false)); }) }, 'Remove'),
     h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn primary', type: 'submit' }, isNew ? 'Add' : 'Save'))), { cls: 'wide', label: 'Habit' });
 }

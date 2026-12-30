@@ -21,6 +21,9 @@ async function press(ms) {
   await wait(400);
 }
 async function run() {
+  await until(() => js('document.readyState === "complete"'), 9000); await js("window.bells = 0; window.alarm.onBell(() => { window.bells++; }); 0");
+  check('a soft bell first', await until(() => js('window.bells === 1'), 12000) !== null);
+  check('with nothing on the screen', !alarm.isVisible());
   check('the window appears', await until(() => alarm.isVisible(), 25000) !== null);
   const t0 = Date.now();
   await wait(700);

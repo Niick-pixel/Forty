@@ -76,7 +76,7 @@ export async function dataSection(field) {
       d.lifeOpen ? null : h('p', { class: 'g-msg bad' }, `The Life database isn’t open: ${d.lifeError}`),
       field('Backups', last ? `Made every day, 14 kept. Last: ${niceDate(last.date)}, ${last.time}.` : 'Made every day, 14 kept. None yet.',
         h('div', { class: 'row' }, button('Back up now', async () => { await window.api.backupNow(); toast('Backed up.'); await draw(); }), d.backups.length ? button('Restore…', () => chooseBackup(d.backups)) : null)),
-      field('Move to another PC', 'One file with everything from Life and Gym. It isn’t encrypted and includes your medicines and mood, so keep it somewhere private. Saved API keys are left out.',
+      field('Move to another PC', 'One file with everything from Life and Mind. It isn’t encrypted and includes your medicines and mood, so keep it somewhere private. Saved API keys are left out.',
         h('div', { class: 'row' }, button('Export…', async () => { const f = await window.api.exportAll(); if (f) toast(`Saved as ${f}.`); }), button('Import…', importFile))),
       field('Data folder', d.folder, button('Open', () => window.api.openDataFolder())));
   }

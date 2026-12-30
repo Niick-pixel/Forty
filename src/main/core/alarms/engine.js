@@ -11,6 +11,7 @@ const JITTER = MIN; // clocks are corrected by seconds all the time; more than t
 const DEFAULTS = {
   headsUp: 5 * MIN,
   stages: [0, 1 * MIN, 3 * MIN, 5 * MIN], // gentle, louder, harsh on every screen, phone
+  bell: 0, // so long a new dose only had its short, calm bell; the alarm comes after it
   maxSnoozes: 3,
   pause: null, // { from, until }: "Pause all alarms until…"
 };
@@ -40,7 +41,7 @@ const running = (p, now) => now < p.until && p.at - now <= JITTER;
 
 /**
  * @returns {{
- *   ringing: Dose[], snoozed: Dose[], unconfirmed: Dose[], soon: Dose[], stage: 0|1|2|3|-1, quietUntil: number|null,
+ *   bell: Dose[], ringing: Dose[], snoozed: Dose[], unconfirmed: Dose[], soon: Dose[], stage: 0|1|2|3|-1, quietUntil: number|null,
  *   paused: number|null, next: Dose|null, nextChange: number|null, write: {type, dose}[] }}
  */
 function evaluate({ schedules, events, now, settings = {} }) {
@@ -61,7 +62,7 @@ function evaluate({ schedules, events, now, settings = {} }) {
   const latest = new Map(); // medicine → when its newest open dose was due
   for (const d of open.values()) latest.set(d.medicine_id, Math.max(latest.get(d.medicine_id) ?? -Infinity, d.at));
 
-  const out = { ringing: [], snoozed: [], unconfirmed: [], soon: [], stage: -1, quietUntil: null, paused, next: null, nextChange: null, write: [] };
+  const out = { bell: [], ringing: [], snoozed: [], unconfirmed: [], soon: [], stage: -1, quietUntil: null, paused, next: null, nextChange: null, write: [] };
   const change = (t) => { if (t > now && (out.nextChange === null || t < out.nextChange)) out.nextChange = t; };
   if (paused) change(paused);
 
@@ -77,7 +78,11 @@ function evaluate({ schedules, events, now, settings = {} }) {
     const snooze = d.pauses.filter((p) => p.why === 'snooze' && running(p, now)).at(-1);
     const until = Math.max(snooze?.until ?? 0, paused ?? 0);
     if (until > now) { out.snoozed.push({ ...dose, until }); change(until); continue; }
-    const since = Math.max(d.rang ?? now, ...d.pauses.filter((p) => counts(p) && p.at - now <= JITTER).map((p) => p.until));
+    // the calm start: saved as due, one short bell, and nothing on the screen yet. A plan you asked to ring rings at once.
+    const calm = o.bell && !d.pauses.length && !d.medicine_id.includes(':') && (d.rang ?? now) - now <= JITTER ? o.bell : 0;
+    const alarmAt = (d.rang ?? now) + calm;
+    if (calm && alarmAt > now) { out.bell.push({ ...dose, since: d.rang ?? now, until: alarmAt }); change(alarmAt); continue; }
+    const since = Math.max(alarmAt, ...d.pauses.filter((p) => counts(p) && p.at - now <= JITTER).map((p) => p.until));
     const quiet = d.pauses.filter((p) => p.why !== 'snooze' && running(p, now)).reduce((t, p) => Math.max(t, p.until), 0) || null;
     // a start in the future means the clock went back while it rang: stay loud, don't start over
     const elapsed = since - now > JITTER && !quiet ? Infinity : Math.max(0, now - since);
@@ -85,6 +90,8 @@ function evaluate({ schedules, events, now, settings = {} }) {
     if (quiet) change(quiet); else for (const t of o.stages) change(since + t);
   }
 
+  // the alarm is on the screen for another dose anyway: they're answered together
+  if (out.ringing.length && out.bell.length) { out.ringing.push(...out.bell.map(({ until, ...d }) => ({ ...d, quiet: null, stage: 0 }))); out.ringing.sort((a, b) => a.at - b.at); out.bell = []; }
   const loud = out.ringing.filter((d) => !d.quiet);
   if (loud.length) out.stage = Math.max(...loud.map((d) => d.stage));
   else if (out.ringing.length) out.quietUntil = Math.min(...out.ringing.map((d) => d.quiet));

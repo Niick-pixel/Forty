@@ -1,4 +1,4 @@
-// The Forty score: six parts from 0 to 100, and their average. Life and Gym each have their own.
+// The Forty score: six parts from 0 to 100, and their average. Life and Mind each have their own.
 // A part without enough days is left out, never guessed. Medicine is not scored: it isn't an achievement.
 export const ENOUGH = 5; // days (or rounds) before a part counts
 export const PARTS = 3; // parts before there is a score
@@ -29,7 +29,7 @@ export function lifeScore(days, goals) {
   ]);
 }
 
-/** days: Gym's last 28 days; rounds: the last rounds [{ gameId, accuracy }]; srs: { retention30d }. */
+/** days: Mind's last 28 days; rounds: the last rounds [{ gameId, accuracy }]; srs: { retention30d }. */
 export function gymScore({ days, goalMinutes, rest = 1, skills, ratings, rounds, retention, reviews }) {
   const active = days.filter((d) => d.games || d.reviews); const first = days.findIndex((d) => d.games || d.reviews); const since = first < 0 ? [] : days.slice(first);
   const played = new Set(active.flatMap((d) => Object.keys(d.bySkill || {}))); const n = active.reduce((a, d) => a + d.games, 0);

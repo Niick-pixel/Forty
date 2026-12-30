@@ -48,6 +48,10 @@
 /* ---- pages made of cards (ui/board.js) ---- */
 .board { container-type: inline-size; }
 .away { display: none !important; }
+/* cards on top of each other: a dot for each, at the right edge */
+.stack-dots { position: absolute; z-index: 3; right: -4px; top: 50%; translate: 0 -50%; display: flex; flex-direction: column; max-height: 94%; } .stack-dots button { width: 24px; height: 24px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.stack-dots i { width: 5px; height: 5px; border-radius: 9px; background: color-mix(in srgb, var(--card-ink, var(--text)) 42%, transparent); transition: height var(--fast), background var(--fast); } .stack-dots button:hover i { background: var(--accent); } .stack-dots [aria-current] i { height: 14px; background: var(--accent); }
+.slab.stacked { position: relative; } .slab.stack-here { outline: 3px solid var(--accent); outline-offset: 3px; } .slab.stack-here > * { opacity: .45; }
 .board-panel:not(:empty) { margin-bottom: var(--gap); }
 .tiles { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 0; }
 .slab { min-width: 0; min-height: 0; margin: 0 0 var(--gap); display: flex; flex-direction: column; }
@@ -374,3 +378,4 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 .only-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .daylight { position: absolute; inset: 0; transition: background 2s linear; } :root:is([data-theme="day"], [data-theme="sand"]) .daylight { opacity: .45; } /* dark text on a light page has less to spare */
 .tiles .slab > .body:has(> .date-hero) { overflow: visible; } /* it's a card of its own, and its shadow was cut off square */
+.slab[data-tile="week"] > .body { overflow: hidden; } .slab[data-tile="week"] .trend-sum { flex-wrap: nowrap; } .slab[data-tile="week"] .trend-sum .figure { white-space: nowrap; } .slab[data-tile="week"] .trend-sum .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .slab .week-bars { min-height: 64px; }

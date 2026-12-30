@@ -1,4 +1,4 @@
-// Backups of everything you'd miss: the Gym files, life.db, the dose journal and saved keys.
+// Backups of everything you'd miss: the Mind files, life.db, the dose journal and saved keys.
 //
 //   <data folder>/backups/2026-12-22T08-01-00_auto/…
 //   auto            one a day, the last 14 kept

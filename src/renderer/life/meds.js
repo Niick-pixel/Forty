@@ -165,6 +165,9 @@ async function healthPanel(box, page, redraw) {
       }) }, 'Test it'),
       h('input', { type: 'checkbox', class: 'switch', 'aria-label': 'Wake the PC before a dose', checked: s.wake, onchange: (e) => set({ wake: e.target.checked })() })) : null,
     phoneRow(row, x.phone, redraw),
+    h('div', { class: 'health' }, h('div', { style: { flex: 1 } }, h('div', {}, 'A calm bell first'), h('div', { class: 'small muted' }, s.bellMin ? `A soft bell for 8 seconds and a notification. The alarm only comes if you haven’t answered after ${plural(s.bellMin, 'minute')}.` : 'Off. The alarm window opens the moment a dose is due.')),
+      s.bellMin ? h('button', { class: 'btn small', type: 'button', onclick: act(() => api.hearBell()) }, 'Hear it') : null,
+      h('select', { 'aria-label': 'Minutes between the bell and the alarm', onchange: (e) => set({ bellMin: Number(e.target.value) })() }, [0, 2, 5, 10, 15].map((v) => h('option', { value: v, selected: v === s.bellMin }, v ? `${v} min` : 'Off')))),
     h('div', { class: 'health' }, h('div', { style: { flex: 1 } }, h('div', {}, 'Snoozes for each dose'), h('div', { class: 'small muted' }, 'After these you can only make it quiet for 2 minutes at a time.')),
       h('select', { 'aria-label': 'Snoozes for each dose', onchange: (e) => set({ maxSnoozes: Number(e.target.value) })() }, [0, 1, 2, 3, 4, 5].map((v) => h('option', { value: v, selected: v === s.maxSnoozes }, String(v))))));
 }
@@ -203,7 +206,7 @@ export async function renderMeds(view, params) {
   let page = null; let sig = '';
   const show = (p) => {
     page = p;
-    next.textContent = p.status.next ? `Next: ${p.status.next.name}, ${dayAnd(p.status.next.at)}` : p.medicines.length ? 'Nothing is due.' : 'Add what you take. An alarm rings at the time, and keeps ringing until you answer.';
+    next.textContent = p.status.next ? `Next: ${p.status.next.name}, ${dayAnd(p.status.next.at)}` : p.medicines.length ? 'Nothing is due.' : 'Add what you take. A soft bell rings at the time, and an alarm follows that keeps ringing until you answer.';
     pauseBtn.textContent = p.status.paused ? `Paused until ${dayAnd(p.status.paused)}. Resume` : 'Pause all alarms…';
     pauseBtn.hidden = !p.medicines.some((m) => m.status === 'active');
     const now = JSON.stringify([p.medicines, p.unconfirmed, p.settings, p.open]);

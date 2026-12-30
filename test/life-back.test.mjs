@@ -139,3 +139,14 @@ test('what you removed comes back for 30 days, habits show their days, and the e
   assert.deepEqual(s.closePage().top, ['', '', '']); s.evening({ top: ['Call the bank', null, null] }); assert.deepEqual(s.day.topThree(D(11)).map((x) => x.text), ['Call the bank', '', '']);
   assert.equal(s.closePage().top[0], 'Call the bank'); s.evening({ top: [null, 'Run', null] }); assert.deepEqual(s.day.topThree(D(11)).map((x) => x.text), ['Call the bank', 'Run', '']);
 });
+
+test('the calm start of a dose: one button, one answer, an undo, and it leaves when the alarm takes over', (t) => {
+  const s = space(t, T(10, 8)); let waiting = ['sched|2026-06-10 08:00', 'other|2026-06-10 08:00']; const taken = [];
+  const k = desk(s, { doses: () => waiting, take: (key) => { taken.push(key); waiting = waiting.filter((x) => x !== key); return { say: 'Taken at 08:01', event: 'e1' }; }, untake: (e) => e === 'e1' });
+  const dose = (key, name) => ({ key, name, strength: '10 mg', amount: '1 tablet', instructions: 'with food', local: '2026-06-10 08:00' });
+  k.toasts.dose([dose(waiting[0], 'Samplex'), dose(waiting[1], 'Otherex')], 5); const [a, b] = k.all;
+  assert.deepEqual([a.opts.title, a.opts.body, a.opts.timeoutType], ['Samplex 10 mg', '1 tablet, with food. Due 08:00. The alarm starts in 5 min.', 'never']); assert.deepEqual(a.opts.actions.map((x) => x.text), ['I took it']); assert.match(a.opts.id, /^dose\.[0-9a-f]{32}$/, 'no medicine in what Windows keeps');
+  k.press(a, 'I took it'); k.press(a, 'I took it'); assert.deepEqual(taken, ['sched|2026-06-10 08:00'], 'counted once'); assert.match(k.last().opts.title, /already answered/);
+  const undo = k.all.find((n) => n.opts.title === 'Taken at 08:01'); k.press(undo, 'Undo'); assert.match(k.last().opts.title, /Taken back/);
+  k.toasts.keepDoses([]); assert.equal(b.closed, true); k.press(b, 'I took it'); assert.equal(taken.length, 2, 'still open in the engine, so it counts'); waiting = []; k.press(b, 'I took it'); assert.equal(taken.length, 2);
+});

@@ -203,7 +203,7 @@ class Day {
     return { id, name: r.name, rule, kind: r.kind, target: r.target, unit: r.unit, step: r.step, icon: r.icon, colour: r.colour, part: r.part, value: r.kind === 'tick' ? null : this.habitValue(id, today), values: r.kind === 'tick' ? null : this.#q('SELECT date, value FROM habit_values WHERE habit_id = ? AND date >= ? ORDER BY date').all(id, addDays(today, -89)).map((x) => ({ ...x })), annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, small: r.small, archived: Boolean(r.archived_at), today, start, days: done, smallDays: small, done: set.has(today), due: isDue(rule, start, today) && !off.has(today), offDays: [...off], run: runOf(rule, start, set, today, off), stats: habitStats({ rule, start, done, small, today, off: [...off] }) };
   }
 
-  /** The optional link with Gym: habits you asked to be ticked after N minutes of training. */
+  /** The optional link with Mind: habits you asked to be ticked after N minutes of training. */
   trained(minutes, day = this.today()) {
     let n = 0;
     for (const h of this.habits(day)) if (h.gymMinutes && !h.done && minutes >= h.gymMinutes) { this.setHabit(h.id, day, true); n++; }

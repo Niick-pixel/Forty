@@ -83,7 +83,7 @@ class Meds {
     this.bySched = new Map(this.scheds.map((s) => [s.id, s]));
   }
 
-  #stored() { return this.life ? { maxSnoozes: 3, volumeAssist: false, volumeCap: 60, wake: false, soundTestedAt: null, wakeTest: null, pause: null, ...this.life.getSetting('alarm', {}) } : { maxSnoozes: 3, ...this.copySettings }; }
+  #stored() { return this.life ? { maxSnoozes: 3, bellMin: 5, volumeAssist: false, volumeCap: 60, wake: false, soundTestedAt: null, wakeTest: null, pause: null, ...this.life.getSetting('alarm', {}) } : { maxSnoozes: 3, bellMin: 5, ...this.copySettings }; }
 
   settings() { return this.#stored(); }
 
@@ -91,6 +91,7 @@ class Meds {
     const cur = this.#stored();
     const next = { ...cur };
     if ('maxSnoozes' in patch) next.maxSnoozes = whole(patch.maxSnoozes, 0, 10, 'Snoozes');
+    if ('bellMin' in patch) next.bellMin = whole(patch.bellMin, 0, 15, 'The minutes');
     if ('volumeCap' in patch) next.volumeCap = whole(patch.volumeCap, 10, 100, 'The volume');
     for (const k of ['volumeAssist', 'wake']) if (k in patch) next[k] = Boolean(patch[k]);
     for (const k of ['soundTestedAt', 'wakeTest', 'pause']) if (k in patch) next[k] = patch[k];

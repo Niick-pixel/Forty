@@ -1,4 +1,4 @@
-// The daily five you've played: one try for each game, kept in daily.json with the other Gym files.
+// The daily five you've played: one try for each game, kept in daily.json with the other Mind files.
 const path = require('path');
 const { readJson, writeJson } = require('../core/json-file');
 
