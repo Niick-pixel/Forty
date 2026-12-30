@@ -25,6 +25,7 @@ for (const theme of THEMES) {
     say('text on solid', t.text, hexToRgb(t.solid), 7);
     say('muted on solid', t.muted, hexToRgb(t.solid), 4.5);
     say('Gym accent ink', t['gym-ink'], hexToRgb(t['gym-accent']), 4.5);
+    say('Work accent ink', t['work-ink'], hexToRgb(t['work-accent']), 4.5);
     say('Life accent ink', t['accent-ink'], hexToRgb(t.accent), 4.5);
   });
 }

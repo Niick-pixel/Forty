@@ -31,7 +31,8 @@ test('routes: new links are stable', () => {
   for (const to of Object.values(OLD)) assert.equal(canonical(`#${to}`), to);
   assert.equal(canonical('#/gym'), HOME.gym);
   assert.equal(canonical('#/life'), HOME.life);
-  assert.deepEqual(HOME, { life: '/life/today', gym: '/gym/home' });
+  assert.deepEqual(HOME, { life: '/life/today', work: '/work/jobs', gym: '/gym/home' });
+  assert.equal(canonical('#/work'), HOME.work); assert.equal(spaceOf('/work/job/x'), 'work');
 });
 
 test('routes: spaces, training pages and what is reopened', () => {

@@ -123,6 +123,10 @@ contextBridge.exposeInMainWorld('api', {
   onLifeChanged: on('life:changed'),
   onNag: on('life:nag'),
 
+  // Work: job applications
+  work: Object.fromEntries(['page', 'job', 'like', 'add', 'edit', 'remove', 'restore', 'removed', 'move', 'editMove', 'undoMove', 'want', 'savePerson', 'removePerson', 'note', 'removeNote', 'talks', 'saveTalk', 'editTalk', 'removeTalk', 'restoreTalk', 'cvs', 'saveCv', 'removeCv', 'rules', 'setRules', 'report', 'find', 'readLink', 'readText', 'openJob', 'openTalk', 'exportCsv', 'pickCsv', 'importCsv', 'undoImport'].map((n) => [n, call(`work:${n}`)])),
+  onWorkChanged: on('work:changed'),
+
   // your data
   dataStatus: call('data:status'),
   backupNow: call('data:backup'),

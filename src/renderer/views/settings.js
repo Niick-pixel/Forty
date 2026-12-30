@@ -8,18 +8,21 @@ import { applyQuality, resolve } from '../ui/glass/quality.js';
 import { applyLook } from '../ui/look.js';
 import { floatGlass } from '../ui/liquid/use.js';
 import { lifeOptions } from '../life/options.js';
+import { workOptions } from '../work/settings.js';
 import { dataSection } from './data.js';
 import { LOOK, BACKDROPS, TYPES, ALWAYS, cleanNav } from '../../shared/look.js';
+import { SPACES } from '../../shared/routes.js';
 import { MODE_LABELS } from '../../shared/difficulty.js';
 
 const THEMES = [['night', 'Night'], ['dusk', 'Dusk'], ['forest', 'Forest'], ['sand', 'Sand'], ['day', 'Day']];
 const SWATCHES = ['#b6a6ff', '#7db7ff', '#4cc9e0', '#5fd6a0', '#a6d35c', '#ffd166', '#ffa552', '#ff7f6b', '#ff8fb8', '#d18cff', '#0f6f8f', '#2f6b4f', '#8a5a00', '#a63d2f', '#6a4c93', '#5b6472'];
-const PAGES = { home: 'Home', today: 'Today', plan: 'Plan', habits: 'Habits', body: 'Body', meds: 'Meds', year: 'Goals', focus: 'Focus', notes: 'Notes', train: 'Train', games: 'Games', chess: 'Chess', learn: 'Learn', review: 'Review', stats: 'Stats' };
+const PAGES = { home: 'Home', today: 'Today', plan: 'Plan', habits: 'Habits', body: 'Body', meds: 'Meds', year: 'Goals', focus: 'Focus', notes: 'Notes', train: 'Train', games: 'Games', chess: 'Chess', learn: 'Learn', review: 'Review', stats: 'Stats', jobs: 'Applications', interviews: 'Interviews', results: 'Reports' };
 const EXTRA = { today: 'Medicine, water, your day, and how it’s going', plan: 'The week, the month and your to-dos', habits: 'Today’s ticks, every habit over time, days since', body: 'Sleep, how you’ve felt, moving and what goes with what', year: 'Your word, goals, life wheel and projects. Off unless you want it.', focus: 'One thing, with a timer. Off unless you want it.', notes: 'Notes and the mind map' };
 // [id, name, what's in it, icon]; the groups are the headings on the left
 const GROUPS = [
   ['Look', [['look', 'Appearance', 'Theme and glass.', 'palette'], ['personal', 'Personalization', 'Colours, background, type, corners, spacing and saved setups.', 'sliders'], ['bar', 'Bar and pages', 'The order of the pages, and which ones you see.', 'panel']]],
   ['Life', [['life', 'Goals and reminders', 'Your day, your goals, and what may remind you.', 'target'], ['medicine', 'Medicine alarm', 'How it rings, and your phone as a backup.', 'meds']]],
+  ['Work', [['work', 'Applications', 'Reminders, your CVs, and lists in and out.', 'jobs']]],
   ['Mind', [['training', 'Training', 'Length, difficulty and games.', 'train'], ['reviews', 'Reviews and streaks', 'How often cards come back, and rest days.', 'review'], ['checkins', 'Reminders and check-ins', 'When Forty asks you to train.', 'bell'], ['channels', 'YouTube channels', 'Where Watch finds its videos.', 'video']]],
   ['App', [['window', 'Window and startup', 'Taskbar, tray, start with Windows, Focus Point.', 'window'], ['sources', 'Online sources', 'What Forty may look up, and offline mode.', 'globe'], ['keys', 'Keys and Claude', 'Optional API keys and the Claude features.', 'key'], ['keyboard', 'Keyboard', 'Every shortcut.', 'keyboard'], ['data', 'Your data', 'Backups, export, and starting over.', 'data'], ['about', 'Updates and about', 'Version, what’s new, licenses.', 'refresh']]],
 ];
@@ -67,10 +70,11 @@ export async function renderSettings(el, params) {
 
   const card = (...rows) => h('div', { class: 'lg-card' }, rows);
   const lifeCard = async () => { try { const [d, cap] = await Promise.all([window.api.life.today(), window.api.life.captureKey()]); return card(lifeOptions(d, cap, toggle('morningCheckin'))); } catch (err) { return card(h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, ''))); } };
-  const [life, online, keys, ai, channels, data] = await Promise.all([lifeCard(), onlineSection(save), keysSection(), aiSection(save), channelsSection(save), dataSection(field)]);
+  const [life, workBox, online, keys, ai, channels, data] = await Promise.all([lifeCard(), workOptions().catch((err) => card(h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, '')))), onlineSection(save), keysSection(), aiSection(save), channelsSection(save), dataSection(field)]);
   const { reminders, startup } = habitSection(save, field, toggle, number);
   const key = (k, what) => field(what, null, h('span', {}, k.split(' ').map((x) => [h('kbd', {}, x), ' '])));
   const content = {
+    work: [workBox],
     look: [card(field('Theme', 'Day and Sand are light, the others dark.', h('div', { class: 'theme-picks', role: 'radiogroup', 'aria-label': 'Theme' }, THEMES.map(([id, name]) => h('button', { type: 'button', role: 'radio', class: 'theme-pick', 'data-theme': id, 'aria-checked': String(s.theme === id), onclick: async (e) => { for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); await save({ theme: id }); } }, h('i', {}), name))))), glassCard(save, field, glassWhy, showWhy, s), card(field('Light that follows the day', 'The background is a little brighter in the morning and warmer in the evening. Your theme and colours stay as they are.', toggle('dayLight')), field('Small sounds', 'A soft tick when something is done, a pour for a glass of water. Never for medicine.', toggle('uiSounds'))), info.dev ? card(field('Glass gallery', 'Every material and component, with a frame counter.', h('a', { class: 'btn small', href: '#/dev/glass' }, 'Open'))) : null],
     personal: [personalSection(save, field)],
     bar: [barSection(save)],
@@ -98,7 +102,7 @@ export async function renderSettings(el, params) {
       field('Allow fullscreen (F11)', 'Warning: true fullscreen makes Focus Point postpone its breaks while you train. Forty is screen time, not rest.', toggle('allowFullscreen'), 'warn'))],
     sources: [online],
     keys: [h('h3', {}, 'API keys (optional)'), keys, h('h3', {}, 'Claude features (optional)'), ai],
-    keyboard: [card(key('Ctrl K', 'Search this space'), key('Ctrl Shift K', 'Search Life and Mind'), key('Ctrl 1 to 0', 'The pages in the bar, from left to right'), key('Ctrl Tab', 'Switch between Life and Mind'), key('Ctrl Z', 'Undo on Today'), key('Ctrl Enter', 'Sort or add what you wrote'), field('In the week', 'Tab to a plan. Arrows move it, Shift and arrows change its length, Space ticks it, Delete removes it.'), key('F11', 'Fullscreen, if you allow it'), field('Quick capture, from anywhere in Windows', 'You choose the keys.', h('a', { class: 'btn small', href: '#/settings/life' }, 'Goals and reminders')))],
+    keyboard: [card(key('Ctrl K', 'Search this space'), key('Ctrl Shift K', 'Search Life, Work and Mind'), key('Ctrl 1 to 0', 'The pages in the bar, from left to right'), key('Ctrl Tab', 'Switch between Life and Mind'), key('Ctrl Z', 'Undo on Today'), key('Ctrl Enter', 'Sort or add what you wrote'), field('In the week', 'Tab to a plan. Arrows move it, Shift and arrows change its length, Space ticks it, Delete removes it.'), key('F11', 'Fullscreen, if you allow it'), field('Quick capture, from anywhere in Windows', 'You choose the keys.', h('a', { class: 'btn small', href: '#/settings/life' }, 'Goals and reminders')))],
     data: [data, h('h3', {}, 'Start over'), card(
       field('Reset stats', 'Deletes your Mind history, personal bests and skill ratings. Can’t be undone.', h('button', { class: 'btn small danger', type: 'button', onclick: async () => { if (!confirm('Delete all stats, history and ratings?')) return; await window.api.resetStats(); toast('Stats reset.'); } }, 'Reset stats')),
       field('Reset settings', 'Everything on these pages goes back to how it came. Your data stays.', h('button', { class: 'btn small', type: 'button', onclick: async () => { if (!confirm('Put all settings back to how they came?')) return; state.settings = await window.api.resetSettings(); location.reload(); } }, 'Reset settings')))],
@@ -158,7 +162,7 @@ function personalSection(save, field) {
     const range = (k, name, hint, min, max, step = 5, live = true) => { const say = h('span', { class: 'figure' }, `${l[k]}%`); const i = slider({ label: name, min, max, step, value: l[k], onInput: (v) => { say.textContent = `${v}%`; if (live) applyLook({ ...state.settings.look, [k]: v }); } }); i.addEventListener('change', () => save({ look: { [k]: Number(i.value) } })); return field(name, hint, h('div', { class: 'row' }, i, say)); };
     const name = h('input', { type: 'text', placeholder: 'Name this setup', 'aria-label': 'Name this setup', maxlength: 40 }); const { setups } = state.settings;
     fill(box,
-      h('div', { class: 'lg-card' }, accent('accentLife', 'Life’s colour'), accent('accentGym', 'Mind’s colour')),
+      h('div', { class: 'lg-card' }, accent('accentLife', 'Life’s colour'), accent('accentWork', 'Work’s colour'), accent('accentGym', 'Mind’s colour')),
       h('div', { class: 'lg-card' }, field('Background', 'Forty is the wallpaper, light or dark with your theme. One colour is a wash of the accent. Plain is quiet.', segmented({ label: 'Background', options: BACKDROPS, value: l.backdrop, onChange: (v) => set({ backdrop: v }) })),
         field('Type', 'System uses Windows’ own letters.', h('div', { class: 'type-picks', role: 'radiogroup', 'aria-label': 'Type' }, TYPES.map(([id, n]) => h('button', { type: 'button', role: 'radio', class: `btn type-${id}`, 'aria-checked': String(l.type === id), onclick: () => set({ type: id }) }, `${n} Aa 12`)))),
         range('size', 'Size of everything', 'Text and controls together. It changes when you let go.', 85, 125, 5, false), range('radius', 'Round corners', null, 20, 160), range('space', 'Space between cards', null, 60, 160)),
@@ -176,7 +180,7 @@ function barSection(save) {
   const draw = () => {
     const nav = cleanNav(state.settings.nav); const at = document.activeElement?.getAttribute('aria-label');
     const put = async (space, list) => { await save({ nav: { ...nav, [space]: list } }); draw(); };
-    fill(box, [['life', 'Life'], ['gym', 'Mind']].map(([space, title]) => h('div', { class: 'lg-card' }, h('h3', {}, title), nav[space].map((n, i) => {
+    fill(box, SPACES.map(([space, title]) => h('div', { class: 'lg-card' }, h('h3', {}, title), nav[space].map((n, i) => {
       const move = (d) => { const l = [...nav[space]]; const [x] = l.splice(i, 1); l.splice(i + d, 0, x); return put(space, l); }; const name = PAGES[n.id];
       return h('div', { class: 'field bar-row' }, h('div', { class: 'row' }, icon(n.id), h('div', {}, name, EXTRA[n.id] && space === 'life' ? h('div', { class: 'hint' }, EXTRA[n.id]) : null)), h('div', { class: 'row' }, iconButton('left', `Move ${name} earlier`, () => move(-1), { class: 'icon-btn mini up', disabled: i === 0 }), iconButton('right', `Move ${name} later`, () => move(1), { class: 'icon-btn mini up', disabled: i === nav[space].length - 1 }),
         ALWAYS.includes(n.id) ? h('span', { class: 'label' }, 'Always there') : h('input', { type: 'checkbox', class: 'switch', role: 'switch', 'aria-label': `Show ${name}`, checked: !n.off, onchange: (e) => put(space, nav[space].map((x) => (x.id === n.id ? { ...x, off: !e.target.checked } : x))) })));

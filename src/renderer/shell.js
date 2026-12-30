@@ -1,7 +1,7 @@
-// The window around both spaces: the Life | Mind switch, navigation, search and routing.
+// The window around the spaces: the Life | Work | Mind switch, navigation, search and routing.
 import { h, clear, fill, toast } from './ui/dom.js';
 import { state, lifeStart, continueAt } from './state.js';
-import { canonical, spaceOf, isTraining, resumePath, HOME } from '../shared/routes.js';
+import { canonical, spaceOf, isTraining, resumePath, HOME, SPACES } from '../shared/routes.js';
 import { startQuality, applyQuality } from './ui/glass/quality.js';
 import { iconButton, sheet } from './ui/kit.js';
 import { icon, logo } from './ui/icons.js';
@@ -9,6 +9,7 @@ import { motion } from './ui/motion.js';
 import { playSound } from './ui/sounds.js';
 import { life } from './life/index.js';
 import * as gym from './gym/index.js';
+import * as work from './work/index.js';
 import { renderSettings } from './views/settings.js';
 import { renderLicenses } from './views/misc.js';
 import { tellIssues } from './views/data.js';
@@ -27,7 +28,7 @@ import { cleanNav } from '../shared/look.js';
 
 const view = document.getElementById('view');
 const root = document.documentElement;
-const spaces = {}; // life, gym → { nav, routes, search }
+const spaces = {}; // life, work, gym → { nav, routes, search }
 let routes = [
   [/^\/settings(?:\/([a-z]+))?$/, 'settings', renderSettings],
   [/^\/licenses$/, 'settings', renderLicenses],
@@ -50,7 +51,7 @@ const inBar = (s, id) => state.settings.nav[s].some((n) => n.id === id && !n.off
 /** Where a space starts. */
 const start = (s) => (s === 'life' ? lifeStart() : HOME[s]);
 /** The page Forty opens with (Settings, Window). */
-const opensOn = () => { if (state.settings.openOn !== 'last') return lifeStart(); let s = 'life'; try { s = localStorage.getItem('last.space') === 'gym' ? 'gym' : 'life'; } catch { /* Life */ } return last.get(s); };
+const opensOn = () => { if (state.settings.openOn !== 'last') return lifeStart(); let s = 'life'; try { s = localStorage.getItem('last.space'); if (!HOME[s]) s = 'life'; } catch { /* Life */ } return last.get(s); };
 const go = (path) => { location.hash = `#${path}`; };
 
 // ---- the bar
@@ -59,8 +60,9 @@ const sw = glassTabs({ label: 'Space', cls: 'space-switch', onPick: (s) => { if 
 const dock = glassTabs({ label: 'Pages', cls: 'dock', onMove: moveTab, onPick: (id) => (id === 'more' ? openMore() : go(spaces[space].nav.find((p) => p.id === id).href.slice(1))) });
 const settingsBtn = iconButton('settings', 'Settings', () => go('/settings'));
 
-// Life: anything on your mind, in one line. Mind: today's training.
-const newBtn = h('button', { class: 'btn primary small new', type: 'button', onclick: () => (space === 'gym' ? go('/gym/train/mix?go=1') : openAdd()) }, icon('plus'), h('span', {}, 'New'));
+// Life: anything on your mind, in one line. Work: an application. Mind: today's training.
+const NEW = { life: ['plus', 'New', 'New: add something'], work: ['plus', 'New', 'New: add a job'], gym: ['play', 'Train', 'Train: start today’s training'] };
+const newBtn = h('button', { class: 'btn primary small new', type: 'button', onclick: () => (space === 'gym' ? go('/gym/train/mix?go=1') : space === 'work' ? work.add() : openAdd()) }, icon('plus'), h('span', {}, 'New'));
 
 /** A tab dragged to another place in the bar. Pages that are off keep theirs. */
 async function moveTab(id, before) {
@@ -74,12 +76,12 @@ function fillDock() {
   if (more().length) items.push({ value: 'more', label: 'More', title: `More: ${more().map((n) => n.label).join(', ')}`, icon: icon('more') });
   dock.fill(items);
 }
-/** Mind's pages that aren't in the bar. In Life a page you switched off is off: Settings and Search know where it is. */
+/** Mind's and Work's pages that aren't in the bar. In Life a page you switched off is off: Settings and Search know where it is. */
 const more = () => (space === 'life' ? [] : state.settings.nav[space].filter((n) => n.off).map((n) => spaces[space].nav.find((p) => p.id === n.id)).filter(Boolean));
 /** Which part of the bar a page lights up. */
 const lit = (id) => (!id || id === 'settings' || inBar(space, id) ? id : more().some((n) => n.id === id) ? 'more' : id);
 
-const ABOUT = { home: 'Your training at a glance', chess: 'Play and learn', games: 'All of them', learn: 'Keywords, the map and videos', review: 'Cards that come back', stats: 'Your progress' };
+const ABOUT = { home: 'Your training at a glance', chess: 'Play and learn', games: 'All of them', learn: 'Keywords, the map and videos', review: 'Cards that come back', stats: 'Your progress', interviews: 'What’s coming up, and how it went', results: 'Who answers, who says no, what works' };
 let nowAt = ''; // the nav id of the page on screen
 async function openMore() {
   const href = await sheet((close) => {
@@ -94,7 +96,7 @@ async function openMore() {
 function buildBar() {
   const tools = h('div', { class: 'tools' }, iconButton('search', 'Search (Ctrl+K)', () => openSearch()), settingsBtn);
   const bar = document.querySelector('.bar');
-  sw.fill([{ value: 'life', label: 'Life' }, { value: 'gym', label: 'Mind' }]);
+  sw.fill(SPACES.map(([value, label]) => ({ value, label })));
   bar.append(brand, h('span', { class: 'bar-left' }, sw.el), dock.el, h('span', { class: 'bar-right' }, newBtn, tools));
   bar.addEventListener('dblclick', (e) => { if (!e.target.closest('.lg, .lg-switch')) window.api.toggleMaximize(); });
   floatGlass(tools); newBtn.classList.add('lg-tint'); floatGlass(newBtn);
@@ -107,18 +109,18 @@ function showSpace(s, navId) {
     root.dataset.space = s;
     fillDock();
     sw.set(s);
-    fill(newBtn, icon(s === 'gym' ? 'play' : 'plus'), h('span', {}, s === 'gym' ? 'Train' : 'New'));
-    newBtn.setAttribute('aria-label', s === 'gym' ? 'Train: start today’s training' : 'New: add something');
+    fill(newBtn, icon(NEW[s][0]), h('span', {}, NEW[s][1]));
+    newBtn.setAttribute('aria-label', NEW[s][2]);
     applyLook();
   }
-  nowAt = navId; brand.href = `#${start(s)}`; brand.title = s === 'gym' ? 'Home' : 'Today';
+  nowAt = navId; brand.href = `#${start(s)}`; brand.title = { life: 'Today', work: 'Applications', gym: 'Home' }[s];
   dock.set(lit(navId));
   if (navId === 'settings') settingsBtn.setAttribute('aria-current', 'page'); else settingsBtn.removeAttribute('aria-current');
   tab.show(space === 'life' && navId !== 'settings' && state.settings.welcomed && inBar('life', 'focus'));
 }
 const tab = nowPanel();
 
-// ---- updates and other notes about the app, in both spaces
+// ---- updates and other notes about the app, in every space
 let update = null;
 let info = null;
 function showNote() {
@@ -179,13 +181,13 @@ async function route() {
   if (!dock.el.contains(document.activeElement) && !sw.el.contains(document.activeElement)) view.focus({ preventScroll: true });
 }
 
-// ---- search: Ctrl+K looks in this space, Ctrl+Shift+K in both
+// ---- search: Ctrl+K looks in this space, Ctrl+Shift+K in all of them
 let searching = false;
 async function openSearch(both = false) {
   if (searching) return;
   searching = true;
-  const where = both ? ['life', 'gym'] : [space];
-  const hint = both ? 'Search Life and Mind' : space === 'gym' ? 'Search games and keywords' : 'Search Life';
+  const where = both ? SPACES.map(([id]) => id) : [space];
+  const hint = both ? 'Search everything' : { gym: 'Search games and keywords', work: 'Search your applications', life: 'Search Life' }[space];
   const href = await sheet((close) => {
     const input = h('input', { type: 'text', placeholder: hint, 'aria-label': hint, 'aria-controls': 'found', autofocus: true, autocomplete: 'off', spellcheck: 'false' });
     const list = h('ul', { id: 'found', role: 'listbox', 'aria-label': 'Results' });
@@ -220,7 +222,7 @@ function keys(e) {
     return;
   }
   if (!e.ctrlKey || e.altKey) return;
-  if (e.key === 'Tab') { e.preventDefault(); if (!document.querySelector('dialog[open]')) go(last.get(space === 'life' ? 'gym' : 'life')); return; }
+  if (e.key === 'Tab') { e.preventDefault(); if (!document.querySelector('dialog[open]')) { const ids = SPACES.map(([id]) => id); go(last.get(ids[(ids.indexOf(space) + (e.shiftKey ? ids.length - 1 : 1)) % ids.length])); } return; }
   if (/^\d$/.test(e.key) && !e.shiftKey && !document.querySelector('dialog[open]')) { // the pages in the bar, from left to right
     const to = state.settings.nav[space].filter((n) => !n.off)[(Number(e.key) + 9) % 10]; const p = to && spaces[space].nav.find((x) => x.id === to.id);
     if (p) { e.preventDefault(); go(p.href.slice(1)); }
@@ -228,7 +230,7 @@ function keys(e) {
   if (e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(e.shiftKey); }
 }
 
-/** A training reminder: Mind's sound, and in Mind a note. Life never shows training. */
+/** A training reminder: Mind's sound, and in Mind a note. Life and Work never show training. */
 function onReminder(r) {
   playSound(r.sound, r.volume);
   if (isTraining(page)) toast(`It’s ${r.time}: check-in time. What you’re doing now counts.`, 5000);
@@ -244,8 +246,8 @@ async function main() {
   root.dataset.theme = settings.theme;
   document.title = info.name;
   spaces.life = life();
-  spaces.gym = gym;
-  routes = [...spaces.life.routes, ...gym.routes, ...routes];
+  spaces.gym = gym; spaces.work = work;
+  routes = [...spaces.life.routes, ...work.routes, ...gym.routes, ...routes];
   if (info.dev) routes.push([/^\/dev\/glass$/, 'dev', async (v, p) => (await import('./dev/glass.js')).renderGallery(v, p)]);
 
   startQuality(info);

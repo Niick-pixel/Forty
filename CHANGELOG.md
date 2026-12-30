@@ -1,5 +1,25 @@
 # Changelog
 
+## 5.0.0: Work
+
+**A third space beside Life and Mind, for finding a job.** Switch at the top left, or with Ctrl+Tab.
+
+**Applications.** A board from *Saved* to *Offer*. Drag a job on when something happens, and every step keeps its day. Below it are the four ways it can end: accepted, rejected, no answer, or you withdrew. *List* shows the same jobs with search and filters.
+
+- **Adding one takes a paste.** Paste the link and Forty reads the page once and fills in the job, company, place, pay and what they ask for. LinkedIn, Indeed and some others don't let apps read their pages: there you paste the text of the advert, and it's read the same way, in English or Spanish.
+- **It keeps the advert.** Adverts disappear, often before the interview. Your copy stays.
+- **What they ask for** becomes a list where you tap *Have it*, *Partly* or *Missing*. The next job that asks for the same skill already knows.
+- Each job has its page: pay, place, contract, where you found it, which CV you sent, people, notes, and everything that happened.
+- If you already applied for the same job, or to the same company, it says so before you save.
+
+**Interviews.** What's coming, a list to prepare for each kind, your notes, and how it went. They also show in Life's calendar. Nothing else from Work appears in Life.
+
+**Reports.** One picture of where your applications went, who said no, at which step and why, who said yes, how many answer and after how many days, which place and which CV work better, and the skills you're asked for most and don't have. A percentage only shows when there's enough behind it: ten applications in all, five for each row.
+
+**Reminders.** The evening before an interview and an hour ahead, to say thank you the day after, and to follow up after seven quiet days. After 30 days without a word Forty suggests *No answer*, but never decides it. All of it can be changed in *Settings, Applications*, where you can also bring in a CSV file from Excel or Google Sheets, and save one.
+
+Everything stays on this computer, and it's in your backups and exports.
+
 ## 4.3.0: One page, cards in stacks
 
 **Today is one page.** Your score, the last 20 weeks, what's coming up and the other charts are now underneath the cards in front. Point at a card with dots at its edge and turn the mouse wheel: the next one slides in. Clicking a dot does the same, and so do the arrow keys once a dot is selected.

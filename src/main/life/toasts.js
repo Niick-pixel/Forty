@@ -31,7 +31,7 @@ class Toasts {
   }
 
   /** A nagging one stays on screen until you answer it; the others leave by themselves. */
-  remind(it) { this.#show(toId('nag', it.key), { title: it.title, body: it.body, timeoutType: it.level === 'nag' ? 'never' : 'default' }, nagButtons(it.done[0]).map(([, text]) => text), () => this.open('#/life/today')); }
+  remind(it) { this.#show(toId('nag', it.key), { title: it.title, body: it.body, timeoutType: it.level === 'nag' ? 'never' : 'default' }, nagButtons(it.done[0]).map(([, text]) => text), () => this.open(it.open || '#/life/today')); }
 
   /** Takes away what no longer waits for an answer, also from the notification centre. */
   keep(keys) {
@@ -64,7 +64,7 @@ class Toasts {
       return true;
     }
     if (p.what !== 'nag') return false;
-    const kind = p.rest.split('.')[0]; const what = nagButtons({ down: 'bed' }[kind] || kind)[p.at]?.[0]; if (!what) return false;
+    const kind = p.rest.split('.')[0]; const what = nagButtons({ down: 'bed', talkday: 'talk' }[kind] || kind)[p.at]?.[0]; if (!what) return false;
     const key = this.keys().find((k) => toId('nag', k) === p.id); const r = key ? this.answer(key, what) : { gone: true };
     this.live.delete(p.id);
     if (r.gone) this.#say('That reminder is already over. Nothing was changed.');

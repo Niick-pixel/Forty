@@ -132,6 +132,8 @@
   --figure: #ffe8c7;
   --gym-accent: #8fe3b4;
   --gym-ink: #0d2419;
+  --work-accent: #8cc8ff;
+  --work-ink: #0a2036;
   --tint-a: rgba(42, 39, 80, 0.7);
   --tint-b: rgba(20, 20, 38, 0.74);
   --solid: #1b1b2e;
@@ -145,6 +147,8 @@
   --figure: #ffe3cf;
   --gym-accent: #ffc98a;
   --gym-ink: #2e1c08;
+  --work-accent: #a9c6ff;
+  --work-ink: #101c38;
   --tint-a: rgba(60, 35, 68, 0.68);
   --tint-b: rgba(30, 20, 40, 0.76);
   --solid: #281c36;
@@ -158,6 +162,8 @@
   --figure: #f8efc9;
   --gym-accent: #e6d774;
   --gym-ink: #26220a;
+  --work-accent: #8fd6e6;
+  --work-ink: #0a2229;
   --tint-a: rgba(24, 51, 44, 0.68);
   --tint-b: rgba(12, 24, 21, 0.76);
   --solid: #162622;
@@ -171,6 +177,8 @@
   --figure: #33261b;
   --gym-accent: #1f6f62;
   --gym-ink: #f4fffb;
+  --work-accent: #2c6280;
+  --work-ink: #f6fbff;
   --tint-a: rgba(255, 253, 249, 0.72);
   --tint-b: rgba(255, 250, 242, 0.56);
   --solid: #fbf7f0;
@@ -185,6 +193,8 @@
   --figure: #1b2230;
   --gym-accent: #5a4bb0;
   --gym-ink: #ffffff;
+  --work-accent: #2553b4;
+  --work-ink: #ffffff;
   --tint-a: rgba(255, 255, 255, 0.82);
   --tint-b: rgba(251, 252, 254, 0.7);
   --solid: #fbfcfe;
@@ -202,9 +212,10 @@
 [data-theme="sand"] { --clear-a: 0.3; --clear-b: 0.2; }
 [data-theme="day"] { --clear-a: 0.42; --clear-b: 0.28; }
 
-/* Mind has its own accent; everything else about the theme stays. */
+/* Mind and Work have their own accent; everything else about the theme stays. */
 html[data-space="gym"] { --accent: var(--gym-accent); --accent-ink: var(--gym-ink); }
-html[data-space="gym"] .board { --chart-1: var(--accent); }
+html[data-space="work"] { --accent: var(--work-accent); --accent-ink: var(--work-ink); }
+html:is([data-space="gym"], [data-space="work"]) .board { --chart-1: var(--accent); }
 
 :root {
   --font-text: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;

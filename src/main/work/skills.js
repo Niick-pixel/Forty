@@ -1,0 +1,15 @@
+// Skills an advert may ask for, so the report can count "Excel" however the sentence around it goes. [name, other ways to write it]
+const LIST = `Excel|Word=ms word,microsoft word|PowerPoint|Google Sheets|Power BI|Tableau|Looker|SQL|MySQL|PostgreSQL=postgres|MongoDB|Oracle|SAP|ERP|CRM|Salesforce|HubSpot|Zendesk|QuickBooks|Xero|Jira|Confluence|Trello|Asana|Notion|Slack|SharePoint
+Python|Java|JavaScript|TypeScript|C#|C++|PHP|Ruby|Go=golang|Rust|Kotlin|Swift|Scala|MATLAB|R=r programming,r studio,rstudio|HTML|CSS|React|Angular|Vue=vue.js,vuejs|Node.js=node,nodejs|.NET=dotnet,asp.net|Spring|Django|Laravel|WordPress|Shopify|GraphQL|REST APIs=rest api,restful
+AWS=amazon web services|Azure|Google Cloud=gcp|Docker|Kubernetes|Terraform|Linux|Git=github,gitlab|CI/CD|Jenkins|Ansible|Networking|Cybersecurity=cyber security,information security|Active Directory|Windows Server|ITIL|Help desk=helpdesk,technical support,soporte técnico
+Machine learning=aprendizaje automático|Data analysis=data analytics,análisis de datos|Statistics=estadística|ETL|Spark|Pandas|TensorFlow|PyTorch|A/B testing
+Figma|Photoshop|Illustrator|InDesign|Premiere=premiere pro|After Effects|Canva|UX|UI design|SketchUp|AutoCAD|SolidWorks|Revit
+SEO|Google Ads|Google Analytics|Social media=redes sociales|Copywriting|Content writing|Email marketing|Marketing|Sales=ventas|Account management|Negotiation=negociación|Customer service=customer support,servicio al cliente,atención al cliente
+Accounting=contabilidad|Bookkeeping|Payroll=planilla,nómina|IFRS=niif|Budgeting=presupuestos|Financial analysis=análisis financiero|Auditing=audit,auditoría|Taxes=impuestos|Trading|Risk management=gestión de riesgos
+Project management=gestión de proyectos|Agile|Scrum|Kanban|Lean|Six Sigma|PMP|Leadership=liderazgo|Teamwork=trabajo en equipo|Communication=comunicación,communicator|Problem solving=resolución de problemas|Time management|Teaching=enseñanza|Training=capacitación|Research=investigación|Writing=redacción
+English=inglés|Spanish=español|French=francés|German=alemán|Portuguese=portugués|Italian=italiano|Chinese=mandarin|Japanese
+Driving licence=driver's license,drivers license,driving license,licencia de conducir|Degree=bachelor,bachelor's,bachillerato universitario,licenciatura,university degree|Master’s degree=master's,maestría|First aid=primeros auxilios|Logistics=logística|Inventory=inventario|Forklift=montacargas|Cooking=cocina|Nursing=enfermería`;
+const safe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const SKILLS = LIST.split(/[|\n]/).map((x) => { const [name, more = ''] = x.split('='); const words = [name.replace('’', '\''), ...more.split(',').filter(Boolean)]; const exact = /^(Go|R|Word|Swift|Rust|Spring|Oracle|Notion|Slack|Lean|Git|Looker|Spark|Canva)$/.test(name); return { name, re: new RegExp(`(?<![\\p{L}\\p{N}])(?:${words.map(safe).join('|')})(?![\\p{L}\\p{N}+#])`, exact ? 'u' : 'iu') }; }); // everyday words count only with their capital
+const skillsIn = (text) => { const t = String(text || '').replace(/’/g, '\''); return SKILLS.filter((s) => s.re.test(t)).map((s) => s.name); };
+module.exports = { skillsIn };

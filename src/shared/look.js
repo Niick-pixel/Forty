@@ -3,10 +3,10 @@ import { HEX } from './colour.js';
 
 export const BACKDROPS = [['forty', 'Forty'], ['colour', 'One colour'], ['plain', 'Plain']];
 export const TYPES = [['forty', 'Forty'], ['system', 'System'], ['serif', 'Serif'], ['rounded', 'Rounded'], ['mono', 'Mono']];
-export const LOOK = { accentLife: '', accentGym: '', backdrop: 'forty', clarity: 85, radius: 100, space: 100, size: 100, type: 'forty' };
+export const LOOK = { accentLife: '', accentGym: '', accentWork: '', backdrop: 'forty', clarity: 85, radius: 100, space: 100, size: 100, type: 'forty' };
 const RANGE = { clarity: [0, 100], radius: [20, 160], space: [60, 160], size: [85, 125] };
-export const NAV = { life: ['today', 'plan', 'habits', 'body', 'meds', 'notes', 'year', 'focus'], gym: ['home', 'train', 'games', 'chess', 'learn', 'review', 'stats'] };
-export const ALWAYS = ['today', 'train']; // can be moved, not taken out of the bar
+export const NAV = { life: ['today', 'plan', 'habits', 'body', 'meds', 'notes', 'year', 'focus'], gym: ['home', 'train', 'games', 'chess', 'learn', 'review', 'stats'], work: ['jobs', 'interviews', 'results'] };
+export const ALWAYS = ['today', 'train', 'jobs']; // can be moved, not taken out of the bar
 /** Pages you can switch on in Settings. Until you do, nothing in Life leads to them. */
 export const OPTIONAL = ['year', 'focus'];
 const NOW = { week: 'plan', calendar: 'plan', maps: 'notes', projects: 'year', cards: 'today', me: 'body', home: 'today', todo: 'plan' }; // pages that became part of another one
@@ -16,7 +16,7 @@ const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 export function cleanLook(v, base = LOOK) {
   const x = obj(v); const out = { ...LOOK, ...base };
-  for (const k of ['accentLife', 'accentGym']) if (x[k] === '' || HEX.test(x[k])) out[k] = x[k].toLowerCase();
+  for (const k of ['accentLife', 'accentGym', 'accentWork']) if (x[k] === '' || HEX.test(x[k])) out[k] = x[k].toLowerCase();
   for (const b of [x.backdrop, out.backdrop, LOOK.backdrop]) if (BACKDROPS.some(([id]) => id === b)) { out.backdrop = b; break; } // Rings, Aurora and Still are gone since 2.6
   if (TYPES.some(([id]) => id === x.type)) out.type = x.type;
   for (const [k, [lo, hi]] of Object.entries(RANGE)) if (Number.isFinite(x[k])) out[k] = Math.min(hi, Math.max(lo, Math.round(x[k])));
@@ -80,7 +80,7 @@ export function onePage(list, { fits, stay, host, best }) {
 }
 /** Today: medicine and water first, what you have to do in the middle. How it's going is below them, one turn of the wheel away. */
 export const TODAY = [['meds', 5, 5], ['plan', 9, 17], ['hero', 6, 5, ['dates', 'week']], ['water', 5, 12, ['score', 'memory']], ['habits', 6, 7, ['heat', 'trend']], ['three', 6, 5]].map(([id, w, h, under]) => ({ id, w, h, ...(under && { under }) }));
-export const BOARDS = ['life-home', /* until 4.0; kept, not shown */ 'life-today', 'life-habits', 'life-body', 'life-calendar', 'life-year', 'gym-home', 'gym-stats'];
+export const BOARDS = ['life-home', /* until 4.0; kept, not shown */ 'life-today', 'life-habits', 'life-body', 'life-calendar', 'life-year', 'gym-home', 'gym-stats', 'work-results'];
 const ONE = { sleepline: 'over', mood: 'over', energy: 'over', waterline: 'over', moveline: 'over', affects: 'goes' }; // cards of Body that became one in 4.1
 const joined = (b) => (Array.isArray(b) ? b.filter((c) => c?.id !== 'feel').map((c) => (ONE[c?.id] ? { ...c, id: ONE[c.id], w: Math.max(10, Number(c.w) || 0) } : c)) : b);
 export function cleanBoards(v) {

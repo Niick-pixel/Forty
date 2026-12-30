@@ -17,7 +17,7 @@ export function applyLook(look = state.settings?.look) {
     const [r, g, b, a] = v(layer).match(/[\d.]+/g).map(Number);
     set[layer] = `rgba(${r}, ${g}, ${b}, ${(a + (Number(v(clear)) - a) * c).toFixed(3)})`;
   }
-  const own = root.dataset.space === 'gym' ? l.accentGym : l.accentLife;
+  const own = l[{ gym: 'accentGym', work: 'accentWork' }[root.dataset.space] || 'accentLife'];
   if (own) {
     const { accent, ink } = fitAccent(own, [v('--solid'), v('--bg-2')]);
     Object.assign(set, { '--accent': accent, '--accent-ink': ink, '--chart-1': accent });

@@ -35,7 +35,7 @@ function readExport(text) {
     summary: {
       exportedAt: x.exportedAt, app: x.app,
       rounds: gym['history.jsonl']?.length || 0, cards: Array.isArray(gym['cards.json']) ? gym['cards.json'].length : Object.keys(gym['cards.json']?.cards || gym['cards.json'] || {}).length,
-      medicines: count('medicines'), doses: count('dose_events'), plans: count('plans'), habits: count('habits'), notes: count('notes'),
+      medicines: count('medicines'), doses: count('dose_events'), plans: count('plans'), habits: count('habits'), notes: count('notes'), jobs: count('work_jobs'),
     },
   };
 }

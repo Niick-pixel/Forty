@@ -1,0 +1,35 @@
+// Reports: who answers, who says no and where, and what works better. A rate from a few applications is luck, so it isn't shown.
+import { h, plural } from '../ui/dom.js';
+import { nothing, segmented, goTo, pill } from '../ui/kit.js';
+import { makeBoard, pageHead } from '../ui/board.js';
+import { barsChart } from '../ui/charts.js';
+import { work, live, short, act, toast, stageChip } from './parts.js';
+import { flowChart } from './flow.js';
+
+const pct = (a, b) => `${Math.round((a / Math.max(1, b)) * 100)}%`;
+export async function renderResults(view) {
+  let d = null; let period = 'all'; let by = 'source'; try { period = localStorage.getItem('work.period') || 'all'; } catch { /* all */ } if (!['all', 'month', 'quarter', 'half', 'year'].includes(period)) period = 'all';
+  const none = (text, shape) => (d.n ? null : nothing(text, goTo('Go to your applications', '#/work/jobs'), shape));
+  const early = () => (d.enough ? null : h('p', { class: 'small muted' }, `Too early for a verdict: rates start to mean something from about 10 applications. ${plural(d.need, 'more', 'more')} to go.`));
+  const tile = (n, name) => h('div', { class: 'lg-card stat' }, h('div', { class: 'num' }, n), h('div', { class: 'muted small' }, name));
+  const groupTable = () => {
+    const xs = d.groups[by]; const what = { source: 'Found on', cv: 'CV', mode: 'Where' }[by]; if (!xs.length) return nothing({ source: 'Note where you found a job, and this compares the places.', cv: 'Note which CV you sent, and this compares them.', mode: 'Note whether a job is remote, hybrid or in an office, and this compares them.' }[by], null, 'list');
+    const good = xs.filter((x) => x.enough).sort((a, b) => b.answered / b.n - a.answered / a.n)[0];
+    return h('div', { class: 'scroll-in' }, h('table', {}, h('thead', {}, h('tr', {}, [what, 'Sent', 'Answered', 'Interview'].map((t) => h('th', {}, t)))), h('tbody', {}, xs.map((x) => h('tr', { class: x === good && xs.filter((y) => y.enough).length > 1 ? 'best' : null }, h('td', {}, x.name), h('td', { class: 'num-col' }, String(x.n)), h('td', { class: 'num-col' }, x.enough ? `${x.answered} (${pct(x.answered, x.n)})` : String(x.answered)), h('td', { class: 'num-col' }, x.enough ? `${x.talked} (${pct(x.talked, x.n)})` : String(x.talked)))))), xs.some((x) => !x.enough) ? h('p', { class: 'small muted' }, 'Percentages show from five applications on. Under that it’s luck.') : null);
+  };
+  const cards = {
+    numbers: { name: 'Numbers', w: 20, h: 3, min: 3, bare: true, must: true, draw: () => h('div', { class: 'stat-row' }, tile(String(d.n), `${d.n === 1 ? 'application' : 'applications'}${d.saved ? `, ${d.saved} more saved` : ''}`), tile(d.enough ? pct(d.answered, d.n) : String(d.answered), d.enough ? `answered, ${d.answered} of ${d.n}` : `answered, of ${d.n}`), tile(d.enough ? pct(d.talked, d.n) : String(d.talked), d.enough ? `to an interview, ${d.talked} of ${d.n}` : `to an interview, of ${d.n}`), tile(String(d.offered), d.offered === 1 ? 'offer' : 'offers'), tile(d.days === null ? '–' : String(d.days), d.days === null ? 'no answers yet' : 'days to an answer, median'), tile(String(d.waiting), 'still open')) },
+    flow: { name: 'Where they went', w: 12, h: 10, min: 7, stay: true, draw: () => none('Every application becomes a line here: from the day you applied to how it ended.', 'line') || h('div', { class: 'flow-card' }, early(), flowChart(d.flows, d.n)) },
+    no: { name: 'Who said no', w: 8, h: 10, min: 6, draw: () => none('Companies that said no, at which step, and why.', 'list') || (!d.no.n ? nothing('Nobody said no yet.', null, 'list') : [h('div', { class: 'no-steps' }, d.no.stages.map((s) => h('div', { class: 'lg-inset' }, h('b', { class: 'figure' }, String(s.n)), h('span', { class: 'small' }, `at ${s.name.toLowerCase()}`)))), d.no.reasons.length ? h('p', { class: 'small' }, h('span', { class: 'muted' }, 'Why: '), d.no.reasons.slice(0, 4).map((r) => `${r.name.toLowerCase()} (${r.n})`).join(', '), '.') : null, h('div', { class: 'scroll-in no-list' }, d.no.list.map((x) => h('a', { href: `#/work/job/${x.id}` }, h('b', {}, x.company), h('span', { class: 'small muted' }, `${x.title}. ${x.at}, after ${plural(x.days, 'day')}`), h('span', { class: 'small' }, short(x.on)))))]) },
+    ahead: { name: 'Who said yes', w: 7, h: 6, min: 5, draw: () => (d.ahead.length ? h('div', { class: 'scroll-in no-list' }, d.ahead.map((x) => h('a', { href: `#/work/job/${x.id}` }, h('b', {}, x.company), h('span', { class: 'small muted' }, x.title), stageChip(x.stage)))) : nothing('Jobs that move past “Applied” show here.', null, 'list')) },
+    works: { name: 'What works better', w: 7, h: 6, min: 6, actions: () => segmented({ label: 'Compare by', options: [['source', 'Place'], ['cv', 'CV'], ['mode', 'Remote']], value: by, onChange: (v) => { by = v; board.update({}); } }), draw: () => none('Which places answer, and which CV works.', 'meters') || groupTable() },
+    skills: { name: 'What they ask for', w: 6, h: 6, min: 6, draw: () => (d.skills.length ? [h('p', { class: 'small muted' }, d.missing.length ? `Asked for often and not marked as yours: ${d.missing.slice(0, 3).map((s) => s.name).join(', ')}.` : 'Mark what you have on each job, and this shows what’s worth learning.'), h('div', { class: 'scroll-in skills' }, d.skills.slice(0, 20).map((s) => h('div', {}, h('span', {}, s.name), h('span', { class: 'sk-bar', 'aria-hidden': 'true' }, h('i', { class: s.no > s.yes ? 'no' : s.yes ? 'yes' : '', style: { width: `${(s.n / d.skills[0].n) * 100}%` } })), h('span', { class: 'small muted' }, `${plural(s.n, 'job')}${s.no ? `, missing in ${s.no}` : ''}`))))] : nothing('The skills adverts ask for most show here, once jobs have their list.', null, 'meters')) },
+    weeks: { name: 'Applications a week', w: 7, h: 6, min: 5, under: ['works'], draw: () => none('How many you sent each week.', 'bars') || barsChart(d.weeks.map((w) => ({ label: `Week of ${short(w.start)}`, short: short(w.start), value: w.n })), { format: (v) => plural(v, 'application'), name: 'Applications', labelEvery: 2, ariaLabel: 'Applications sent each week' }) },
+  };
+  const first = ['numbers', 'flow', 'no', 'ahead', 'works', 'skills', 'weeks'].map((id) => ({ id, w: cards[id].w, h: cards[id].h })); const board = makeBoard({ id: 'work-results', cards, first });
+  const pick = segmented({ label: 'Period', options: [['all', 'All'], ['year', 'Year'], ['quarter', '3 months'], ['month', '30 days']], value: period, onChange: (v) => { period = v; try { localStorage.setItem('work.period', v); } catch { /* fine */ } load(); } });
+  view.append(h('div', { class: 'life work results fills' }, pageHead('Reports', 'Everything stays on this computer.', pick, pill('Save as CSV', act(async () => { const f = await work.exportCsv(); if (f) toast(`Saved ${f}`); })), board.button), board.el));
+  const load = act(async () => { d = await work.report(period); board.update(d); });
+  d = await work.report(period); board.update(d); const stop = await live(board.el, () => work.report(period), (x) => { d = x; board.update(x); });
+  return () => { stop(); board.stop(); };
+}

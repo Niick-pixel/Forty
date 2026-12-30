@@ -65,7 +65,7 @@ export async function dataSection(field) {
   async function importFile() {
     const s = await window.api.pickImport();
     if (!s) return;
-    const parts = [[s.rounds, 'round'], [s.cards, 'review card'], [s.medicines, 'medicine'], [s.doses, 'dose event'], [s.plans, 'plan'], [s.habits, 'habit'], [s.notes, 'note']].filter(([n]) => n).map(([n, w]) => plural(n, w));
+    const parts = [[s.rounds, 'round'], [s.cards, 'review card'], [s.medicines, 'medicine'], [s.doses, 'dose event'], [s.plans, 'plan'], [s.habits, 'habit'], [s.notes, 'note'], [s.jobs, 'job application']].filter(([n]) => n).map(([n, w]) => plural(n, w));
     if (await ask('Replace your data with this file?', [`${s.file}${s.exportedAt ? `, exported ${niceDate(s.exportedAt.slice(0, 10))}` : ''}: ${parts.join(', ') || 'no entries'}.`, 'A copy of what you have now is saved first. Forty restarts.'], 'Import and restart')) await window.api.importPicked();
   }
 
@@ -76,7 +76,7 @@ export async function dataSection(field) {
       d.lifeOpen ? null : h('p', { class: 'g-msg bad' }, `The Life database isn’t open: ${d.lifeError}`),
       field('Backups', last ? `Made every day, 14 kept. Last: ${niceDate(last.date)}, ${last.time}.` : 'Made every day, 14 kept. None yet.',
         h('div', { class: 'row' }, button('Back up now', async () => { await window.api.backupNow(); toast('Backed up.'); await draw(); }), d.backups.length ? button('Restore…', () => chooseBackup(d.backups)) : null)),
-      field('Move to another PC', 'One file with everything from Life and Mind. It isn’t encrypted and includes your medicines and mood, so keep it somewhere private. Saved API keys are left out.',
+      field('Move to another PC', 'One file with everything from Life, Work and Mind. It isn’t encrypted and includes your medicines, mood and job applications, so keep it somewhere private. Saved API keys are left out.',
         h('div', { class: 'row' }, button('Export…', async () => { const f = await window.api.exportAll(); if (f) toast(`Saved as ${f}.`); }), button('Import…', importFile))),
       field('Data folder', d.folder, button('Open', () => window.api.openDataFolder())));
   }

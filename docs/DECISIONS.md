@@ -345,3 +345,15 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **The pushes to your phone keep their times**, 5 to 20 minutes after the dose: the first one now comes together with the alarm.
 - **Mind is only a name.** Addresses (`#/gym/…`), folders, files and settings keep theirs, so old links, backups and exports still work.
 - Tests changed on purpose: the channels of the alarm window, in `v2-alarm-app.test.js` (it also hears about the bell); the alarm check, which hears the bell first; the service tests turn the bell off, and new ones test it; in the Life check, cards are found in stacks instead of on a second page.
+
+## 5.0: Work
+
+- **Work is a third space, not a part of Life.** Its tables are in `life.db`, so backups, export and restore hold them without anything new. The code is apart, and `boundaries.test.js` keeps it so.
+- **A stage follows from the steps.** Every move is a row with its day. Going back takes the later steps out of the count, and an answer after *No answer* takes that away. Undo deletes a row.
+- **Links are read once, when you ask.** No cookies, https only, never an address on your own network, and only text comes back. A site that refuses is named, and nothing tries to get around it.
+- **The advert is stored as text**, because adverts are taken down.
+- **Small numbers are shown as numbers.** One answer from two applications is not 50 %.
+- **Forty never closes an application by itself.** After 30 quiet days it suggests it.
+- **One reminder a day for all applications together**, on weekdays, and each one only once. Interviews have their own.
+- **CSV cells that Excel would run as a formula get an apostrophe** on the way out, and lose it on the way in.
+- Tests changed on purpose: `boundaries.test.js` and `routes.test.mjs` know the third space.
