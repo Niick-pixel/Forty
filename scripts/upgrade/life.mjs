@@ -26,7 +26,7 @@ for (const tag of FROM) {
     for (const [t, list] of Object.entries(before)) {
       if (t === 'app_log') continue; // what the app itself did, trimmed as it goes
       if (!after[t]) { lost.push(`table ${t}`); continue; }
-      const log = (r) => t === 'settings' && r.key === 'nags'; // when each reminder last came: it goes on counting, so it only has to be there
+      const log = (r) => t === 'settings' && ['nags', 'todayFor'].includes(r.key); // when each reminder last came: it goes on counting, so it only has to be there; todayFor says which version arranged Home last
       const cols = Object.keys(list[0] || {}); const left = new Map(); for (const r of after[t]) { const k = JSON.stringify(cols.map((c) => (log(r) && c === 'value_json' ? '' : r[c]))); left.set(k, (left.get(k) || 0) + 1); }
       for (const r of list) { const k = JSON.stringify(cols.map((c) => (log(r) && c === 'value_json' ? '' : r[c]))); if (left.get(k)) left.set(k, left.get(k) - 1); else lost.push(`${t} ${k.slice(0, 160)}`); }
     }

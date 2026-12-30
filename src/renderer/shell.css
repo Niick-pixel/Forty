@@ -14,9 +14,9 @@
 
 /* A page that isn't made of cards: one column if it fits, else columns, else pages of columns (ui/pages.js) */
 .booked { overflow: clip; overflow-clip-margin: var(--shade); }
-/* the room for shadows at the right ends where the window does, or the page could be pushed sideways */
-.booked.columns { --right: min(var(--shade), 24px); overflow: hidden; padding: 0 var(--right) var(--shade) var(--shade); margin: 0 calc(-1 * var(--right)) calc(-1 * var(--shade)) calc(-1 * var(--shade)) !important; width: calc(100% + var(--shade) + var(--right)) !important; max-width: none !important; }
-.booked.columns { display: block !important; columns: 1; column-gap: 20px; column-fill: auto; height: calc(100% + var(--shade)); }
+/* the room for shadows ends where the window does, at the right and at the bottom, or the page could be pushed around */
+.booked.columns { --right: min(var(--shade), 24px); --foot: min(var(--shade), 20px); overflow: hidden; padding: 0 var(--right) var(--foot) var(--shade); margin: 0 calc(-1 * var(--right)) calc(-1 * var(--foot)) calc(-1 * var(--shade)) !important; width: calc(100% + var(--shade) + var(--right)) !important; max-width: none !important; }
+.booked.columns { display: block !important; columns: 1; column-gap: 20px; column-fill: auto; height: calc(100% + var(--foot)); }
 .booked.even { column-fill: balance; }
 .columns > :is(.page-head, .top, .set-head, .book-head) { column-span: all; }
 .columns > * { margin-top: 0; }
