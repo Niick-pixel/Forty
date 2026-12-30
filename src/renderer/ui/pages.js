@@ -101,7 +101,7 @@ export function shelf({ minW = 210, height = 150, gap = 14, label, whole = false
     pager.set(me, { count, at, go: (n) => { at = n; paint(true); } });
     if (move) motion.settle([...el.children]);
   }
-  const ro = new ResizeObserver(() => paint()); ro.observe(el);
+  let frame = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => paint()); }); ro.observe(el);
   return { el, show(list, fn, { keep = false } = {}) { items = list; draw = fn; if (!keep) at = 0; paint(); }, stop() { ro.disconnect(); pager.clear(me); } };
 }
 

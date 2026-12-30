@@ -1,6 +1,6 @@
 // How Life behaves: your times and goals, what may remind you, and the quick capture shortcut.
 import { h, toast } from '../ui/dom.js';
-import { sheet } from '../ui/kit.js';
+import { sheet, choices } from '../ui/kit.js';
 import { act, LEVELS, warnNever } from './forms.js';
 import { calendarBox } from './calendars.js';
 import { drinkSettings } from './measure.js';
@@ -17,9 +17,11 @@ export function accelerator(e) {
   return key && (mods.some((m) => m !== 'Shift') || /^F\d/.test(key)) ? [...mods, key].join('+') : null;
 }
 
-export function lifeOptions(d, cap, morning = null) {
+const ASKS = [['word', 'Which word fits'], ['rest', 'How rested you are'], ['body', 'What bothers you'], ['head', 'How full your head is'], ['kind', 'What kind of day it is'], ['size', 'How much you want from it'], ['good', 'What would make it good'], ['best', 'When you’re at your best'], ['left', 'What’s still open'], ['top', 'The three that matter'], ['more', 'Anything else today'], ['habits', 'Your habits, on hard days'], ['remind', 'How much may remind you, on hard days']];
+
+export function lifeOptions(d, cap, morning = null, daily = null) {
   const life = window.api.life;
-  const { me, goals } = d; morning?.setAttribute('aria-label', 'Daily check-in');
+  const { me, goals } = d; morning?.setAttribute('aria-label', 'Daily check-in'); daily?.setAttribute('aria-label', 'A word to start with');
   const row = (name, hint, ...controls) => h('div', { class: 'field' }, h('div', {}, name, hint ? h('div', { class: 'hint' }, hint) : null), h('div', { class: 'row' }, controls));
   const time = (key, label) => h('input', { type: 'time', value: me[key] || '', 'aria-label': label, onchange: act((e) => life.me({ [key]: e.target.value })) });
   const num = (key, label, scale = 1, attrs = {}) => h('input', { type: 'number', value: goals[key] / scale, 'aria-label': label, style: { width: '86px' }, ...attrs, onchange: act((e) => life.goals({ [key]: Number(e.target.value) * scale })) });
@@ -29,13 +31,19 @@ export function lifeOptions(d, cap, morning = null) {
   const keyBox = h('input', { type: 'text', readonly: true, 'aria-label': 'Quick capture shortcut. Press the new keys.', style: { width: '190px' }, onfocus: () => { keyBox.value = 'Press the keys…'; }, onblur: act(async () => say(await life.captureKey())),
     onkeydown: act(async (e) => { if (e.key === 'Tab') return; e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') { keyBox.blur(); return; } const k = accelerator(e); if (k) { const r = await life.setCaptureKey(k); keyBox.blur(); say(r); if (r.ok) toast(`Quick capture opens with ${keyName(k)}.`); } }) });
   say(cap);
+  const on = new Set(ASKS.map(([k]) => k).filter((k) => !(me.noAsk || []).includes(k) && (k !== 'rest' || me.rested !== false)));
+  const asked = h('button', { class: 'btn small', type: 'button', onclick: () => sheet((close) => [h('h2', {}, 'What the check-in asks'), h('p', { class: 'muted small' }, 'Tap a question to leave it out. What doesn’t apply on a day is never asked.'),
+    choices({ label: 'What the check-in asks', many: true, cols: 2, value: on, options: ASKS, onChange: act(() => { count(); return life.me({ noAsk: ASKS.map(([k]) => k).filter((k) => !on.has(k)), rested: on.has('rest') }); }) }), h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Done'))], { label: 'What the check-in asks' }) });
+  const count = () => { asked.textContent = on.size === ASKS.length ? 'All questions' : `${on.size} of ${ASKS.length} questions`; }; count();
   return h('div', {},
-    morning ? row('Daily check-in', 'A small window, the first time you’re in Life that day: how you feel, your energy, and what’s part of the day.', morning) : null,
+    morning ? row('Daily check-in', 'The first time you’re in Life each day: how you feel, your energy, and what the day should be. Only taps.', morning) : null,
+    daily ? row('A word to start with', 'Once a day, the first time you open Forty: the ring, and what the name stands for. A tap goes on.', daily) : null,
+    row('Short check-in', 'One screen: how you feel, your energy, how much you want from today, and your three.', h('input', { type: 'checkbox', class: 'switch', checked: me.quickCheck === true, 'aria-label': 'Short check-in', onchange: act((e) => life.me({ quickCheck: e.target.checked })) })),
+    row('What the check-in asks', 'Mood and energy are always there.', asked),
     row('Your name', 'Only for the greeting.', h('input', { type: 'text', value: me.name, maxlength: 60, 'aria-label': 'Your name', onchange: act((e) => life.me({ name: e.target.value })) })),
     row('You wake up at', null, time('wake', 'Wake time')), row('Bedtime', 'A warning comes 30 minutes before.', time('bed', 'Bedtime'), level('bedLevel', 4, 'Bedtime reminder')),
     row('Water', 'Spread over the hours you’re awake. It reminds you when you’re two glasses behind.', h('button', { class: 'btn small', type: 'button', onclick: act(() => drinkSettings(d)) }, 'Sizes, goal and coffee'), level('waterLevel', 3, 'Water reminder')),
     row('Wind down', 'A quiet reminder in the evening, with a short routine if you have one. Empty turns it off.', time('windAt', 'Wind down at'), h('select', { 'aria-label': 'Wind down with', onchange: act((e) => life.me({ windRoutine: e.target.value || null })) }, h('option', { value: '' }, 'Only the reminder'), (d.routines || []).map((r) => h('option', { value: r.id, selected: r.id === me.windRoutine }, r.name)))),
-    row('Ask how rested you are', 'One question in the check-in. Three answers, no hours.', h('input', { type: 'checkbox', class: 'switch', checked: me.rested, 'aria-label': 'Ask how rested you are', onchange: act((e) => life.me({ rested: e.target.checked })) })),
     row('Move goal', null, num('moveMin', 'Minutes of moving', 1, { min: 5, max: 600 }), 'minutes'), row('Reading goal', null, num('pages', 'Pages a day', 1, { min: 1, max: 500 }), 'pages'),
     row('Three looks at the day', 'Morning: your check-in. Midday: what’s left. Evening: move what’s left. Empty turns one off.', time('checkIn', 'Morning reminder'), time('midday', 'Midday reminder'), time('closeOut', 'Evening reminder')),
     row('Weekly review', 'Five minutes: what went well, what slipped, three things for next week.', h('select', { 'aria-label': 'Day of the weekly review', onchange: act((e) => life.me({ reviewDay: e.target.value === '' ? null : Number(e.target.value) })) }, [['', 'Off'], [5, 'Friday'], [6, 'Saturday'], [0, 'Sunday'], [1, 'Monday']].map(([v, t]) => h('option', { value: v, selected: v === (me.reviewDay ?? '') }, t))), time('reviewAt', 'Time of the weekly review')),

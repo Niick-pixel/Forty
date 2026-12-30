@@ -14,7 +14,8 @@
 
 /* A page that isn't made of cards: one column if it fits, else columns, else pages of columns (ui/pages.js) */
 .booked { overflow: clip; overflow-clip-margin: var(--shade); }
-.booked.columns { overflow: hidden; padding: 0 var(--shade) var(--shade); margin: 0 calc(-1 * var(--shade)) calc(-1 * var(--shade)) !important; width: calc(100% + 2 * var(--shade)) !important; max-width: none !important; }
+/* the room for shadows at the right ends where the window does, or the page could be pushed sideways */
+.booked.columns { --right: min(var(--shade), 24px); overflow: hidden; padding: 0 var(--right) var(--shade) var(--shade); margin: 0 calc(-1 * var(--right)) calc(-1 * var(--shade)) calc(-1 * var(--shade)) !important; width: calc(100% + var(--shade) + var(--right)) !important; max-width: none !important; }
 .booked.columns { display: block !important; columns: 1; column-gap: 20px; column-fill: auto; height: calc(100% + var(--shade)); }
 .booked.even { column-fill: balance; }
 .columns > :is(.page-head, .top, .set-head, .book-head) { column-span: all; }
@@ -295,7 +296,7 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 }
 @container tile (max-height: 150px) { .five + .five { margin-top: 6px; } .five > div:last-child { margin-top: 2px; } .five button { height: 30px; border-radius: 10px; } .five .icon { display: none; } .slab[data-tile="year"] .label { display: none; } }
 @container tile (max-height: 190px) { .slab[data-tile="dump"] textarea { min-height: 40px; } }
-.offer { flex: 1; min-width: 0; } .offer .ask-card { min-height: 48px; padding: 5px 8px 5px 18px; margin: 0; flex-wrap: nowrap; } .offer .small.muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .offer .grow { flex: 1 1 0; }
+.offer { flex: none; min-width: 0; } .offer:not(:empty) { margin-bottom: var(--gap); } .offer .ask-card { min-height: 48px; padding: 5px 8px 5px 18px; margin: 0; flex-wrap: nowrap; } .offer .small.muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .offer .grow { flex: 1 1 0; }
 .slab > .asks { flex: none; max-height: 46%; overflow: auto; gap: 6px; } .slab > .asks:not(:empty) { margin-bottom: 8px; } .slab > .asks .ask-card { padding: 7px 10px; gap: 6px; }
 @container tile (max-width: 300px) { .counter b, .counter .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; } .counter { gap: 6px; } } [data-board="life-today"] .habit { padding-right: 3px; } @container tile (max-height: 118px) { .five + .five { margin-top: 3px; } .five .label { line-height: 1.2; } }
 

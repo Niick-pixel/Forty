@@ -3,7 +3,7 @@
 const { app } = require('electron'); const fs = require('fs'); const os = require('os'); const path = require('path');
 for (const s of ['use-gl=angle', 'use-angle=swiftshader', 'enable-unsafe-swiftshader', 'ignore-gpu-blocklist']) { const [k, v] = s.split('='); if (process.env.REAL_GPU !== '1') app.commandLine.appendSwitch(k, v); }
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mgw-')); const set = app.setPath.bind(app); app.setPath = (n, p) => (n === 'userData' ? undefined : set(n, p)); set('userData', dir); require('electron').globalShortcut.register = () => false;
-fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, bar: 5, knowsName: true, morningCheckin: false, offlineMode: true, glass: 'off', lastSeenVersion: require('../package.json').version }));
+fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, dailyHello: false, bar: 5, knowsName: true, morningCheckin: false, offlineMode: true, glass: 'off', lastSeenVersion: require('../package.json').version }));
 setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 110000); let started = false;
 app.on('browser-window-created', (_e, w) => w.webContents.once('did-finish-load', () => { if (started || !w.webContents.getURL().split('#')[0].endsWith('mind-gym/index.html')) return; started = true; setTimeout(() => go(w).then((bad) => require('./leave.cjs')(bad ? 1 : 0), (e) => { console.log('FAILED', e); app.exit(1); }), 900); }));
 async function go(w) {

@@ -5,7 +5,7 @@ const fs = require('fs'); const os = require('os'); const path = require('path')
 const t0 = Date.now(); const steps = []; const step = (what) => steps.push(`${what} ${Date.now() - t0}`); let win = null;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forty-start-'));
 app.setPath('userData', dir); const set = app.setPath.bind(app); app.setPath = (n, p) => (n === 'userData' ? undefined : set(n, p));
-fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, bar: 5, morningCheckin: false, knowsName: true, persistNotice: false, persistVersion: 1, offlineMode: true, checkinCountAsked: true, lastSeenVersion: require('../package.json').version }));
+fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, dailyHello: false, bar: 5, morningCheckin: false, knowsName: true, persistNotice: false, persistVersion: 1, offlineMode: true, checkinCountAsked: true, lastSeenVersion: require('../package.json').version }));
 const lock = app.requestSingleInstanceLock.bind(app); app.requestSingleInstanceLock = (...a) => { const ok = lock(...a); step(ok ? 'lock' : 'LOCK REFUSED'); return ok; };
 const end = (word, code) => { console.log(`${word}: ${steps.join(', ')}`); app.exit(code); };
 setTimeout(async () => {

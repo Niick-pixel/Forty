@@ -70,7 +70,7 @@ export async function renderSettings(el, params) {
   const off = window.api.onUpdater(showUpdater);
 
   const card = (...rows) => h('div', { class: 'lg-card' }, rows);
-  const lifeCard = async () => { try { const [d, cap] = await Promise.all([window.api.life.today(), window.api.life.captureKey()]); return card(lifeOptions(d, cap, toggle('morningCheckin'))); } catch (err) { return card(h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, ''))); } };
+  const lifeCard = async () => { try { const [d, cap] = await Promise.all([window.api.life.today(), window.api.life.captureKey()]); return card(lifeOptions(d, cap, toggle('morningCheckin'), toggle('dailyHello'))); } catch (err) { return card(h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, ''))); } };
   const [life, workBox, online, keys, ai, channels, data] = await Promise.all([lifeCard(), workOptions().catch((err) => card(h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, '')))), onlineSection(save), keysSection(), aiSection(save), channelsSection(save), dataSection(field)]);
   const { reminders, startup } = habitSection(save, field, toggle, number);
   const key = (k, what) => field(what, null, h('span', {}, k.split(' ').map((x) => [h('kbd', {}, x), ' '])));

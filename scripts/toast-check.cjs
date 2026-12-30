@@ -3,7 +3,7 @@
 const { app, Notification } = require('electron'); const fs = require('fs'); const os = require('os'); const path = require('path'); const { execFile } = require('child_process');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mgn-')); app.setPath('userData', dir); const set = app.setPath.bind(app); app.setPath = (n, p) => (n === 'userData' ? undefined : set(n, p));
 require('electron').globalShortcut.register = () => false;
-fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, bar: 5, morningCheckin: false, knowsName: true, persistNotice: false, offlineMode: true, quietStart: '', quietEnd: '', dailyReminder: false, launchAtLogin: false }));
+fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, dailyHello: false, bar: 5, morningCheckin: false, knowsName: true, persistNotice: false, offlineMode: true, quietStart: '', quietEnd: '', dailyReminder: false, launchAtLogin: false }));
 const WIN = process.platform === 'win32'; const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0; const ok = (what, yes) => { console.log(`${yes ? 'ok  ' : 'BAD '} ${what}`); if (!yes) bad++; };
 const shown = []; const events = new Set(); const show = Notification.prototype.show; Notification.prototype.show = function () { shown.push(this); this.on('show', () => events.add(`${this.title} show`)); if (String(this.id || '').length > 64) ok('Windows allows 64 characters for the id', false); this.on('failed', (_e, err) => ok(`Windows takes the notification (${err})`, false)); return show.call(this); };
 if (!WIN) Notification.isSupported = () => true; // a build machine without a desktop

@@ -63,10 +63,12 @@ export function choices({ label, options, value = null, onChange, many = false, 
   box.fill = (xs, now) => {
     const at = [...box.children].indexOf(document.activeElement); list = xs; if (now !== undefined) value = now; const c = columns(xs.length, cols); const over = (c - (xs.length % c)) % c;
     box.style.setProperty('--cols', c);
-    box.replaceChildren(...xs.map(([v, text, ic], i) => h('button', { type: 'button', role: radio ? 'radio' : null, style: over && i === xs.length - 1 ? { gridColumn: `span ${over + 1}` } : null, onclick: () => pick(v) }, ic ? icon(ic) : null, h('span', {}, text)))); paint();
+    box.replaceChildren(...xs.map(([v, text, ic], i) => h('button', { type: 'button', role: radio ? 'radio' : null, style: over && i === xs.length - 1 ? { gridColumn: `span ${over + 1}` } : null, onclick: () => pick(v) }, typeof ic === 'function' ? ic() : ic ? icon(ic) : null, h('span', {}, text)))); paint();
     if (at >= 0) box.children[Math.min(at, xs.length - 1)]?.focus();
   };
   if (radio) box.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const i = (list.findIndex(([v]) => has(v)) + d + list.length) % list.length; pick(list[i][0]); box.children[i].focus(); });
+  /** A dashed outline and the word: what would fit. It's never chosen for you. */
+  box.suggest = (v) => list.forEach(([x], i) => box.children[i].classList.toggle('hinted', v !== null && x === v && !has(x) && (many || value === null || value === undefined)));
   Object.defineProperty(box, 'value', { get: () => value, set: (v) => { value = v; paint(); } });
   box.fill(options); return box;
 }

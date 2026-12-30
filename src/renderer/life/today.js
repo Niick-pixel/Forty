@@ -132,7 +132,7 @@ const TILES = {
       const box = h('div', { class: 'scroll-in' }, three ? null : top3(d), full ? h('div', { class: 'day-full' }, h('span', { class: 'grow' }, full), small('Make room', () => makeRoom(d))) : null, list);
       // a long day goes into two columns before anything has to scroll
       const fit = () => { list.classList.remove('two'); list.classList.toggle('three', box.clientWidth >= 900); if (list.classList.contains('three')) return; if (box.scrollHeight > box.clientHeight + 2 && list.clientWidth > 620) list.classList.add('two'); };
-      keep.size?.disconnect(); keep.size = new ResizeObserver(fit); keep.size.observe(box); keep.stop = () => keep.size.disconnect();
+      keep.size?.disconnect(); keep.size = new ResizeObserver(() => requestAnimationFrame(fit)); keep.size.observe(box); keep.stop = () => keep.size.disconnect();
       return [box, h('form', { class: 'quick', onsubmit: act(async (e) => {
         e.preventDefault();
         const t = quick.value.trim(); if (!t) return;
@@ -301,7 +301,7 @@ const cardsNow = () => { const on = progressCards(); return Object.fromEntries(O
 export function renderToday(view, params) {
   const nags = h('div', { class: 'asks' });
   let d = null; let gone = false; let turn = 0; let asked = '';
-  const thin = () => { const w = strip.offsetWidth; return w > 0 && w < 620; }; const { el: strip, stop: stopMeds, draw: drawMeds } = medCard(null, { narrow: () => thin() }); const wide = new ResizeObserver(() => drawMeds()); wide.observe(strip);
+  const thin = () => { const w = strip.offsetWidth; return w > 0 && w < 620; }; const { el: strip, stop: stopMeds, draw: drawMeds } = medCard(null, { narrow: () => thin() }); const wide = new ResizeObserver(() => requestAnimationFrame(() => { if (!gone) drawMeds(); })); wide.observe(strip);
   // A dose is never cut off or hidden: when they don't fit beside the date, medicine gets the full width, first of all.
   let dose = 0; const need = () => { for (const x of strip.querySelectorAll('.dose')) { const w = (q) => Math.max(0, ...[...x.querySelectorAll(q)].map((e) => e.scrollWidth)); if (x.offsetWidth) dose = Math.max(dose, w('.label, .figure') + w('b, .muted') + w('.btn') + 66); } return dose || 310; };
   const doses = (o) => { if (o.w < 6) return {}; /* a narrow card: the next dose, and the others as lines */ strip.style.setProperty('--dose', `${need() - 10}px`); const n = Number(strip.dataset.n) || 0; const W = board.el.clientWidth; const fit = (w) => Math.floor((W * (W <= 560 ? 1 : W <= 1080 ? (w <= 7 ? 0.5 : 1) : w / 20) - 28) / need()); const rows = (w) => 3 * Math.max(1, Math.ceil(n / Math.max(1, fit(w))));

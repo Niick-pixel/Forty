@@ -120,7 +120,7 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
     if (t - still < 300) return; // one push of the wheel is one card
     sum = by === Math.sign(sum) ? sum + e.deltaY : e.deltaY; if (Math.abs(sum) > 40) { sum = 0; still = t; turn(c.id, by); }
   }, { passive: true });
-  const tall = new ResizeObserver(() => layout()); tall.observe(el);
+  let frame = 0; const tall = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => layout()); }); /* the next frame: laying out here would resize what's being measured */ tall.observe(el);
   const shown = new MutationObserver(() => layout()); // medicine hides itself when there's nothing to take
   const gap = () => parseFloat(getComputedStyle(grid).getPropertyValue('--gap')) || 0; const wide = () => grid.clientWidth - gap(); // every card brings the gap at its right and below it
 

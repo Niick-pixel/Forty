@@ -72,11 +72,6 @@ input[type="text"].big-line { width: 100%; height: 50px; padding: 0 16px; font-s
 @container drink (max-height: 150px) { .drink .drink-say { gap: 6px; } .drink .drink-say .figure[data-roll] { font-size: 40px; } .drink .drink-say .pour { flex-direction: row-reverse; } .drink-say .btn { padding: 4px 9px; } }
 
 /* --- 4.1: the check-in window, and the to-dos beside the week */
-.sheet.wide.checkin { width: min(940px, 94vw); padding: 26px 30px; } .checkin-head h2 { margin: 0; font-size: 30px; } .checkin-head p { margin: 2px 0 0; }
-.checkin-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; margin-top: 6px; } .checkin-two > div { min-width: 0; } .checkin-two .m-feel { margin-top: 16px; gap: 14px; } .checkin-two .five button { height: 44px; } .checkin-two .tags { gap: 7px; } .checkin .actions { margin-top: 22px; }
-@media (max-width: 900px) { .checkin-two { grid-template-columns: 1fr; } }
-@media (max-height: 760px) { .sheet.wide.checkin { padding: 16px 24px; } .checkin-two .q { margin-top: 10px; } .checkin-two .m-feel { margin-top: 10px; gap: 8px; } .checkin-two .five button { height: 36px; } .checkin .actions { margin-top: 14px; } }
-.checkin .five > .label { font-size: 15px; font-weight: 650; color: var(--text); margin-bottom: 6px; } .checkin .m-sleep .label { font-size: 15px; font-weight: 650; color: var(--text); }
 .move-card .btn, [data-tile="move"] .btn { white-space: nowrap; flex: none; }
 @container tile (max-height: 570px) { .goes-line { display: none; } } .goes-line:empty { display: none; } .goes-line p { margin: 0 0 8px; }
 .trend-sum .figure { white-space: nowrap; }

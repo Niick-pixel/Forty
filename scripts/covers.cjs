@@ -5,7 +5,7 @@ const { app } = require('electron'); const fs = require('fs'); const os = requir
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forty-covers-')); app.setPath('userData', dir); const set = app.setPath.bind(app); app.setPath = (n, p) => (n === 'userData' ? undefined : set(n, p));
 for (const x of ['disable-background-timer-throttling', 'disable-renderer-backgrounding', 'disable-backgrounding-occluded-windows']) app.commandLine.appendSwitch(x);
 const [PART, OF] = (process.env.PART || '1/1').split('/').map(Number); const OUT = path.join(__dirname, '../src/renderer/gym/covers'); fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, bar: 5, morningCheckin: false, knowsName: true, persistNotice: false, persistVersion: 1, offlineMode: true, checkinCountAsked: true, glass: 'off', lastSeenVersion: require('../package.json').version, windowBounds: { x: 0, y: 0, width: 1180, height: 900 } }));
+fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, dailyHello: false, bar: 5, morningCheckin: false, knowsName: true, persistNotice: false, persistVersion: 1, offlineMode: true, checkinCountAsked: true, glass: 'off', lastSeenVersion: require('../package.json').version, windowBounds: { x: 0, y: 0, width: 1180, height: 900 } }));
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }); setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 280000);
 const HUE = { attention: 25, memory: 330, math: 215, logic: 265, language: 160, 'deep-thinking': 95, strategy: 350, spatial: 190, knowledge: 45 };
 const PLAYS = require('./cover-moves.cjs');

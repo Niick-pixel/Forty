@@ -2,6 +2,7 @@
 // changed later in its own place.
 import { h, fill, toast, plural } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { keyOf } from '../../shared/recurrence.js';
 import { state, lifeStart } from '../state.js';
 import { choices } from '../ui/kit.js';
 import { addTyped, howOften, soundTest } from '../life/meds.js';
@@ -18,7 +19,7 @@ export async function renderWelcome(view) {
   const list = had.length > 1 ? `${had.slice(0, -1).join(', ')} and ${had.at(-1)}` : had[0];
   let at = 0;
   const box = h('section', { class: 'lg-card hero welcome' });
-  const finish = async () => { try { state.settings = await window.api.setSettings({ welcomed: true, knowsName: true, lastSeenVersion: info.version, persistNotice: false }); } catch (err) { said(err); } location.hash = `#${lifeStart()}`; };
+  const finish = async () => { try { state.settings = await window.api.setSettings({ welcomed: true, knowsName: true, lastSeenVersion: info.version, persistNotice: false, helloOn: keyOf(new Date()) }); } catch (err) { said(err); } location.hash = `#${lifeStart()}`; };
 
   const steps = [
     () => ({
@@ -59,7 +60,7 @@ export async function renderWelcome(view) {
       const LOOKS = [['checkIn', 'Morning', '08:00'], ['midday', 'Midday', '13:00'], ['closeOut', 'Evening', '21:00']]; const on = new Set(LOOKS.filter(([k]) => d.me[k]).map(([k]) => k));
       return {
         title: 'When should Forty remind you?',
-        body: [h('p', {}, 'Once a day: a small window for how you slept, how you feel and what’s on. At midday: what’s left. In the evening: what moves to tomorrow. Tap to turn one on or off.'),
+        body: [h('p', {}, 'Once a day: a few taps for how you feel and what today should be. At midday: what’s left. In the evening: what moves to tomorrow. Tap to turn one on or off.'),
           choices({ label: 'Daily reminders', many: true, value: on, options: LOOKS.map(([k, name, at]) => [k, `${name}, ${d.me[k] || at}`]) }),
           h('p', { class: 'muted small' }, 'Your to-dos can have their own reminders too. The times are in Settings.')],
         save: async () => { await life.me(Object.fromEntries(LOOKS.map(([k, , at]) => [k, on.has(k) ? d.me[k] || at : '']))); d = await life.today(); },

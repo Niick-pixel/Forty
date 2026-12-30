@@ -10,7 +10,7 @@ const fs = require('fs'); const os = require('os'); const path = require('path')
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forty-play-'));
 app.setPath('userData', dir); const set = app.setPath.bind(app); app.setPath = (n, p) => (n === 'userData' ? undefined : set(n, p));
 const [PART, OF] = (process.env.PART || '1/1').split('/').map(Number); const LEVEL = Number(process.env.LEVEL || 5);
-fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, bar: 5, morningCheckin: false, knowsName: true, persistNotice: false, persistVersion: 1, offlineMode: true, checkinCountAsked: true, lastSeenVersion: require('../package.json').version }));
+fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, dailyHello: false, bar: 5, morningCheckin: false, knowsName: true, persistNotice: false, persistVersion: 1, offlineMode: true, checkinCountAsked: true, lastSeenVersion: require('../package.json').version }));
 let at = 'nothing yet'; let since = Date.now(); const took = []; const next = (id) => { took.push([Math.round((Date.now() - since) / 1000), at]); at = id; since = Date.now(); }; const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 setTimeout(() => { console.log(`BAD TIMEOUT: ${Math.round((Date.now() - since) / 1000)} s in ${at}, before that ${took.map((x) => x.join(' s ')).join(', ')}`); app.exit(2); }, 290000);
 app.on('browser-window-created', (_e, win) => win.webContents.once('did-finish-load', () => { if (win.webContents.getURL().split('#')[0].endsWith('mind-gym/index.html')) go(win).catch((err) => { console.log('BAD', err); app.exit(1); }); }));

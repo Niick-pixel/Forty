@@ -26,6 +26,8 @@ import { nowPanel } from './life/now.js';
 import { fit, pager, startPager } from './ui/pages.js';
 import { clearBars } from './ui/board.js';
 import { openCheckin } from './life/checkin.js';
+import { hello } from './ui/hello.js';
+import { keyOf } from '../shared/recurrence.js';
 import { cleanNav } from '../shared/look.js';
 
 const view = document.getElementById('view');
@@ -135,13 +137,27 @@ function showNote() {
 }
 
 // ---- the check-in opens by itself over Today the first time you're in Life that day, and only then
-let greeted = '';
+let greeted = ''; let saying = false;
+/** Once a day, whatever page it opens on: the logo and what it means, then Home and the check-in. Never over a game, a dialog or an alarm. */
+async function sayHello() {
+  const today = keyOf(new Date()); const s = state.settings; if (saying || !s.welcomed || s.helloOn === today) return false;
+  if (!s.dailyHello || !document.hasFocus() || document.querySelector('dialog[open], .play-stage') || isTraining(page)) return false;
+  saying = true;
+  try {
+    state.settings = { ...s, helloOn: today }; state.settings = await window.api.setSettings({ helloOn: today }); const [me, pills] = await Promise.all([window.api.life.morning().then((d) => d.me).catch(() => null), window.api.meds.page().catch(() => null)]);
+    if (pills?.today?.some((x) => !x.answer && x.at <= Date.now() && Date.now() - x.at < 3600000)) return false; // a medicine first
+    await hello(me?.name || '');
+    if (s.morningCheckin && page.split('?')[0] !== '/life/today' && await window.api.life.morningOpens().catch(() => false)) { location.hash = '#/life/today'; return true; }
+  } finally { saying = false; }
+  return false;
+}
 async function greet(path) {
+  if (saying || await sayHello() || saying) return;
   if (!state.settings.welcomed) greeted = new Date().toDateString(); // the day of the tour, you land where you chose
   if (!state.settings.morningCheckin || !state.settings.welcomed || path !== '/life/today') return;
   const today = new Date().toDateString(); if (greeted === today || document.querySelector('dialog[open]') || !document.hasFocus()) return;
   if (await window.api.life.back().catch(() => null)) return; // after some days away, that card comes first
-  if (!await window.api.life.morningDue().catch(() => false)) return;
+  if (!await window.api.life.morningOpens().catch(() => false)) return;
   if (canonical(location.hash).split('?')[0] !== path || document.querySelector('dialog[open]')) return; // you went somewhere else meanwhile
   greeted = today; openCheckin();
 }

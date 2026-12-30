@@ -17,3 +17,5 @@ input.check { position: relative; overflow: hidden; } input.check::before { cont
   @keyframes ic-pop { 50% { transform: scale(1.18); } } @keyframes ic-hop { 40% { transform: translateY(-4px); } 70% { transform: translateY(1px); } } @keyframes ic-flip { from { transform: perspective(60px) rotateX(-90deg); } } @keyframes ic-turn { from { transform: rotate(-90deg); } } @keyframes ic-beat { 25% { transform: scale(1.2); } 50% { transform: scale(.95); } 75% { transform: scale(1.12); } } @keyframes ic-shake { 25% { transform: rotate(-16deg); } 60% { transform: rotate(12deg); } } @keyframes ic-write { 30% { transform: translate(-2px, 2px) rotate(-8deg); } 65% { transform: translate(2px, 0) rotate(5deg); } }
 }
 @media (forced-colors: active) { .choices button::before { display: none; } }
+/* while you arrange cards, the bar above each one already says its name */
+.tiles.editing .slab > .handles ~ * h2, .tiles.editing .slab > .handles ~ h2 { visibility: hidden; }

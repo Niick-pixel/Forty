@@ -10,6 +10,7 @@ import { shelfCard } from './books.js';
 import { showDay } from './day.js';
 import { act } from './forms.js';
 import { affects } from './affects.js';
+import { FEEL, ENERGY } from './feel.js';
 import { openCheckin } from './checkin.js';
 import { dataSection } from '../views/data.js';
 import { reasons, NEEDS } from '../../shared/mood-reasons.js';
@@ -18,7 +19,7 @@ import { addDays } from '../../shared/recurrence.js';
 const life = window.api.life;
 const LINES = [['mood', 'Mood'], ['energy', 'Energy'], ['sleep_q', 'Rested'], ['water', 'Water'], ['move_min', 'Moving']];
 const kept = () => { try { const v = localStorage.getItem('body.over'); return LINES.some(([k]) => k === v) ? v : 'mood'; } catch { return 'mood'; } };
-const WORDS = { mood: ['Awful', 'Low', 'Okay', 'Good', 'Great'], energy: ['Empty', 'Low', 'Okay', 'High', 'Full'] };
+const WORDS = { mood: FEEL.map((x) => x[1]), energy: ENERGY };
 
 /** Four weeks as squares, the current week last. A dot says there's a line for that day. */
 function moodDays(d) {
