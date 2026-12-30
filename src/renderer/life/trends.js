@@ -2,7 +2,7 @@
 import { h } from '../ui/dom.js';
 import { nothing } from '../ui/kit.js';
 import { nice } from './forms.js';
-import { SLEPT } from './feel.js';
+import { RESTED } from './feel.js';
 import { patterns, MIN_DAYS } from '../../shared/patterns.js';
 import { addDays } from '../../shared/recurrence.js';
 
@@ -11,8 +11,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); e.append(...kids); return e; };
 const hours = (m) => `${Math.floor(m / 60)} h${Math.round(m % 60) ? ` ${Math.round(m % 60)}` : ''}`; const five = (v) => `${v.toFixed(1)} of 5`;
 export const KINDS = {
-  sleep_q: { name: 'Sleep', lo: 1, hi: 3, say: (v) => SLEPT[Math.min(2, Math.max(0, Math.round(v) - 1))][1].toLowerCase() },
-  sleep_min: { name: 'Hours of sleep', lo: 0, hi: 600, goal: 'sleepMin', say: hours, more: 'More sleep', on: (v) => `${hours(v)} of sleep` }, mood: { name: 'Mood', lo: 1, hi: 5, say: five, good: 'a better mood' }, energy: { name: 'Energy', lo: 1, hi: 5, say: five, good: 'more energy' },
+  sleep_q: { name: 'How rested', lo: 1, hi: 3, say: (v) => RESTED[Math.min(2, Math.max(0, Math.round(v) - 1))][1].toLowerCase(), more: 'Feeling rested', on: (v) => (v >= 3 ? 'feeling rested' : 'feeling okay') }, mood: { name: 'Mood', lo: 1, hi: 5, say: five, good: 'a better mood' }, energy: { name: 'Energy', lo: 1, hi: 5, say: five, good: 'more energy' },
   water: { name: 'Water', lo: 0, hi: 8, goal: 'water', say: (v) => `${v.toFixed(1).replace('.0', '')} glasses`, more: 'More water', on: (v) => `${v} glasses` }, move_min: { name: 'Move', lo: 0, hi: 30, goal: 'moveMin', say: (v) => `${Math.round(v)} min`, more: 'Moving more', on: (v) => `${Math.round(v)} minutes of moving` }, habits: { name: 'Habits', lo: 0, hi: 1, say: (v) => `${Math.round(v * 100)} % done`, more: 'More habits done', on: (v) => `${Math.round(v * 100)} % of habits` },
 };
 

@@ -21,13 +21,14 @@ export function boardForm(b = null) {
 }
 
 /** The name next to the date. A click picks another one for today. */
-export const boardName = (d) => (d?.boards?.list.length > 1 ? h('button', { class: 'board-name', type: 'button', title: 'Today’s arrangement. Click to change it.', onclick: () => pickBoard(d) }, icon('panel'), d.boards.list.find((b) => b.id === d.boards.on).name) : null);
+export const boardName = (d) => (d?.boards?.list.length > 1 ? h('button', { class: 'board-name', type: 'button', title: 'How Home is arranged. Click to change it.', onclick: () => pickBoard(d) }, icon('panel'), d.boards.list.find((b) => b.id === d.boards.on).name) : null);
 
 export function pickBoard(d) {
-  return sheet((close) => [h('h2', {}, 'Today’s arrangement'), h('p', { class: 'muted' }, 'For today only. Tomorrow the right one comes back by itself.'), h('div', { class: 'items' }, d.boards.list.map((b) => h('div', { class: `item ${b.id === d.boards.on ? 'on' : ''}` }, h('button', { class: 'name', type: 'button', 'aria-pressed': String(b.id === d.boards.on), onclick: act(async () => { await life.pickBoard(b.id); close(true); }) }, b.name, h('span', { class: 'label' }, when(b))), b.id === d.boards.on ? h('span', { class: 'ok-mark' }, icon('check')) : null, iconButton('sliders', `Change ${b.name}`, () => { close(); boardForm(b); }, { class: 'icon-btn mini' })))),
-    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', style: { marginRight: 'auto' }, onclick: () => { close(); boardForm(); } }, 'New arrangement'), h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'))], { label: 'Today’s arrangement' });
+  return sheet((close) => [h('h2', {}, 'How Home is arranged'), h('p', { class: 'muted' }, 'For today only. Tomorrow the right one comes back by itself.'), h('div', { class: 'items' }, d.boards.list.map((b) => h('div', { class: `item ${b.id === d.boards.on ? 'on' : ''}` }, h('button', { class: 'name', type: 'button', 'aria-pressed': String(b.id === d.boards.on), onclick: act(async () => { await life.pickBoard(b.id); close(true); }) }, b.name, h('span', { class: 'label' }, when(b))), b.id === d.boards.on ? h('span', { class: 'ok-mark' }, icon('check')) : null, iconButton('sliders', `Change ${b.name}`, () => { close(); boardForm(b); }, { class: 'icon-btn mini' })))),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', style: { marginRight: 'auto' }, onclick: () => { close(); boardForm(); } }, 'New arrangement'), h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'))], { label: 'How Home is arranged' });
 }
 
 /** The line in Customize: which arrangement you're changing, and a way to make another. */
 export const boardsRow = (d) => h('div', { class: 'row boards-row' }, h('span', { class: 'small muted' }, d.boards.list.length > 1 ? `You’re arranging “${d.boards.list.find((b) => b.id === d.boards.on).name}”, one of ${plural(d.boards.list.length, 'arrangement')}.` : 'The same arrangement every day.'),
+  d.offer ? h('button', { class: 'btn small', type: 'button', onclick: act(async () => { await life.todayAll('back'); undoToast('Your own arrangement is back.', () => life.layout([])); }) }, 'Put my old arrangement back') : null,
   h('button', { class: 'btn small', type: 'button', onclick: () => (d.boards.list.length > 1 ? pickBoard(d) : boardForm()) }, d.boards.list.length > 1 ? 'Another one' : 'Different days, different cards'));

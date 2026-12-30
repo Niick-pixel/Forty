@@ -28,7 +28,7 @@ export async function renderResults(view) {
   };
   const first = ['numbers', 'flow', 'no', 'ahead', 'works', 'skills', 'weeks'].map((id) => ({ id, w: cards[id].w, h: cards[id].h })); const board = makeBoard({ id: 'work-results', cards, first });
   const pick = segmented({ label: 'Period', options: [['all', 'All'], ['year', 'Year'], ['quarter', '3 months'], ['month', '30 days']], value: period, onChange: (v) => { period = v; try { localStorage.setItem('work.period', v); } catch { /* fine */ } load(); } });
-  view.append(h('div', { class: 'life work results fills' }, pageHead('Reports', 'Everything stays on this computer.', pick, pill('Save as CSV', act(async () => { const f = await work.exportCsv(); if (f) toast(`Saved ${f}`); })), board.button), board.el));
+  view.append(h('div', { class: 'life work results fills' }, pageHead('Reports', 'What came of everything you sent.', pick, pill('Save as CSV', act(async () => { const f = await work.exportCsv(); if (f) toast(`Saved ${f}`); })), board.button), board.el));
   const load = act(async () => { d = await work.report(period); board.update(d); });
   d = await work.report(period); board.update(d); const stop = await live(board.el, () => work.report(period), (x) => { d = x; board.update(x); });
   return () => { stop(); board.stop(); };

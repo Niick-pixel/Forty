@@ -10,7 +10,7 @@ import medsModule from '../src/main/life/meds.js';
 import toastsModule from '../src/main/life/toasts.js';
 import storeModule from '../src/main/core/store.js';
 import { nagButtons } from '../src/shared/nag-words.js';
-import { NAV, OPTIONAL, TODAY, bestPages } from '../src/shared/look.js';
+import { NAV, OPTIONAL, TODAY, FINE, fine, bestPages } from '../src/shared/look.js';
 import { resumePath } from '../src/shared/routes.js';
 
 const D = (d) => `2026-06-${String(d).padStart(2, '0')}`; const T = (d, h, m = 0) => new Date(2026, 5, d, h, m).getTime();
@@ -127,8 +127,8 @@ test('six pages after the update, whatever version you come from; Goals and Focu
 
 test('pages without bare corners: every page of cards is full, in every window', () => {
   for (const room of [430, 520, 600, 700, 800, 900, 1200]) for (const cards of [TODAY, TODAY.slice(0, 9), TODAY.slice(3, 5), [{ id: 'a', w: 5, h: 4 }]]) {
-    const pages = bestPages(cards, room); assert.equal(pages.flatMap((p) => p.cards).length, cards.length);
-    for (const p of pages) { const cell = new Set(); for (const c of p.cards) for (let x = c.x; x < c.x + c.w; x++) for (let y = c.y; y < c.y + c.h; y++) { const k = `${x},${y}`; assert.ok(!cell.has(k), 'cards never overlap'); assert.ok(x >= 0 && x < 20 && y >= 0 && y < p.rows); cell.add(k); } assert.ok(cell.size / (20 * p.rows) > 0.9, `${room}: ${cell.size / (20 * p.rows)}`); }
+    const pages = bestPages(cards.map((c) => ({ ...c, w: fine(c.w) })), room, { cols: FINE }); assert.equal(pages.flatMap((p) => p.cards).length, cards.length);
+    for (const p of pages) { const cell = new Set(); for (const c of p.cards) for (let x = c.x; x < c.x + c.w; x++) for (let y = c.y; y < c.y + c.h; y++) { const k = `${x},${y}`; assert.ok(!cell.has(k), 'cards never overlap'); assert.ok(x >= 0 && x < FINE && y >= 0 && y < p.rows); cell.add(k); } assert.ok(cell.size / (FINE * p.rows) > 0.9, `${room}: ${cell.size / (FINE * p.rows)}`); }
   }
 });
 

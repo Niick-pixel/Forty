@@ -33,13 +33,13 @@ export async function renderWelcome(view) {
     () => {
       const name = h('input', { type: 'text', value: d.me.name || '', maxlength: 60, autocomplete: 'off', placeholder: 'Optional' });
       const num = (v, lo, hi, step = 1) => h('input', { type: 'number', value: v, min: lo, max: hi, step });
-      const g = { water: num(d.goals.water, 1, 30), sleep: num(d.goals.sleepMin / 60, 3, 15, 0.5), };
+      const g = { water: num(d.goals.water, 1, 30) };
       const time = (k) => h('input', { type: 'time', value: d.me[k] }); const wake = time('wake'); const bed = time('bed');
       const f = (label, el, unit) => h('label', { class: 'f' }, h('span', {}, label), h('span', { class: 'row' }, el, unit ? h('span', { class: 'muted small' }, unit) : null));
       return {
         title: 'You, on a normal day',
-        body: [h('label', { class: 'f' }, h('span', {}, 'What should Forty call you?'), name), h('div', { class: 'four' }, f('Water', g.water, 'glasses'), f('Sleep', g.sleep, 'hours'), f('You get up at', wake), f('You go to bed at', bed)), h('p', { class: 'muted small' }, 'These are only starting points. You can change them in Settings.')],
-        save: async () => { await life.goals({ water: g.water.value, sleepMin: Number(g.sleep.value) * 60 }); await life.me({ name: name.value, wake: wake.value, bed: bed.value }); d = await life.today(); },
+        body: [h('label', { class: 'f' }, h('span', {}, 'What should Forty call you?'), name), h('div', { class: 'four three' }, f('Water', g.water, 'glasses'), f('You get up at', wake), f('You go to bed at', bed)), h('p', { class: 'muted small' }, 'These are only starting points. You can change them in Settings.')],
+        save: async () => { await life.goals({ water: g.water.value }); await life.me({ name: name.value, wake: wake.value, bed: bed.value }); d = await life.today(); },
       };
     },
     () => {

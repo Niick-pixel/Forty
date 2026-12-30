@@ -29,7 +29,7 @@ test('one page, whatever the window: what doesn’t fit goes below, nothing gets
 test('Today keeps stacks, and medicine is always in the open', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-stack-')); const life = new lifeDb.LifeDb(dir); t.after(() => life.close()); const now = () => new Date(2026, 5, 10, 9).getTime();
   const s = new spaceModule.LifeSpace({ life, meds: new medsModule.Meds({ getLife: () => life, dir, now }), now });
-  assert.deepEqual(s.layout(), TODAY); assert.equal(TODAY.flatMap(stackOf).length, 12, 'the same twelve cards as before');
+  assert.deepEqual(s.layout(), TODAY); assert.equal(TODAY.flatMap(stackOf).length, 19, 'every card of before, and more, some in stacks');
   assert.equal(ids(s.setLayout([{ id: 'water', w: 5, h: 9, under: ['meds', 'score', 'nope'] }, { id: 'plan', w: 9, h: 12 }])), 'water+score meds plan');
   assert.equal(ids(s.setLayout([{ id: 'meds', w: 6, h: 5, under: ['score'] }, { id: 'plan', w: 9, h: 12 }])), 'meds score plan', 'and nothing hides below it');
   assert.equal(ids(s.setLayout([{ id: 'plan', w: 9, h: 12 }, { id: 'hero', w: 6, h: 5, under: ['week'] }, { id: 'meds', w: 6, h: 5 }])), 'plan hero+week meds');

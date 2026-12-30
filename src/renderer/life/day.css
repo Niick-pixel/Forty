@@ -65,7 +65,7 @@ input[type="text"].big-line { width: 100%; height: 50px; padding: 0 16px; font-s
 
 /* Home that says something */
 #view .card-link:not(:hover) { color: inherit; } .card-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; } .card-link:hover { color: var(--accent); } .tiles:not(.editing) .leads { cursor: pointer; } .leads :is(.scroll-in, .items, .chart) { cursor: auto; }
-.chart-svg .line.second { stroke: var(--text); stroke-dasharray: 5 4; opacity: .7; } .chart-svg .dot.second { fill: var(--text); } .trend-card > .row { flex-wrap: nowrap; } .trend-card .trend-sum { flex: 1; min-width: 0; } .with-row { display: flex; align-items: center; gap: 6px; white-space: nowrap; } .with-row[hidden] { display: none; } .with-row select { width: auto; padding: 5px 8px; font-size: 13px; }
+.chart-svg .line.second { stroke: var(--text); stroke-dasharray: 5 4; opacity: .7; } .chart-svg .dot.second { fill: var(--text); } .trend-card > .row { flex-wrap: nowrap; } .trend-card > .row .trend-sum { flex: 1; min-width: 0; } .with-row { display: flex; align-items: center; gap: 6px; white-space: nowrap; } .with-row[hidden] { display: none; } .with-row select { width: auto; padding: 5px 8px; font-size: 13px; }
 @container tile (max-width: 560px) { .trend-card > .row { flex-wrap: wrap; } }
 .pair-key { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; } .pair-key i { width: 20px; border-top: 3px solid var(--accent); } .pair-key.second i { border-top: 2px dashed var(--text); } .score-moved { margin: 2px 0; }
 @container tile (max-width: 860px) { .pair-key + .label { display: none; } }

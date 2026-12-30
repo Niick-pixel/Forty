@@ -3,7 +3,8 @@
 //   cards: { id: { name, part(d), draw(d, keep), actions?(d), w, h, bare?, whole?, must? } }
 //   size(c): its own size now. sized: draw(d, keep, 'S' | 'M' | 'L') makes three drawings, and it's drawn again when the size changes.
 //   group: where it is in the shelf of all cards.
-//   w is in twentieths of the page, h in rows. whole: always full width, and as tall as it says.
+//   tall: how many px it wants at most; only when nothing else can take the room does it get more.
+//   w is in twentieths of the page (thirds of one are fine), h in rows. whole: always full width, and as tall as it says.
 //   under: the ids it likes to be below. must: always in the open, never in a stack. stay: only you can put it in one.
 // The page never scrolls and never has a bare corner: rows stretch, and cards grow into the room that's left.
 // There is one page. Cards can lie on top of each other: point at them and turn the wheel, and the next one slides
@@ -13,13 +14,16 @@ import { iconButton, segmented } from './kit.js';
 import { icon } from './icons.js';
 import { motion } from './motion.js';
 import { state } from '../state.js';
-import { COLS, moveCard, sizeCard, pageOut, bestPages, stackOf, knownCards, dropCard, stackCard, unstackCard, onePage } from '../../shared/look.js';
+import { COLS, FINE, fine, moveCard, sizeCard, pageOut, bestPages, stackOf, knownCards, dropCard, stackCard, unstackCard, onePage } from '../../shared/look.js';
 import { pager } from './pages.js';
 import { floatGlass } from './liquid/use.js';
 
-const ROW = [36, 58]; // the smallest and tallest a row gets, gap included, in px
+const ROW = [36, 84]; // the smallest and tallest a row gets, gap included, in px
 /** Small, medium or large, from the room a card has. A card may have its own edges: { S: [w, h], L: [w, h] }. */
 const sizeOf = (T, w, hh) => { const S = T.sized?.S || [215, 135]; const L = T.sized?.L || [400, 330]; return w >= L[0] && hh >= L[1] ? 'L' : w < S[0] || hh < S[1] ? 'S' : 'M'; };
+const STOPS = [...new Set([3, 4, 5, 6, 7, 8, 9, 10, 12].map((n) => Math.round((n * COLS * 3) / 12) / 3).concat([4, 8, 12, 16]))].sort((a, b) => a - b); // twelfths and fifths of the page
+const snap = (w) => STOPS.reduce((a, b) => (Math.abs(b - w) < Math.abs(a - w) ? b : a));
+const step = (w, by) => (by > 0 ? STOPS.find((x) => x > w + 0.01) : STOPS.findLast((x) => x < w - 0.01)) ?? w;
 const narrow = (w) => (w <= 7 ? 10 : COLS);
 
 /** Replaces a card's content but keeps what's being typed, and the cursor. */
@@ -49,7 +53,7 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
 
   let shelf = false; let group = ''; let find = ''; let previews = []; const calm = () => { previews.forEach((k) => k.stop?.()); previews = []; };
   let pages = []; let at = 0; let row = ROW[0]; const me = {};
-  const spanOf = (o) => { const T = cards[o.id]; const low = Math.max(0, ...stackOf(o).map((x) => cards[x].min || 0)) || undefined; const c = T.size ? { ...o, ...T.size(o) } : o; const W = grid.clientWidth; const whole = c.whole ?? T.whole; return { id: c.id, w: whole || W <= 560 ? COLS : W <= 1080 ? narrow(c.w) : c.w, h: T.whole ? T.h : c.h || T.h, min: low, lead: c.lead }; };
+  const spanOf = (o) => { const T = cards[o.id]; const low = Math.max(0, ...stackOf(o).map((x) => cards[x].min || 0)) || undefined; const c = T.size ? { ...o, ...T.size(o) } : o; const W = wide(); const whole = c.whole ?? T.whole; return { id: c.id, w: fine(whole || W <= 560 ? COLS : W <= 1080 ? narrow(c.w) : c.w), h: T.whole ? T.h : c.h || T.h, min: low, lead: c.lead }; };
   // slots: the cards as they are in this window. Each is a place on the page, with one card or a stack.
   let slots = []; const top = new Map(); // the place → the card of it that's in front
   const front = (c) => { const x = top.get(c.id); return stackOf(c).includes(x) ? x : c.id; }; const placeOf = (cid) => slots.find((c) => stackOf(c).includes(cid));
@@ -58,14 +62,14 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
   /** The place that suits a card best: the one it asks for, else the same kind, big enough, and with few cards in it. */
   const best = (cid, hosts) => { const T = cards[cid]; const c = list.find((x) => x.id === cid) || T; const like = (T.under || []).map((x) => hosts.find((y) => stackOf(y).includes(x))).find(Boolean); if (like) return like.id;
     const cost = (y) => (cards[y.id].stay ? 40 : 0) + stackOf(y).length * 3 + Math.max(0, (T.min || 5) - y.h) * 1.5 + Math.max(0, Math.min(c.w, 10) - y.w) - (T.group && T.group === cards[y.id].group ? 2 : 0); return hosts.reduce((a, b) => (cost(b) < cost(a) ? b : a)).id; };
-  const arrange = () => { slots = onePage(list, { fits: (l) => pageOut(spans(l), most()).length < 2, stay: (x) => cards[x].must || cards[x].stay || box(x).el.hidden, host, best }); };
+  const arrange = () => { slots = onePage(list, { fits: (l) => pageOut(spans(l), most(), FINE).length < 2, stay: (x) => cards[x].must || cards[x].stay || box(x).el.hidden, host, best }); };
   const spans = (list) => {
     const all = list.filter((c) => c.under || !box(c.id).el.hidden).map(spanOf); return [...all.filter((c) => c.lead), ...all.filter((c) => !c.lead)]; }; // a card that needs the full width goes first
   /** Puts every card on its page and in its place. The page you're on stays, if it still exists. */
   function layout(move = false) {
     const H = room(); if (!grid.clientWidth || H < 60) return; arrange();
     // while you arrange, a card is as big as you make it; otherwise the cards also take the room that's left
-    pages = editing ? pageOut(spans(slots), most()) : bestPages(spans(slots), H + gap(), { least, most: ROW[1] });
+    pages = editing ? pageOut(spans(slots), most(), FINE) : bestPages(spans(slots), H + gap(), { least, most: ROW[1], cols: FINE, top: (x, row) => { const T = Math.max(0, ...stackOf(slots.find((c) => c.id === x)).map((k) => cards[k].tall || Infinity)); return T === Infinity ? T : Math.max(1, Math.round((T + gap()) / row)); } });
     at = Math.max(0, Math.min(at, pages.length - 1));
     const now = pages[at] || { rows: 1, cards: [] }; row = editing ? Math.min(ROW[1], (H + gap()) / now.rows) : (H + gap()) / now.rows;
     grid.style.gridTemplateRows = `repeat(${now.rows}, ${row}px)`;
@@ -73,7 +77,7 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
     for (const c of slots) for (const x of stackOf(c)) { box(x).el.classList.add('away'); if (!c.under) box(x).el.classList.remove('stacked'); }
     now.cards = now.cards.map((c) => { const s = slots.find((x) => x.id === c.id); return { ...c, slot: s, id: front(s) }; });
     for (const c of now.cards) { const x = box(c.id).el; x.classList.remove('away'); dots(c.slot); x.style.gridArea = `${c.y + 1} / ${c.x + 1} / span ${c.h} / span ${c.w}`; }
-    const col = (grid.clientWidth + gap()) / COLS; for (const c of now.cards) { const T = cards[c.id]; if (!T.sized) continue; const b = box(c.id); const size = sizeOf(T, c.w * col - gap(), c.h * row - gap()); if (b.size !== size) { b.size = size; paint(c.id); } }
+    const col = grid.clientWidth / FINE; for (const c of now.cards) { const T = cards[c.id]; if (!T.sized) continue; const b = box(c.id); const size = sizeOf(T, c.w * col - gap(), c.h * row - gap()); if (b.size !== size) { b.size = size; paint(c.id); } }
     pager.set(me, { count: pages.length, at, go: (n) => { at = n; layout(true); } });
     requestAnimationFrame(() => { for (const c of now.cards) { for (const b of box(c.id).el.querySelectorAll('.body, .scroll-in')) if (b.scrollHeight > b.clientHeight + 1 && getComputedStyle(b).overflowY === 'auto') b.tabIndex = 0; else b.removeAttribute('tabindex'); } }); // the keyboard can scroll a list too
     if (move) motion.settle(now.cards.map((c) => box(c.id).el));
@@ -113,7 +117,7 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
   }, { passive: true });
   const tall = new ResizeObserver(() => layout()); tall.observe(el);
   const shown = new MutationObserver(() => layout()); // medicine hides itself when there's nothing to take
-  const gap = () => parseFloat(getComputedStyle(grid).columnGap) || 0;
+  const gap = () => parseFloat(getComputedStyle(grid).getPropertyValue('--gap')) || 0; const wide = () => grid.clientWidth - gap(); // every card brings the gap at its right and below it
 
   function box(cid) {
     if (!boxes.has(cid)) {
@@ -174,17 +178,17 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
       T.whole || many > 1 || (c.w === size.w && c.h === size.h) ? null : iconButton('undo', `${T.name}: its usual size`, () => put(slots.map((x) => (x.id === c.id ? { ...x, w: size.w, h: size.h } : x)), cid), { class: 'icon-btn mini' }),
       T.must ? null : iconButton('eyeoff', `Hide ${T.name}`, () => put(dropCard(slots, cid)), { class: 'icon-btn mini' }));
     const sizer = T.whole ? null : h('button', { class: 'sizer', type: 'button', 'aria-label': `Size of ${T.name}. Drag, or use the arrow keys.`, title: 'Drag to resize', onpointerdown: (e) => resize(e, c.id, cid),
-      onkeydown: (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); put(sizeCard(list.some((x) => x.id === c.id) ? list : slots, c.id, { w: c.w + d[0], h: Math.max(3, spot(c.id).h + d[1]) }), cid); } });
+      onkeydown: (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); put(sizeCard(list.some((x) => x.id === c.id) ? list : slots, c.id, { w: d[0] ? step(c.w, d[0]) : c.w, h: Math.max(3, spot(c.id).h + d[1]) }), cid); } });
     const back = [...bar.querySelectorAll('button'), sizer].find((b) => b && b.getAttribute('aria-label') === at);
     return { bar, sizer, back };
   }
 
   function resize(e, cid, seen) {
     e.preventDefault(); e.stopPropagation(); if (!list.some((x) => x.id === cid)) list = slots;
-    const slab = box(seen).el; const r = slab.getBoundingClientRect(); const c = list.find((x) => x.id === cid); const col = (grid.clientWidth + gap()) / COLS; const start = spot(cid).h;
-    const wide = grid.clientWidth > 1080; const tick = row;
+    const slab = box(seen).el; const r = slab.getBoundingClientRect(); const c = list.find((x) => x.id === cid); const col = grid.clientWidth / COLS; const start = spot(cid).h;
+    const free = wide() > 1080; const tick = row;
     const move = (ev) => {
-      const w = wide ? Math.round((r.width + ev.clientX - e.clientX + gap()) / col) : c.w; const hh = Math.max(3, Math.round(start + (ev.clientY - e.clientY) / tick));
+      const w = free ? snap((r.width + ev.clientX - e.clientX + gap()) / col) : c.w; const hh = Math.max(3, Math.round(start + (ev.clientY - e.clientY) / tick));
       const now = list.find((x) => x.id === cid); const next = sizeCard(list, cid, { w, h: hh }); const n = next.find((x) => x.id === cid);
       if (n.w !== now.w || n.h !== now.h) { list = next; layout(); }
     };

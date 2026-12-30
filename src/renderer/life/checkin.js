@@ -1,9 +1,9 @@
-// The daily check-in: one window over whatever page you're on. How you slept, how you feel, what the day had
+// The daily check-in: one window over whatever page you're on. How you feel, how rested you are, what the day had
 // in it, and what else you want to do. All taps, and every tap about you is saved at once.
 import { h, fill, toast, plural } from '../ui/dom.js';
 import { choices, sheet, iconButton } from '../ui/kit.js';
 import { act, nice } from './forms.js';
-import { SLEPT, feelRows } from './feel.js';
+import { feelRows } from './feel.js';
 import { tagRow } from './measure.js';
 import { dateFacts } from '../../shared/date-facts.js';
 
@@ -46,7 +46,7 @@ async function show() {
   }) },
   h('header', { class: 'checkin-head' }, h('h2', {}, `${f.hello.replace(/[.?]$/, '')}${d.me.name ? `, ${d.me.name}` : ''}${f.hello.slice(-1)}`), h('p', { class: 'muted' }, `${f.weekday}, ${f.day} ${f.month}. Tap what fits and leave out the rest.`)),
   h('div', { class: 'checkin-two' },
-    h('div', {}, feelRows(d), q('How well did you sleep?', choices({ label: 'How well did you sleep?', clear: true, value: d.sleepWell, options: SLEPT, onChange: act((v) => life.metric(d.date, 'sleep_q', v)) }))),
+    h('div', {}, feelRows(d)),
     h('div', {}, q('What’s part of today?', tagRow(d.date, d.tagWords, d.tags, { most: 8 })),
       d.left.length ? q('Still open from before. Which ones today?', choices({ label: 'Still open from before', many: true, cols: 2, value: left, options: d.left.slice(0, 4).map((p) => [p.id, `${p.title} (${nice(p.on)})`]), onChange: say })) : null,
       q('Anything else today?', today))),

@@ -27,12 +27,11 @@ const GOALS = { water: 8, sleepMin: 480, moveMin: 30, pages: 20 };
 
 test('Life score: needs five days and three parts, names the lowest, and never counts medicine', () => {
   assert.equal(lifeScore([{ water: 8, done: 1 }], GOALS).score, null);
-  const days = Array.from({ length: 28 }, () => ({ water: 4, sleep_min: 480, plans: [1, 2], habits: 1, done: 3 }));
+  const days = Array.from({ length: 28 }, () => ({ water: 4, sleep_min: 480, sleep_q: 3, plans: [1, 2], habits: 1, done: 3 }));
   const r = lifeScore(days, GOALS); const by = Object.fromEntries(r.parts.map((p) => [p.id, p.value]));
-  assert.deepEqual(by, { plans: 50, habits: 100, sleep: 100, water: 50, move: null, showing: 100 });
-  assert.equal(r.score, 80); assert.ok(['plans', 'water'].includes(r.low.id));
+  assert.deepEqual(by, { plans: 50, habits: 100, water: 50, move: null, showing: 100 });
+  assert.equal(r.score, 75, 'hours of sleep, still in old days, count for nothing'); assert.ok(['plans', 'water'].includes(r.low.id));
   assert.doesNotMatch(JSON.stringify(r), /medicin|dose|pill/i);
-  assert.equal(lifeScore(days.map(() => ({ sleep_min: 240, done: 0 })), GOALS).parts.find((p) => p.id === 'sleep').value, 0);
 });
 
 test('Gym score: rest days cost nothing, growth starts at 50, little data gives no score', () => {
@@ -44,11 +43,11 @@ test('Gym score: rest days cost nothing, growth starts at 50, little data gives 
 });
 
 test('What affects what: counts the days and holds back under five at either end', () => {
-  const days = {}; for (let i = 1; i <= 20; i++) days[`2026-11-${String(i).padStart(2, '0')}`] = { sleep_min: i <= 6 ? 300 : 460, mood: i <= 6 ? 2 : 4 };
-  const mood = OUTCOMES.find((o) => o.id === 'mood'); const s = buckets(days, mood).find((b) => b.id === 'sleep');
+  const days = {}; for (let i = 1; i <= 20; i++) days[`2026-11-${String(i).padStart(2, '0')}`] = { sleep_q: i <= 6 ? 1 : 3, mood: i <= 6 ? 2 : 4 };
+  const mood = OUTCOMES.find((o) => o.id === 'mood'); const s = buckets(days, mood).find((b) => b.id === 'rested');
   assert.deepEqual(s.rows.map((r) => [r.n, r.avg]), [[6, 2], [0, null], [14, 4]]); assert.ok(s.enough); assert.equal(s.gap, 2);
   for (const k of ['2026-11-01', '2026-11-02']) delete days[k];
-  assert.equal(buckets(days, mood).find((b) => b.id === 'sleep').enough, false);
+  assert.equal(buckets(days, mood).find((b) => b.id === 'rested').enough, false);
   assert.ok(!buckets(days, OUTCOMES.find((o) => o.id === 'energy')).some((b) => b.id === 'energy'), 'a thing is never compared with itself');
 });
 

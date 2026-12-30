@@ -64,10 +64,10 @@ test('every glass keeps its time, and an export brings routines, drinks and pict
 });
 
 test('best week: only with enough weeks behind it, and it names the month', () => {
-  const days = {}; const put = (w, v) => { for (let i = 0; i < 7; i++) days[addDays(T, -7 * w - i)] = { sleep_min: v }; }; for (let w = 1; w <= 3; w++) put(w, 400); put(0, 450); assert.equal(bestWeek(days, T), null, 'three weeks are too few');
-  for (let w = 4; w <= 9; w++) put(w, 400); assert.equal(bestWeek(days, T).text, 'Your best week for sleep so far.'); put(10, 480); assert.equal(bestWeek(days, T).text, 'Your best week for sleep since October.'); put(1, 460); assert.equal(bestWeek(days, T), null, 'last week was better');
+  const days = {}; const put = (w, v) => { for (let i = 0; i < 7; i++) days[addDays(T, -7 * w - i)] = { move_min: v }; }; for (let w = 1; w <= 3; w++) put(w, 400); put(0, 450); assert.equal(bestWeek(days, T), null, 'three weeks are too few');
+  for (let w = 4; w <= 9; w++) put(w, 400); assert.equal(bestWeek(days, T).text, 'Your best week for moving so far.'); put(10, 480); assert.equal(bestWeek(days, T).text, 'Your best week for moving since October.'); put(1, 460); assert.equal(bestWeek(days, T), null, 'last week was better');
 });
 
 test('what moved the score', () => {
-  const goals = { sleepMin: 480, water: 8, moveMin: 30, pages: 20 }; const day = (sleep) => ({ sleep_min: sleep, water: 8, habits: 1, done: 1 }); const a = lifeScore(Array(28).fill(day(480)), goals); const b = lifeScore(Array(28).fill(day(400)), goals); const m = scoreMoved(a, b); assert.ok(m.by > 0); assert.equal(m.top.name, 'Sleep'); assert.equal(scoreMoved(a, lifeScore([], goals)), null);
+  const goals = { sleepMin: 480, water: 8, moveMin: 30, pages: 20 }; const day = (move) => ({ move_min: move, water: 8, habits: 1, done: 1 }); const a = lifeScore(Array(28).fill(day(30)), goals); const b = lifeScore(Array(28).fill(day(20)), goals); const m = scoreMoved(a, b); assert.ok(m.by > 0); assert.equal(m.top.name, 'Moving'); assert.equal(scoreMoved(a, lifeScore([], goals)), null);
 });

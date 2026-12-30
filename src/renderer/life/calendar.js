@@ -7,6 +7,7 @@ import { showDay } from './day.js';
 import { datesSheet, kindIcon } from './dates.js';
 import { icon } from '../ui/icons.js';
 import { affects } from './affects.js';
+import { RESTED } from './feel.js';
 import { addDays, weekStart, weekday } from '../../shared/recurrence.js';
 
 const life = window.api.life;
@@ -20,7 +21,7 @@ const VIEWS = {
   all: { name: 'Overview', of: (x) => (x.done || x.mood || x.habits != null ? x.done || 0 : null), level: () => 0, say: (v) => `${v} done`, total: (vs) => `${vs.reduce((a, b) => a + b, 0)}` },
   done: { name: 'Done', of: (x) => x.done || null, level: (v) => (v < 3 ? 1 : v < 5 ? 2 : v < 8 ? 3 : 4), say: (v) => `${v} done`, total: (vs) => `${vs.reduce((a, b) => a + b, 0)}` },
   habits: { name: 'Habits', of: (x) => x.habits ?? null, level: (v) => (v === 0 ? 0 : Math.ceil(v * 4)), say: (v) => `${Math.round(v * 100)} %`, total: (vs) => `${Math.round(mean(vs) * 100)} %` },
-  sleep: { name: 'Sleep', of: (x) => x.sleep_min ?? null, level: (v, g) => Math.max(1, Math.min(4, Math.floor((v / g.sleepMin) * 5) - 0)), say: (v) => `${(v / 60).toFixed(1)} h`, total: (vs) => `${(mean(vs) / 60).toFixed(1)} h` },
+  rested: { name: 'Rested', of: (x) => x.sleep_q ?? null, level: (v) => [1, 2, 4][v - 1], say: (v) => RESTED[v - 1][1].toLowerCase(), total: (vs) => RESTED[Math.round(mean(vs)) - 1][1] },
   mood: { name: 'Mood', of: (x) => x.mood ?? null, level: (v) => Math.max(1, v - 1), say: (v) => `${v} of 5`, total: (vs) => mean(vs).toFixed(1) },
 };
 
@@ -52,7 +53,7 @@ function summary(d) {
   const list = Object.entries(d.days).map(([date, x]) => ({ date, ...x })); const of = (k) => list.map((x) => x[k]).filter((v) => v != null);
   const best = list.reduce((a, b) => (b.done > (a?.done || 0) ? b : a), null); const plans = list.reduce((a, x) => [a[0] + (x.plans?.[0] || 0), a[1] + (x.plans?.[1] || 0)], [0, 0]);
   return h('div', { class: 'stat-tiles' }, tile('Things done', String(of('done').reduce((a, b) => a + b, 0)), `on ${plural(list.filter((x) => x.done).length, 'day')}`), tile('Plans kept', plans[1] ? `${Math.round((plans[0] / plans[1]) * 100)} %` : null, plans[1] ? `${plans[0]} of ${plans[1]}` : 'none planned'),
-    tile('Habits', of('habits').length ? `${Math.round(mean(of('habits')) * 100)} %` : null, of('habits').length ? 'of what was due' : 'none due yet'), tile('Sleep', of('sleep_min').length ? `${(mean(of('sleep_min')) / 60).toFixed(1)} h` : null, of('sleep_min').length ? `over ${plural(of('sleep_min').length, 'night')}` : 'not noted'),
+    tile('Habits', of('habits').length ? `${Math.round(mean(of('habits')) * 100)} %` : null, of('habits').length ? 'of what was due' : 'none due yet'), tile('Rested', of('sleep_q').length ? `${of('sleep_q').filter((v) => v > 2).length} d` : null, of('sleep_q').length ? `of ${plural(of('sleep_q').length, 'day')}` : 'not noted'),
     tile('Mood', of('mood').length ? mean(of('mood')).toFixed(1) : null, of('mood').length ? 'of 5' : 'not noted'), tile('Best day', best ? nice(best.date).replace(/^\w+, /, '') : null, best ? `${best.done} done` : 'still to come'));
 }
 

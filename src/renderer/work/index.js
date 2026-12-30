@@ -6,7 +6,7 @@ import { renderResults } from './results.js';
 import { jobForm } from './job-form.js';
 
 export const nav = [
-  { id: 'jobs', label: 'Applications', href: '#/work/jobs' },
+  { id: 'jobs', label: 'Jobs', href: '#/work/jobs' },
   { id: 'interviews', label: 'Interviews', href: '#/work/interviews' },
   { id: 'results', label: 'Reports', href: '#/work/results' },
 ];

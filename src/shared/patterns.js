@@ -1,7 +1,7 @@
 // What tends to come together in your own numbers. Careful on purpose: at least 21 days where both
 // were noted, a clear enough link, and never a word about causes.
 export const MIN_DAYS = 21;
-export const PAIRS = [['sleep_min', 'mood'], ['sleep_min', 'energy'], ['move_min', 'mood'], ['move_min', 'energy'], ['water', 'energy'], ['habits', 'mood']];
+export const PAIRS = [['sleep_q', 'mood'], ['sleep_q', 'energy'], ['move_min', 'mood'], ['move_min', 'energy'], ['water', 'energy'], ['habits', 'mood']];
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
@@ -22,7 +22,7 @@ export function rankCorrelation(xs, ys) {
 export const bar = (pairs) => 2.65 + 0.32 * Math.log(Math.max(1, pairs / PAIRS.length));
 
 /**
- * days: { 'YYYY-MM-DD': { sleep_min?, mood?, 't:ID'?, … } }, own: the ids of what you count yourself →
+ * days: { 'YYYY-MM-DD': { sleep_q?, mood?, 't:ID'?, … } }, own: the ids of what you count yourself →
  * { found: [{ x, y, r, n, at, high, low, highs, lows }], waiting: [{ x, y, n }], pairs }
  */
 export function patterns(days, own = []) {

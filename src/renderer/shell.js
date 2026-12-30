@@ -4,7 +4,7 @@ import { state, lifeStart, continueAt } from './state.js';
 import { canonical, spaceOf, isTraining, resumePath, HOME, SPACES } from '../shared/routes.js';
 import { startQuality, applyQuality } from './ui/glass/quality.js';
 import { iconButton, sheet } from './ui/kit.js';
-import { icon, logo } from './ui/icons.js';
+import { icon, pageIcon, logo } from './ui/icons.js';
 import { motion } from './ui/motion.js';
 import { playSound } from './ui/sounds.js';
 import { life } from './life/index.js';
@@ -55,7 +55,7 @@ const opensOn = () => { if (state.settings.openOn !== 'last') return lifeStart()
 const go = (path) => { location.hash = `#${path}`; };
 
 // ---- the bar
-const brand = h('a', { class: 'brand', href: '#/life/today', title: 'Today' }, logo(), h('span', {}, 'Forty'));
+const brand = h('a', { class: 'brand', href: '#/life/today', title: 'Home' }, logo(), h('span', {}, 'Forty'));
 const sw = glassTabs({ label: 'Space', cls: 'space-switch', onPick: (s) => { if (s !== space || page.startsWith('/settings')) go(last.get(s)); } });
 const dock = glassTabs({ label: 'Pages', cls: 'dock', onMove: moveTab, onPick: (id) => (id === 'more' ? openMore() : go(spaces[space].nav.find((p) => p.id === id).href.slice(1))) });
 const settingsBtn = iconButton('settings', 'Settings', () => go('/settings'));
@@ -72,7 +72,7 @@ async function moveTab(id, before) {
 
 function fillDock() {
   const order = state.settings.nav[space].filter((n) => !n.off).map((n) => spaces[space].nav.find((p) => p.id === n.id)).filter(Boolean);
-  const items = order.map((n) => ({ value: n.id, label: n.label, title: n.label, icon: icon(n.id) }));
+  const items = order.map((n) => ({ value: n.id, label: n.label, title: n.label, icon: pageIcon(n.id) }));
   if (more().length) items.push({ value: 'more', label: 'More', title: `More: ${more().map((n) => n.label).join(', ')}`, icon: icon('more') });
   dock.fill(items);
 }
@@ -85,7 +85,7 @@ const ABOUT = { home: 'Your training at a glance', chess: 'Play and learn', game
 let nowAt = ''; // the nav id of the page on screen
 async function openMore() {
   const href = await sheet((close) => {
-    const link = (n, i) => h('button', { type: 'button', autofocus: i === 0, 'aria-current': n.id === nowAt ? 'page' : null, onclick: () => close(n.href) }, icon(n.id), h('span', {}, h('b', {}, n.label), h('span', { class: 'small muted' }, ABOUT[n.id] || '')));
+    const link = (n, i) => h('button', { type: 'button', autofocus: i === 0, 'aria-current': n.id === nowAt ? 'page' : null, onclick: () => close(n.href) }, pageIcon(n.id), h('span', {}, h('b', {}, n.label), h('span', { class: 'small muted' }, ABOUT[n.id] || '')));
     const box = h('div', { class: 'menu' }, more().map(link), h('button', { type: 'button', class: 'quiet', onclick: () => close('#/settings/bar') }, icon('settings'), h('span', {}, 'Choose what’s in the bar')));
     box.addEventListener('keydown', (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const all = [...box.children]; all[(all.indexOf(document.activeElement) + d + all.length) % all.length].focus(); });
     return box;
@@ -94,12 +94,16 @@ async function openMore() {
 }
 
 function buildBar() {
-  const tools = h('div', { class: 'tools' }, iconButton('search', 'Search (Ctrl+K)', () => openSearch()), settingsBtn);
+  const tools = h('div', { class: 'tools' }, iconButton('search', 'Search (Ctrl+K)', () => openSearch()));
   const bar = document.querySelector('.bar');
   sw.fill(SPACES.map(([value, label]) => ({ value, label })));
   bar.append(brand, h('span', { class: 'bar-left' }, sw.el), dock.el, h('span', { class: 'bar-right' }, newBtn, tools));
   bar.addEventListener('dblclick', (e) => { if (!e.target.closest('.lg, .lg-switch')) window.api.toggleMaximize(); });
-  floatGlass(tools); newBtn.classList.add('lg-tint'); floatGlass(newBtn);
+  // at the bottom left, in the room beside the page. In a small window there is no such room: then it's in the bar
+  const corner = h('div', { class: 'corner' }); const round = h('div', { class: 'round' }, settingsBtn); document.body.append(corner);
+  const wide = matchMedia('(min-width: 1660px)'); const place = () => { if (wide.matches) { round.append(settingsBtn); corner.append(round); } else { tools.append(settingsBtn); round.remove(); } };
+  place(); wide.addEventListener('change', place);
+  floatGlass(tools); floatGlass(round); newBtn.classList.add('lg-tint'); floatGlass(newBtn);
 }
 
 function showSpace(s, navId) {
@@ -113,7 +117,7 @@ function showSpace(s, navId) {
     newBtn.setAttribute('aria-label', NEW[s][2]);
     applyLook();
   }
-  nowAt = navId; brand.href = `#${start(s)}`; brand.title = { life: 'Today', work: 'Applications', gym: 'Home' }[s];
+  nowAt = navId; brand.href = `#${start(s)}`; brand.title = { life: 'Home', work: 'Applications', gym: 'Home' }[s];
   dock.set(lit(navId));
   if (navId === 'settings') settingsBtn.setAttribute('aria-current', 'page'); else settingsBtn.removeAttribute('aria-current');
   tab.show(space === 'life' && navId !== 'settings' && state.settings.welcomed && inBar('life', 'focus'));

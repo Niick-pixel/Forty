@@ -27,12 +27,12 @@ const { TODAY, knownCards } = require('../../shared/look.js');
 const { learn, estimate, usualDay, timeLeft, dayLoad, minutesOf } = require('../../shared/realistic.js');
 
 const HOUR = 3600 * 1000;
-const ME = { name: '', wake: '07:00', bed: '23:00', bedLevel: 'quiet', waterLevel: 'quiet', checkIn: '08:00', midday: '13:00', closeOut: '21:00', reviewDay: 0, reviewAt: '18:00', nagEvery: 10, captureKey: 'CommandOrControl+Shift+Space', gymTick: false, windAt: null, windRoutine: null };
-const TILES = ['hero', 'meds', 'plan', 'dump', 'water', 'habits', 'list', 'sleep', 'move', 'reading', 'streaks', 'line', 'year', 'three', 'tomorrow', 'routine', 'soon', 'countdown', 'photo', 'words', 'count', 'trend', 'score', 'dates', 'week', 'heat', 'memory', 'byhabit', 'week3', 'goals', 'projects'];
+const ME = { name: '', wake: '07:00', bed: '23:00', bedLevel: 'quiet', waterLevel: 'quiet', checkIn: '08:00', midday: '13:00', closeOut: '21:00', reviewDay: 0, reviewAt: '18:00', nagEvery: 10, captureKey: 'CommandOrControl+Shift+Space', gymTick: false, rested: true, windAt: null, windRoutine: null };
+const TILES = ['hero', 'feel', 'meds', 'plan', 'dump', 'water', 'habits', 'list', 'sleep', 'move', 'reading', 'streaks', 'line', 'year', 'three', 'tomorrow', 'routine', 'soon', 'countdown', 'photo', 'words', 'count', 'trend', 'score', 'dates', 'week', 'heat', 'memory', 'byhabit', 'week3', 'goals', 'projects'];
 const KEEP = 30; // days a removed habit or project can be brought back
 /** 2.0 had three sizes; since 2.2 a tile has a width (of 20) and a height in rows. */
 const OLD = { S: [5, 7], M: [7, 7], L: [10, 14] };
-const sized = (t) => { const [w, h] = OLD[t.size] || [5, 7]; const n = (v, d, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d); return ['hero', 'meds'].includes(t.id) ? { id: t.id, w: n(t.w, 20, 4, 20), h: n(t.h, 0, 0, 40) } : { id: t.id, w: n(t.w, w, 4, 20), h: n(t.h, h, 0, 40) }; };
+const sized = (t) => { const [w, h] = OLD[t.size] || [5, 7]; const n = (v, d, lo, hi, by = 1) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v * by) / by)) : d); return ['hero', 'meds'].includes(t.id) ? { id: t.id, w: n(t.w, 20, 4, 20, 3), h: n(t.h, 0, 0, 40) } : { id: t.id, w: n(t.w, w, 4, 20, 3), h: n(t.h, h, 0, 40) }; };
 const str = (v, n = 200) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 class LifeSpace {
@@ -92,6 +92,7 @@ class LifeSpace {
     if ('reviewDay' in p) me.reviewDay = p.reviewDay === null ? null : Math.min(6, Math.max(0, Math.round(Number(p.reviewDay)) || 0));
     if ('reviewAt' in p && TIME.test(p.reviewAt || '')) me.reviewAt = p.reviewAt;
     if ('nagEvery' in p) me.nagEvery = Math.min(120, Math.max(5, Math.round(Number(p.nagEvery)) || 10));
+    if ('rested' in p) me.rested = Boolean(p.rested);
     if ('gymTick' in p) me.gymTick = Boolean(p.gymTick);
     if ('captureKey' in p) me.captureKey = str(p.captureKey, 60);
     this.life.setSetting('me', me);
@@ -110,12 +111,12 @@ class LifeSpace {
   /** The arrangement that's on today, unless it's the first one. */
   #board() { const day = this.day.today(); return this.boards.active(day, this.day.offOn(day)); }
 
-  /** 4.1 made one page of Home and Today. Who had arranged Today sees the new page, and theirs is a tap away. */
+  /** 6.0 arranged Home anew. Who had arranged it sees the new one, and theirs is a tap away under Customize. */
   #oneToday() {
-    if ((this.life.getSetting('todayFor', 0) || 0) >= 41) return;
+    if ((this.life.getSetting('todayFor', 0) || 0) >= 60) return;
     const mine = this.life.getSetting('today', null); const o = this.life.getSetting('todayOffer', null);
     if (Array.isArray(mine)) { this.life.setSetting('todayOffer', { trying: true, was: o?.trying && 'was' in o ? o.was : mine }); this.life.setSetting('today', null); }
-    this.life.setSetting('todayFor', 41);
+    this.life.setSetting('todayFor', 60);
   }
 
   /** 'trying' until you say whether to keep the new page. */
@@ -292,7 +293,7 @@ class LifeSpace {
   /** One day in short, for the heatmap, and everything needed to fill it in afterwards. */
   dayView(d) {
     const metric = (k) => this.day.metric(d, k); const today = this.day.today();
-    return { date: d, today, tags: this.body.tags(d, d)[d] || [], counted: this.body.trackers(d).filter((t) => t.days[d] != null).map((t) => ({ name: t.name, kind: t.kind, unit: t.unit, value: t.days[d] })), off: this.day.offOn(d), goals: this.day.goals(), mood: metric('mood'), energy: metric('energy'), habitList: this.day.habits(d).filter((x) => x.done || (d >= x.since && (x.due || this.day.offOn(d)))), plans: this.plans.between(d, d), habits: this.life.db.prepare('SELECT h.name FROM habit_log l JOIN habits h ON h.id = l.habit_id WHERE l.date = ? ORDER BY h.position').all(d).map((r) => r.name), list: this.life.db.prepare('SELECT text FROM list_items WHERE done_at >= ? AND done_at < ? ORDER BY done_at').all(momentOf(d, '00:00'), momentOf(addDays(d, 1), '00:00')).map((r) => r.text), top: this.day.topThree(d).filter((t) => t.text), line: this.day.line(d), water: metric('water'), sleep: metric('sleep_min'), move: metric('move_min'), pages: this.life.db.prepare('SELECT coalesce(sum(pages), 0) n FROM reading_log WHERE date = ?').get(d).n };
+    return { date: d, today, tags: this.body.tags(d, d)[d] || [], counted: this.body.trackers(d).filter((t) => t.days[d] != null).map((t) => ({ name: t.name, kind: t.kind, unit: t.unit, value: t.days[d] })), off: this.day.offOn(d), goals: this.day.goals(), mood: metric('mood'), energy: metric('energy'), habitList: this.day.habits(d).filter((x) => x.done || (d >= x.since && (x.due || this.day.offOn(d)))), plans: this.plans.between(d, d), habits: this.life.db.prepare('SELECT h.name FROM habit_log l JOIN habits h ON h.id = l.habit_id WHERE l.date = ? ORDER BY h.position').all(d).map((r) => r.name), list: this.life.db.prepare('SELECT text FROM list_items WHERE done_at >= ? AND done_at < ? ORDER BY done_at').all(momentOf(d, '00:00'), momentOf(addDays(d, 1), '00:00')).map((r) => r.text), top: this.day.topThree(d).filter((t) => t.text), line: this.day.line(d), water: metric('water'), sleepWell: metric('sleep_q'), me: this.me(), sleep: metric('sleep_min'), move: metric('move_min'), pages: this.life.db.prepare('SELECT coalesce(sum(pages), 0) n FROM reading_log WHERE date = ?').get(d).n };
   }
 
   // --- Me and search

@@ -26,9 +26,9 @@ html[data-glass] .lg-card.lg-card.split { backdrop-filter: none; }
 html[data-glass="off"] .lg-card.lg-card { background: var(--solid); backdrop-filter: none; }
 
 .lg-tabs { display: inline-flex; flex: none; }
-.lg-switch { height: 48px; padding: 5px; color: var(--text); }
-.lg-switch button { min-height: 0; height: 38px; min-width: 42px; padding: 0 11px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 650; white-space: nowrap; }
-.lg-switch .lg-thumb { top: 5px; bottom: 5px; }
+.lg-switch { height: 42px; padding: 4px; color: var(--text); }
+.lg-switch button { min-height: 0; height: 34px; min-width: 42px; padding: 0 11px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13.5px; font-weight: 650; white-space: nowrap; }
+.lg-switch .lg-thumb { top: 4px; bottom: 4px; }
 .space-switch .lg-switch button { min-width: 62px; }
 /* only the page you're on shows its name. One width for all names, so the bar never changes size and the lens can glide */
 .dock .lg-switch { width: calc(var(--n) * 42px + 88px); } .dock .lg-switch button { flex: 0 0 42px; } .dock .lg-switch button[aria-checked="true"] { flex: 0 0 120px; padding: 0 8px; }
@@ -41,15 +41,14 @@ dialog.more-sheet { margin: 78px auto auto; width: 340px; padding: 10px; }
 .lg-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 
 .bar-right { display: inline-flex; align-items: center; gap: 10px; flex: none; }
-.tools { display: flex; align-items: center; gap: 2px; height: 48px; padding: 5px; border-radius: 99px; }
-.bar .new.lg { min-height: 0; height: 48px; padding: 0 20px 0 15px; display: inline-flex; align-items: center; gap: 7px; }
+.tools { display: flex; align-items: center; gap: 2px; height: 42px; padding: 3px; border-radius: 99px; } .tools .icon-btn { width: 36px; height: 36px; }
+.bar .new.lg { min-height: 0; height: 42px; padding: 0 18px 0 13px; display: inline-flex; align-items: center; gap: 7px; }
 /* what a page can do, as one bar. At most one of them stands out: the one for this time of day */
-.toolbar { display: inline-flex; align-items: center; gap: 2px; height: 48px; padding: 5px; border-radius: 99px; }
-.toolbar .btn { min-height: 0; height: 38px; padding: 0 15px; border: 0; background: none; color: var(--text); font-weight: 600; } .toolbar a.btn { display: inline-flex; align-items: center; }
+.toolbar { display: inline-flex; align-items: center; gap: 2px; height: 42px; padding: 4px; border-radius: 99px; }
+.toolbar .btn { min-height: 0; height: 34px; padding: 0 14px; font-size: 13.5px; border: 0; background: none; color: var(--text); font-weight: 600; } .toolbar a.btn { display: inline-flex; align-items: center; }
 .toolbar .segmented { background: none; box-shadow: none; padding: 0; } .toolbar .segmented .thumb { top: 0; } .toolbar .btn:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
 .toolbar .btn:is(.now, [aria-pressed="true"]) { background: color-mix(in srgb, var(--solid) 72%, transparent); color: color-mix(in srgb, var(--accent) 70%, var(--text)); }
-.notice { position: fixed; z-index: 43; inset: auto 0 46px; margin: 0 auto; width: fit-content; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 40px); padding: 8px 10px 8px 20px; border-radius: 26px; }
-body.note-room #view { padding-bottom: 104px; } /* a notice never covers a card */
+.notice { position: fixed; z-index: 43; inset: auto 0 26px; margin: 0 auto; width: fit-content; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 40px); padding: 8px 10px 8px 20px; border-radius: 26px; }
 .notice.lg { --lg-fill: color-mix(in srgb, var(--solid) 45%, transparent); }
 .notice .btn { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: transparent; color: color-mix(in srgb, var(--accent) 35%, var(--text)); font-weight: 650; white-space: nowrap; }
 dialog.sheet { position: fixed; } dialog.sheet[open] { animation: none; } /* it forms by bending light */
@@ -61,3 +60,5 @@ dialog.sheet { position: fixed; } dialog.sheet[open] { animation: none; } /* it 
 html[data-glass="balanced"] .lg.lg:not(.lg-thumb) { backdrop-filter: blur(16px) saturate(1.4) !important; }
 html[data-glass="off"] .lg.lg { backdrop-filter: none !important; } html[data-glass="off"] .lg.lg:not(.lg-thumb, .lg-tint) { --lg-fill: var(--solid); }
 @media (forced-colors: active) { .lg { border: 1px solid CanvasText !important; } .lg-switch button[aria-checked="true"] { background: Canvas; color: CanvasText; outline: 2px solid Highlight; outline-offset: -4px; } }
+/* a right or wrong answer keeps its own colour on a card */
+.lg-card .btn.option.right { background: color-mix(in srgb, var(--ok) 20%, transparent); border-color: var(--ok); color: var(--card-ink); } .lg-card .btn.option.wrong { background: color-mix(in srgb, var(--bad) 18%, transparent); border-color: var(--bad); color: var(--card-ink); }

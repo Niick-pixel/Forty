@@ -45,7 +45,7 @@ class Stats {
     day.byGame[result.gameId] = (day.byGame[result.gameId] || 0) + 1;
 
     const best = this.data.bests[result.gameId];
-    const newBest = !best || result.score > best.score;
+    const newBest = result.score > (best?.score || 0); // a round without a point is never a best
     if (newBest) {
       this.data.bests[result.gameId] = {
         score: result.score, accuracy: result.accuracy, difficulty: result.difficulty, timeMs: result.timeMs, at,

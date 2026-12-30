@@ -106,7 +106,7 @@ export async function renderStats(el) {
   };
   for (const [id, to] of Object.entries({ ratings: 'activity', bests: 'activity', keywords: 'activity', due: 'activity', played: 'radar', videos: 'radar' })) if (cards[id]) cards[id].under = [to];
   const board = makeBoard({ id: 'gym-stats', cards, first: Object.entries(cards).map(([id, c]) => ({ id, w: c.w, h: c.h })) });
-  el.append(h('div', { class: 'page wide' }, pageHead('Stats', 'Everything stays on this computer.', pill('Export JSON', () => exp('json')), pill('Export CSV', () => exp('csv')), board.button), board.el));
+  el.append(h('div', { class: 'page wide' }, pageHead('Stats', 'How your thinking has moved, skill by skill.', pill('Export JSON', () => exp('json')), pill('Export CSV', () => exp('csv')), board.button), board.el));
   board.update({});
   return () => board.stop();
 }

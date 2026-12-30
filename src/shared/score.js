@@ -1,4 +1,4 @@
-// The Forty score: six parts from 0 to 100, and their average. Life and Mind each have their own.
+// The Forty score: five or six parts from 0 to 100, and their average. Life and Mind each have their own.
 // A part without enough days is left out, never guessed. Medicine is not scored: it isn't an achievement.
 export const ENOUGH = 5; // days (or rounds) before a part counts
 export const PARTS = 3; // parts before there is a score
@@ -12,17 +12,15 @@ function result(parts) {
   return { parts, score: known.length >= PARTS ? Math.round(mean(known.map((p) => p.value))) : null, low, known: known.length };
 }
 
-/** days: [{ plans: [done, all], habits: 0..1, sleep_min, water, move_min, done }] for the last four weeks. */
+/** days: [{ plans: [done, all], habits: 0..1, water, move_min, done }] for the last four weeks. */
 export function lifeScore(days, goals) {
   const have = (k) => days.map((d) => d[k]).filter((v) => v != null);
   const planned = days.filter((d) => d.plans?.[1]);
   const first = days.findIndex((d) => Object.keys(d).length > 0); const since = first < 0 ? [] : days.slice(first);
   const reach = (k, goal) => { const v = have(k); return v.length ? mean(v.map((x) => Math.min(1, x / goal))) : NaN; };
-  const sleep = have('sleep_min');
   return result([
     part('plans', 'Plans kept', planned.reduce((a, d) => a + d.plans[0], 0) / Math.max(1, planned.reduce((a, d) => a + d.plans[1], 0)), planned.length, 'Plans you finished, out of all you made.', 'Plan less for tomorrow: three things, and one of them small.'),
     part('habits', 'Habits', have('habits').length ? mean(have('habits')) : NaN, have('habits').length, 'Habits done on the days they were due.', 'Keep the easiest habit every day this week, and let the others wait.'),
-    part('sleep', 'Sleep', sleep.length ? mean(sleep.map((m) => Math.max(0, 1 - Math.abs(Math.min(m, goals.sleepMin) - goals.sleepMin) / (goals.sleepMin * 0.5)))) : NaN, sleep.length, 'How close your nights came to your goal. Half your goal or less counts as 0.', 'Go to bed 20 minutes earlier for a week, and compare.'),
     part('water', 'Water', reach('water', goals.water), have('water').length, 'Glasses against your goal, on days you noted them.', 'Drink one glass before breakfast.'),
     part('move', 'Moving', reach('move_min', goals.moveMin), have('move_min').length, 'Minutes against your goal, on days you noted them.', 'Take a ten-minute walk at the same time every day.'),
     part('showing', 'Showing up', since.length ? since.filter((d) => d.done || Object.keys(d).length > 0).length / since.length : NaN, since.length, 'Days with anything noted or done.', 'Tick or note one thing a day, even a small one.'),

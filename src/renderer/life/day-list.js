@@ -105,7 +105,7 @@ export const listPart = (d) => [d.date, d.plans, d.sent, d.left, d.habits, d.eve
 const shownHere = (hide) => (r) => !hide.includes(r.key.split(':')[0]);
 
 /** d.pills is what Meds knows about today. top: whether the three that matter are rows here too. */
-export function dayList(d, { top = true, hide = [], redraw = () => {} } = {}) {
+export function dayList(d, { top = true, hide = [], all = false, redraw = () => {} } = {}) { // all: also the parts of the day with nothing in them
   const rows = rowsOf(d, d.pills || { today: [], open: [] }, redraw, top).filter(shownHere(hide)); const now = new Date(); const hm = clock(now.getTime());
   const list = h('div', { class: 'items day-list' }); let marked = false; let any = false; const lap = clashes(rows, hm); const busy = Boolean(d.focus);
   for (const r of rows) {
@@ -114,12 +114,19 @@ export function dayList(d, { top = true, hide = [], redraw = () => {} } = {}) {
   }
   const say = sayNow(rows, hm); const mark = () => { marked = true; return h('div', { class: 'now-mark', role: 'separator', 'aria-label': `Now, ${hm}. ${say}` }, h('span', {}, hm), say ? h('b', {}, say) : null); };
   const folds = (r) => r.done && !r.med && Date.now() - (ticked.get(r.key) || 0) > FOLD;
-  fill(list, rows.length ? PARTS.map(([id, name]) => {
-    const xs = rows.filter((r) => r.part === id).sort((a, b) => (a.time || '99').localeCompare(b.time || '99')); if (!xs.length) return null;
+  // three columns: what has no time goes below the shortest one, under its own name
+  const loose = all ? rows.filter((r) => !r.time) : []; const timed = (id) => rows.filter((r) => r.part === id && !loose.includes(r)).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+  const short = loose.length ? ['evening', 'morning', 'day'].reduce((m, id) => (timed(id).length < timed(m).length ? id : m)) : null; const nowIn = partOf(hm);
+  const lines = (id, xs, isNow) => {
     const key = `${d.date} ${id}`; const gone = xs.filter(folds); const shut = gone.length > 1 && !openParts.has(key); const out = [];
-    if (gone.length > 1) out.push(h('button', { class: 'folded', type: 'button', 'aria-expanded': String(!shut), onclick: () => { if (shut) openParts.add(key); else openParts.delete(key); const now = dayList(d, { top, hide, redraw }).el; list.replaceWith(now); now.querySelector(`[data-part="${id}"] .folded`)?.focus(); } }, icon('check'), h('span', {}, shut ? `${gone.length} done ${WHEN[id]}` : 'Fold what’s done')));
-    for (const r of xs) { if (!marked && any && (!r.time || r.time > hm)) out.push(mark()); any ||= Boolean(r.time); if (!shut || !gone.includes(r)) out.push(row(r)); }
-    return h('section', { 'aria-label': name, 'data-part': id }, h('h3', {}, name), out);
+    if (gone.length > 1) out.push(h('button', { class: 'folded', type: 'button', 'aria-expanded': String(!shut), onclick: () => { if (shut) openParts.add(key); else openParts.delete(key); const now = dayList(d, { top, hide, all, redraw }).el; now.className = list.className; list.replaceWith(now); now.querySelector(`[data-part="${id}"] .folded`)?.focus(); } }, icon('check'), h('span', {}, shut ? `${gone.length} done${WHEN[id] ? ` ${WHEN[id]}` : ''}` : 'Fold what’s done')));
+    for (const r of xs) { if (!marked && (all ? isNow && r.time > hm : any && (!r.time || r.time > hm))) out.push(mark()); any ||= Boolean(r.time); if (!shut || !gone.includes(r)) out.push(row(r)); }
+    if (all && isNow && !marked) out.push(mark()); return out;
+  };
+  fill(list, rows.length ? PARTS.map(([id, name]) => {
+    const xs = timed(id); if (!xs.length && !all) return null;
+    const more = id === short ? h('div', { class: 'any-time', role: 'group', 'aria-label': 'Any time', 'data-part': 'any' }, h('h3', {}, 'Any time'), lines('any', loose, false)) : null;
+    return h('section', { 'aria-label': name, 'data-part': id }, h('h3', {}, name), xs.length || (all && id === nowIn) ? lines(id, xs, id === nowIn) : more ? h('p', { class: 'free-part' }, 'Nothing planned.') : h('p', { class: 'free-part' }, id === 'evening' ? 'A free evening.' : id === 'morning' ? 'Nothing this morning.' : 'Nothing during the day.'), more);
   }) : nothing('Nothing for today yet. Tap Add, or write it below.', null, 'list'));
   return { el: list, rows };
 }

@@ -14,6 +14,7 @@ const MOVED = [
   [/^\/life\/maps$/, '/life/notes?view=map'],
   [/^\/life\/cards$/, '/life/today'],
   [/^\/life\/me$/, '/life/body'],
+  [/^\/life\/goals$/, '/life/year'],
   [/^\/mix$/, '/gym/train/mix'],
   [/^\/checkin$/, '/gym/train/checkin'],
   [/^\/marathon$/, '/gym/train/marathon'],

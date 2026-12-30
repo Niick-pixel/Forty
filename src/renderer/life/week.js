@@ -225,7 +225,7 @@ export function renderWeek(view, params, tabs = null, { one = false } = {}) {
       layoutDay([...w.plans.filter((p) => p.on === d), ...w.events.filter((e) => e.date === d && !e.allDay).map((e) => ({ ...e, event: true }))]).map(block),
       w.doses.filter((x) => x.date === d && x.time).map((x) => h('div', { class: `wk-dose ${x.state}`, style: { top: `${px(toMin(x.time))}px` }, title: `${x.time} ${x.name}: ${{ taken: 'taken', skipped: 'skipped', open: 'not answered', later: 'later' }[x.state] || x.state}` })))));
     const n = w.numbers; const of = ([x, y]) => (y ? `${x}/${y}` : null);
-    fill(nums, [['Plans', of(n.plans)], ['Habits', of(n.habits)], ['Sleep', n.sleep === null ? null : `${(n.sleep / 60).toFixed(1)} h`], ['Moving', n.move ? `${n.move} min` : null], ['Water', n.water === null ? null : `${n.water.toFixed(1)} a day`], ['Pages', n.pages || null], ['Doses on time', of(n.doses)]].map(([k, v]) => h('div', {}, h('dt', { class: 'label' }, k), h('dd', { class: v === null ? 'none' : 'figure', title: v === null ? 'Nothing noted yet' : null }, v === null ? '–' : String(v)))));
+    fill(nums, [['Plans', of(n.plans)], ['Habits', of(n.habits)], ['Moving', n.move ? `${n.move} min` : null], ['Water', n.water === null ? null : `${n.water.toFixed(1)} a day`], ['Pages', n.pages || null], ['Doses on time', of(n.doses)]].map(([k, v]) => h('div', {}, h('dt', { class: 'label' }, k), h('dd', { class: v === null ? 'none' : 'figure', title: v === null ? 'Nothing noted yet' : null }, v === null ? '–' : String(v)))));
     nowLine();
     if (focusKey) { cols.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true }); focusKey = null; }
   }

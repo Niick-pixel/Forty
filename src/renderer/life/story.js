@@ -12,7 +12,7 @@ const day = (d) => new Date(`${d}T12:00`).toLocaleDateString('en', { day: 'numer
 /** [id, name in the poster, big number, what it is] for everything that's there. */
 export const facts = (d) => [
   d.word && ['word', 'Word of the year', d.word, 'my word'], d.active > 0 && ['days', 'Days with something done', num(d.active), d.active === 1 ? 'day with something done' : 'days with something done'], d.done > 0 && ['done', 'Things done', num(d.done), 'things done'],
-  d.nights > 0 && ['nights', 'Sleep', hm(d.sleep), 'of sleep a night'], d.books.length > 0 && ['books', 'Books', num(d.books.length), d.books.length === 1 ? 'book finished' : 'books finished'], d.pages > 0 && ['pages', 'Pages', num(d.pages), 'pages read'],
+  d.books.length > 0 && ['books', 'Books', num(d.books.length), d.books.length === 1 ? 'book finished' : 'books finished'], d.pages > 0 && ['pages', 'Pages', num(d.pages), 'pages read'],
   d.move > 0 && ['move', 'Moving', howLong(d.move), 'of moving'], d.runs.length > 0 && ['run', 'Longest run', plural(d.runs[0].n, d.runs[0].unit), `in a row: ${d.runs[0].name}`], d.bestDays.length > 0 && ['best', 'Best day', day(d.bestDays[0].date), `best day, ${num(d.bestDays[0].done)} done`],
   d.focus.min > 0 && ['focus', 'Focus', howLong(d.focus.min), 'of focus'], d.water > 0 && ['water', 'Water', num(d.water), 'glasses of water'], d.goals.some((g) => g.done) && ['goals', 'Goals', num(d.goals.filter((g) => g.done).length), 'goals reached'],
 ].filter(Boolean);
@@ -25,7 +25,6 @@ function pagesOf(d) {
   const reached = d.goals.filter((g) => g.done);
   return [
     d.active && ['This was', String(d.year), d.word ? `My word was “${d.word}”. ${plural(d.active, 'day')} with something done.` : `${plural(d.active, 'day')} with something done, ${num(d.done)} things in all.`, () => byMonth(d, (m) => m.done, (v) => `${num(v)} done`, 'Things done in each month')],
-    d.nights && ['Nights', hm(d.sleep), `a night, on average, over ${plural(d.nights, 'night')}. The longest was ${hm(d.best.value)}, on ${day(d.best.date)}.`, () => byMonth(d, (m) => (m.nights ? m.sleep / m.nights / 60 : 0), (v) => (v ? `${v.toFixed(1)} h` : 'Nothing noted'), 'Hours of sleep a night in each month')],
     (d.books.length || d.pages) && ['Books', d.books.length ? plural(d.books.length, 'book') : `${num(d.pages)} pages`, d.books.length && d.pages ? `and ${num(d.pages)} pages.` : d.books.length ? 'finished.' : 'read, in books still open.', () => (d.books.length ? items(d.books.slice(0, 8).map((b) => [b.title, b.author || ''])) : byMonth(d, (m) => m.pages, (v) => `${num(v)} pages`, 'Pages read in each month'))],
     d.move && ['Moving', howLong(d.move), d.kinds.length ? `Mostly ${d.kinds[0].kind.toLowerCase()}.` : 'on your feet, and not on a chair.', () => [d.kinds.length > 1 ? items(d.kinds.map((k) => [k.kind, howLong(k.min), k.min])) : null, byMonth(d, (m) => m.move, (v) => howLong(v), 'Minutes of moving in each month')]],
     d.runs.length && ['Runs', plural(d.runs[0].n, d.runs[0].unit), `in a row: ${d.runs[0].name}.`, () => items(d.runs.map((r) => [r.name, plural(r.n, r.unit), r.n * (r.unit === 'week' ? 7 : 1)]))],
@@ -56,7 +55,7 @@ export async function renderStory(view, params) {
   const d = await life.story(Number(params?.get('y')) || 0); const pages = pagesOf(d); const all = facts(d); let at = Math.max(0, Math.min(pages.length, Number(params?.get('p') || 1) - 1));
   const other = (y) => { location.hash = `#/life/story?y=${y}`; };
   const head = pageHead('Your year as a story', d.over ? `${d.year}, on ${plural(pages.length + 1, 'page')}.` : `${d.year} so far. It’s finished on December 31.`, iconButton('left', String(d.year - 1), () => other(d.year - 1)), iconButton('right', String(d.year + 1), () => other(d.year + 1), { disabled: d.year >= Number(d.today.slice(0, 4)) || null }), pill('Goals', () => { location.hash = `#/life/year?y=${d.year}`; }));
-  if (!pages.length) { view.append(h('div', { class: 'life story fills' }, head, h('section', { class: 'lg-card story-page' }, nothing(`Nothing noted in ${d.year}. What you tick, read, sleep and write turns into pages here.`, null, 'bars')))); return null; }
+  if (!pages.length) { view.append(h('div', { class: 'life story fills' }, head, h('section', { class: 'lg-card story-page' }, nothing(`Nothing noted in ${d.year}. What you tick, read and write turns into pages here.`, null, 'bars')))); return null; }
   const canvas = h('canvas', { class: 'poster', role: 'img', 'aria-label': `The poster of ${d.year}` }); const on = new Set(all.slice(0, 8).map(([id]) => id)); const card = h('section', { class: 'lg-card story-page', 'aria-live': 'polite' });
   const poster = () => [h('div', { class: 'story-poster' }, canvas, h('div', { class: 'story-pick' }, h('p', { class: 'label' }, 'The last page'), h('h2', {}, 'A poster to keep'), h('p', { class: 'muted' }, 'Choose what’s on it. Medicine never is.'),
     choices({ label: 'On the poster', many: true, cols: 3, options: all.map(([id, name]) => [id, name]), value: on, onChange: (x) => { const now = [...x]; on.clear(); for (const id of now) on.add(id); drawPoster(canvas, d, on); } }),

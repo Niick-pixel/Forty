@@ -38,7 +38,7 @@ export async function renderHabit(view, params) {
         : nothing('What’s the least that still counts? One page, two minutes, the shoes on. It keeps your run going.', h('button', { class: 'btn small', type: 'button', onclick: () => habitForm({ ...d, askSmall: true }, d.today) }, 'Set a smaller version'))));
   }
   async function draw() {
-    let d; try { d = await life.habitPage(id); } catch (err) { if (!gone) fill(page, h('section', { class: 'lg-card' }, nothing(reason(err), h('a', { class: 'btn', href: '#/life/today' }, 'Back to Today')))); return; }
+    let d; try { d = await life.habitPage(id); } catch (err) { if (!gone) fill(page, h('section', { class: 'lg-card' }, nothing(reason(err), h('a', { class: 'btn', href: '#/life/today' }, 'Back to Home')))); return; }
     if (gone) return; const now = JSON.stringify(d); if (now === sig) return; sig = now;
     const label = page.contains(document.activeElement) ? document.activeElement.textContent : null; paint(d); if (label) [...page.querySelectorAll('button')].find((b) => b.textContent === label)?.focus({ preventScroll: true });
   }

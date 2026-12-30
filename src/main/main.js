@@ -270,7 +270,7 @@ function trayMenu() {
     { label: 'Open Forty', click: showWindow },
     ...(space ? [ // no doses here: an answer to a medicine needs its name and its time in front of you
       { label: 'Add something', click: () => capture?.toggle() },
-      { label: 'Today', click: go('#/life/today') },
+      { label: 'Home', click: go('#/life/today') },
       ...(store.get().nav.life.some((n) => n.id === 'focus' && !n.off) ? [{ label: 'Start focus', click: go('#/life/focus') }] : []),
       { label: 'Drank a glass of water', click: drankOne },
       { type: 'separator' },
