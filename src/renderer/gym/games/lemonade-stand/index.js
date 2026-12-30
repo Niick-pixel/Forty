@@ -1,0 +1,18 @@
+import { meta, make, over, change, open, morning, costOf, SKY, DAYS, COST, SIGN } from './logic.js';
+import { tableGame } from '../_engine/table.js';
+import { h } from '../../../ui/dom.js';
+
+export { meta };
+const money = (v) => `${v < 0 ? '−' : ''}$${Math.abs(v).toFixed(2)}`;
+export const game = tableGame({ meta, make, over, cls: 'lemonade', giveUp: (s) => over(s, true), hud: (s) => [['Day', `${Math.min(DAYS, s.at + 1)} of ${DAYS}`], ['Money', money(s.money)]],
+  key(s, n, ui) { if (n !== 'Enter' || document.activeElement?.closest?.('button')) return false; ui.act(() => (s.shown ? morning(s) : open(s))); return true; },
+  draw(s, ui) {
+    const day = s.days[Math.min(DAYS - 1, s.at)]; const r = s.shown; const sky = SKY[r ? r.sky : day.told]; const p = r || s.plan; const top = Math.max(20, ...s.log.map((x) => Math.abs(x.earned)));
+    const step = (k, name, value, hint) => h('div', { class: 'ls-step' }, h('div', {}, h('strong', {}, name), h('small', {}, hint)), h('span', { class: 'stepper' }, h('button', { type: 'button', 'data-k': `${k}-`, class: 'btn small', disabled: Boolean(r), 'aria-label': `${name}: less`, onclick: () => ui.act(() => change(s, k, k === 'cups' ? -2 : -1)) }, '−'), h('output', {}, value), h('button', { type: 'button', 'data-k': `${k}+`, class: 'btn small', disabled: Boolean(r), 'aria-label': `${name}: more`, onclick: () => ui.act(() => { if (!change(s, k, k === 'cups' ? 2 : 1) && costOf(s.plan) + 1 > s.money) ui.say('You don’t have the money for more.'); else ui.say(''); }) }, '+')));
+    return [h('div', { class: `ls-scene sky-${sky[0]}` }, h('span', { class: 'ls-sky' }, sky[1]), h('div', { class: 'ls-stand' }, h('i', { class: 'roof' }), h('b', {}, `$${p.price.toFixed(2)}`), h('span', {}, '🍋'.repeat(Math.max(1, Math.min(6, Math.round(p.cups / 25)))))), h('div', { class: 'ls-people' }, r ? Array.from({ length: Math.min(12, Math.ceil(r.sold / 8)) }, (_, i) => h('span', {}, ['🧍', '🧍‍♀️', '🧍‍♂️'][i % 3])) : null), h('p', {}, r ? `${sky[2]}${r.sky === r.told ? ', as forecast' : `. The forecast said ${SKY[r.told][2].toLowerCase()}`}.` : `Forecast: ${sky[2].toLowerCase()}. Right about ${Math.round((1 - s.doubt) * 100)} days in 100.`, day.news ? h('em', {}, day.news) : null)),
+      h('div', { class: 'ls-side' }, step('cups', 'Cups', p.cups, `${money(COST)} each to make`), step('price', 'Price', money(p.price), 'for one cup'), step('signs', 'Signs', p.signs, `${money(SIGN)} each, for today`),
+        h('div', { class: 'ls-sum', 'aria-live': 'polite' }, r ? [h('strong', { class: r.earned < 0 ? 'bad' : 'ok' }, `${r.earned < 0 ? 'Lost' : 'Earned'} ${money(Math.abs(r.earned))}`), h('span', {}, r.asked > r.cups ? `${r.asked} people wanted one, you had ${r.cups}.` : `${r.sold} of ${r.cups} cups sold. ${r.cups - r.sold} thrown out.`)] : [h('strong', {}, `Costs ${money(costOf(s.plan))}`), h('span', {}, s.plan.cups ? `You need to sell ${Math.ceil(costOf(s.plan) / s.plan.price)} of ${s.plan.cups} to break even.` : 'Closed today.')]),
+        h('button', { type: 'button', 'data-k': 'go', class: 'btn primary', onclick: () => ui.act(() => (r ? morning(s) : open(s))) }, r ? (s.at === DAYS - 1 ? 'Count the money' : 'Next morning') : 'Open the stand')),
+      h('div', { class: 'ls-log', 'aria-label': 'Earned each day' }, Array.from({ length: DAYS }, (_, i) => { const x = s.log[i]; return h('span', { title: x ? `Day ${i + 1}: ${x.cups} cups at ${money(x.price)}, ${x.signs} signs, ${money(x.earned)}` : null }, h('i', { class: x && x.earned < 0 ? 'minus' : '', style: { height: x ? `${4 + (Math.abs(x.earned) / top) * 40}px` : '2px' } }), h('small', {}, x ? SKY[x.sky][1] : String(i + 1)), h('small', {}, x ? `${x.price.toFixed(2)}` : '')); }))];
+  } });
+export const start = game.start;

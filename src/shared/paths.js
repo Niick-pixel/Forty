@@ -14,16 +14,18 @@ export function levelsOf(skill, metas) {
 
 /**
  * @param rounds [{ gameId, difficulty, performance, at }]
+ * @param before the list of games before the last change: a level you finished with it stays finished
  * @returns {{ skill, level, levels: { n, done, have, games: { id, done, best }[] }[], next: string|null }} level: how many are finished in a row
  */
-export function pathOf(skill, metas, rounds) {
+export function pathOf(skill, metas, rounds, before = null) {
+  const was = before && pathOf(skill, before, rounds).levels;
   const best = new Map(); // game → its good rounds' highest level, and the best try at each level
   for (const r of rounds) { const b = best.get(r.gameId) || { good: 0, tries: [] }; if (r.performance >= GOOD) b.good = Math.max(b.good, r.difficulty); b.tries.push(r); best.set(r.gameId, b); }
   const levels = levelsOf(skill, metas).map((ids, i) => {
     const n = i + 1; const need = Math.min(ASKS, ids.length);
     const games = ids.map((id) => { const b = best.get(id); const at = (b?.tries || []).filter((r) => r.difficulty >= n); return { id, done: (b?.good || 0) >= n, best: at.length ? Math.max(...at.map((r) => r.performance)) : null }; });
     const have = Math.min(need, games.filter((g) => g.done).length);
-    return { n, need, have, done: have >= need, games };
+    return was?.[i].done ? { n, need, have: need, done: true, games } : { n, need, have, done: have >= need, games };
   });
   const at = levels.findIndex((l) => !l.done); const level = at < 0 ? LEVELS : at;
   // what comes next: your weakest try first, then what you haven't met yet

@@ -1,9 +1,10 @@
 // The game shell: intro → play (with pause) → results. Used on its own and by the Daily Mix.
 import { h, clear, pct, fmtSeconds, toast, fill } from '../../ui/dom.js';
-import { byId } from '../games/registry.js';
+import { byId, canGo }  from '../games/registry.js';
 import { makeRng, randomSeed, formatSeedCode } from '../../../shared/rng.js';
 import { SKILL_LABELS } from '../../../shared/game-contract.js';
 import { state } from '../../state.js';
+import { putAway } from '../away.js';
 import { finished } from './milestones.js';
 import { levelName, applyMode, MODE_LABELS } from '../../../shared/difficulty.js';
 
@@ -74,7 +75,8 @@ export async function mountGame(el, opts) {
           h('button', { class: 'btn small', type: 'button', 'aria-label': 'Harder', onclick: () => set(difficulty + 1) }, '+')),
         name),
       level ? null : h('div', { class: 'chips level-presets', role: 'group', 'aria-label': 'Difficulty' }, presets),
-      startBtn));
+      startBtn,
+      opts.once || opts.onDone || !canGo(meta.id) ? null : h('button', { class: 'btn ghost small', type: 'button', title: 'Out of the list, mixes and check-ins. Its rounds stay, and Games, Put away has it.', onclick: async () => { if (await putAway(meta.id, true)) location.hash = '#/gym/games'; } }, 'Put this game away')));
     fill(stage, overlay);
     set(difficulty);
     startBtn.focus();

@@ -5,7 +5,7 @@ import { medal } from './daily-five.js';
 import { localDateKey } from './rng.js';
 import { GOOD } from './paths.js';
 
-const VERSUS = 'chess-engine connect-four nim reversi checkers mancala go9 gomoku hex dots-boxes ultimate-ttt morris battleship quarto backgammon fox-hounds'.split(' ');
+const VERSUS = 'chess-engine connect-four nim reversi checkers mancala go9 gomoku hex dots-boxes ultimate-ttt morris battleship quarto backgammon fox-hounds five-dice'.split(' ');
 const won = (r) => VERSUS.includes(r.gameId) && r.accuracy >= 1;
 const days = (rounds) => { const first = new Map(); for (const r of rounds) { const k = localDateKey(r.at); if (!first.has(k)) first.set(k, r.at); } return [...first].sort((a, b) => a[1] - b[1]); };
 const noon = (key) => Date.parse(`${key}T12:00:00`);
@@ -30,8 +30,8 @@ export const AWARDS = [
   ...rows('Days', 'calendar', (n) => (x) => nth(days(x.rounds).map(([, t]) => t), n), [['d3', 3, 'Three days', 'Trained on three different days.'], ['d7', 7, 'Seven days', 'A week’s worth of days.'], ['d30', 30, 'Thirty days', 'A month’s worth.'], ['d100', 100, 'A hundred days', 'One hundred days with a round in them.'], ['d250', 250, '250 days', 'More days than not.'], ['d365', 365, 'A year of days', '365 days with a round.']]),
   ...rows('Days', 'review', inARow, [['s7', 7, 'A week in a row', 'Seven days without a gap.'], ['s14', 14, 'Two weeks in a row', 'Fourteen days without a gap.'], ['s30', 30, 'A month in a row', 'Thirty days without a gap.'], ['s100', 100, 'A hundred in a row', 'One hundred days without a gap.']]),
   ...rows('Time', 'clock', hours, [['h1', 1, 'An hour of thinking', 'All of it your own.'], ['h10', 10, 'Ten hours', 'A long day’s worth.'], ['h50', 50, 'Fifty hours', 'More than a working week.'], ['h100', 100, 'A hundred hours', 'Thinking without help.']]),
-  ...rows('Looking around', 'maps', fresh((r) => r.gameId), [['g10', 10, 'Ten different games', 'You try things.'], ['g25', 25, '25 different games', 'You’ve seen a few corners.'], ['g50', 50, 'Fifty different games', 'You’ve seen most corners.'], ['g100', 100, 'A hundred different games', 'More than half of them.']]),
-  one('Looking around', 'maps', 'gall', 'Every game once', 'All of them.', (x) => fresh((r) => r.gameId)(x.games)(x)),
+  ...rows('Looking around', 'maps', fresh((r) => r.gameId), [['g10', 10, 'Ten different games', 'You try things.'], ['g25', 25, '25 different games', 'You’ve seen a few corners.'], ['g50', 50, 'Fifty different games', 'You’ve seen most corners.'], ['g100', 100, 'A hundred different games', 'Most of them.']]),
+  one('Looking around', 'maps', 'gall', 'Every game once', 'All that are in the list now.', (x) => { const list = new Set(x.games); return { ...nth([...new Map(x.rounds.filter((r) => list.has(r.gameId)).reverse().map((r) => [r.gameId, r.at])).values()].sort((a, b) => a - b), list.size), ...(list.size ? {} : { at: null }) }; }),
   one('Looking around', 'maps', 'nine', 'All nine skills', 'A round for each one.', fresh((r) => r.skills?.[0])(9)),
   one('Looking around', 'maps', 'nineweek', 'Nine skills in a week', 'Each skill within the same seven days.', (x) => { let best = 0; let at = null; const last = new Map(); for (const r of x.rounds) { last.set(r.skills?.[0], r.at); const n = SKILLS.filter((s) => last.has(s) && r.at - last.get(s) < 7 * 86400000).length; best = Math.max(best, n); if (n === 9 && !at) at = r.at; } return { have: best, n: 9, at }; }),
   one('Against the computer', 'chess', 'w1', 'The first win', 'Against the computer, at any board game.', win(1)),
@@ -57,7 +57,7 @@ export const AWARDS = [
 
 /** Everything on the shelf: { …award, have, n, at, done }. */
 export function shelf(records) {
-  const x = { rounds: [], ratings: {}, daily: {}, keywords: [], watched: [], reviews: [], lessons: 0, lessonsAll: 0, games: 176, ...records };
+  const x = { rounds: [], ratings: {}, daily: {}, keywords: [], watched: [], reviews: [], lessons: 0, lessonsAll: 0, games: [], ...records };
   x.rounds = [...x.rounds].sort((a, b) => a.at - b.at);
   return AWARDS.map(({ count, ...a }) => { const c = count(x); return { ...a, ...c, done: c.done ?? c.at !== null }; });
 }

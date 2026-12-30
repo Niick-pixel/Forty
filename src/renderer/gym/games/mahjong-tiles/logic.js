@@ -1,0 +1,27 @@
+// Mahjong tiles: take away free pairs from a pile, layer by layer. Every deal can be finished.
+export const meta = {
+  id: 'mahjong-tiles', name: 'Mahjong tiles', blurb: 'Clear the pile pair by pair. Only tiles with a free side can be taken.',
+  howTo: ['Click two tiles with the same picture. A tile is free if nothing lies on it and its left or right side is open.', 'Every deal can be cleared, but not every order works: think about what a pair opens.', 'Undo as often as you like. “Show a pair” helps when you’re stuck, and costs a little.'],
+  skills: ['logic', 'attention'], durationRange: [180, 720], difficultyRange: [1, 10], offline: true, lang: [],
+};
+const L = (z, rows) => rows.flatMap((r, y) => { const n = r[0]; const x0 = r[1]; return Array.from({ length: n }, (_, i) => [x0 + i * 2, y * 2 + (r[2] ?? 0), z]); });
+/** Places are in half tiles: [x, y, layer]. Each layout has an even number of them. */
+export const LAYOUTS = [
+  { name: 'Pyramid', at: [...L(0, [[8, 0], [8, 0], [8, 0], [8, 0]]), ...L(1, [[6, 2, 1], [6, 2, 1], [6, 2, 1]]), ...L(2, [[4, 4, 2], [4, 4, 2]]), [7, 3, 3], [9, 3, 3]] },
+  { name: 'Bridge', at: [...L(0, [[10, 0], [3, 0], [3, 0], [3, 0], [10, 0]]), ...[2, 4, 6].flatMap((y) => [[14, y, 0], [16, y, 0], [18, y, 0]]), ...L(1, [[8, 2], [2, 1], [2, 1], [2, 1], [8, 2]]), ...[2, 4, 6].flatMap((y) => [[15, y, 1], [17, y, 1]]), ...L(2, [[6, 4]]), ...[4, 6, 8, 10, 12, 14].map((x) => [x, 8, 2])] },
+  { name: 'Castle', at: [...L(0, [[12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0]]), ...L(1, [[4, 0], [4, 0]]), ...[0, 2].flatMap((y) => [16, 18, 20, 22].map((x) => [x, y, 1])), ...[8, 10].flatMap((y) => [0, 2, 4, 6, 16, 18, 20, 22].map((x) => [x, y, 1])), ...[4, 6].flatMap((y) => [8, 10, 12, 14].map((x) => [x, y, 1])), ...[4, 6].flatMap((y) => [10, 12].map((x) => [x, y, 2]))] },
+  { name: 'Turtle', at: [...[[12, 2], [8, 6], [10, 4], [12, 2], [12, 2], [10, 4], [8, 6], [12, 2]].flatMap(([n, x], y) => Array.from({ length: n }, (_, i) => [x + i * 2, y * 2, 0])), [0, 7, 0], [26, 7, 0], [28, 7, 0], ...Array.from({ length: 6 }, (_, y) => Array.from({ length: 6 }, (_x, i) => [8 + i * 2, 2 + y * 2, 1])).flat(), ...Array.from({ length: 4 }, (_, y) => Array.from({ length: 4 }, (_x, i) => [10 + i * 2, 4 + y * 2, 2])).flat(), ...[6, 8].flatMap((y) => [12, 14].map((x) => [x, y, 3])), [13, 7, 4]] },
+];
+export const faces = [...'123456789'].flatMap((n) => ['d', 'b', 'c'].map((k) => k + n)).concat(['wE', 'wS', 'wW', 'wN', 'rR', 'rG', 'rB']);
+const cover = (a, b) => b[2] > a[2] && Math.abs(a[0] - b[0]) < 2 && Math.abs(a[1] - b[1]) < 2; const side = (a, b, v) => a[2] === b[2] && b[0] - a[0] === v && Math.abs(a[1] - b[1]) < 2;
+export function freeIn(at, on, i) { if (!on[i]) return false; let left = false; let right = false; for (let j = 0; j < at.length; j++) { if (!on[j] || j === i) continue; if (cover(at[i], at[j])) return false; if (side(at[i], at[j], -2)) left = true; if (side(at[i], at[j], 2)) right = true; } return !(left && right); }
+/** Deals backwards: takes free pairs off a full pile of blanks and paints them as it goes, so the same way clears it. */
+export function deal(rng, layout, kinds) { const { at } = LAYOUTS[layout]; const n = at.length; for (;;) { const on = Array(n).fill(true); const face = Array(n).fill(null); const bag = rng.shuffle(Array.from({ length: n / 2 }, (_, i) => faces[kinds[i % kinds.length]])); const way = []; let left = n; while (left) { const free = at.map((_, i) => i).filter((i) => freeIn(at, on, i)); if (free.length < 2) break; const top = Math.max(...free.map((i) => at[i][2])); const a = rng.chance(0.55) ? rng.pick(free.filter((i) => at[i][2] === top)) : rng.pick(free); const b = rng.pick(free.filter((i) => i !== a)); const f = bag.pop(); face[a] = f; face[b] = f; on[a] = false; on[b] = false; way.push([a, b]); left -= 2; } if (!left) return { at, face, way }; } }
+export function make(rng, d) { const layout = d < 3 ? 0 : d < 6 ? 1 : d < 8 ? 2 : 3; const kinds = rng.shuffle(faces.map((_, i) => i)).slice(0, Math.min(faces.length, 16 + d * 2)); const p = deal(rng, layout, kinds); return { d, layout, ...p, on: Array(p.at.length).fill(true), sel: -1, past: [], helped: 0, undone: 0, hint: null }; }
+export const free = (s, i) => freeIn(s.at, s.on, i);
+export function pairs(s) { const f = s.at.map((_, i) => i).filter((i) => free(s, i)); const out = []; f.forEach((a, k) => f.slice(k + 1).forEach((b) => { if (s.face[a] === s.face[b]) out.push([a, b]); })); return out; }
+export function tap(s, i) { if (!free(s, i)) return 'shut'; s.hint = null; if (s.sel === i) { s.sel = -1; return 'off'; } if (s.sel < 0 || s.face[s.sel] !== s.face[i]) { s.sel = i; return 'on'; } s.on[i] = false; s.on[s.sel] = false; s.past.push([s.sel, i]); s.sel = -1; return 'pair'; }
+export function undo(s) { const p = s.past.pop(); if (!p) return false; for (const i of p) s.on[i] = true; s.sel = -1; s.hint = null; s.undone++; return true; }
+export function help(s) { const p = pairs(s); if (!p.length) return false; s.hint = p[0]; s.helped++; return true; }
+export const left = (s) => s.on.filter(Boolean).length;
+export function over(s, stop = false) { const share = 1 - left(s) / s.at.length; if (!left(s)) return { text: 'The whole pile is gone.', ok: true, accuracy: 1, performance: Math.max(0.6, 1 - s.helped * 0.04 - s.undone * 0.008) }; return stop ? { text: `${left(s)} tiles left.`, ok: false, accuracy: share, performance: share * 0.55 } : null; }

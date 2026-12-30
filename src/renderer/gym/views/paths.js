@@ -3,13 +3,13 @@ import { h, fill, plural, pct } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
 import { pageHead } from '../../ui/board.js';
 import { pill, ring } from '../../ui/kit.js';
-import { GAMES, byId } from '../games/registry.js';
+import { BASE, BEFORE, byId } from '../games/registry.js';
 import { gameCover } from '../cover.js';
 import { SKILLS, SKILL_LABELS } from '../../../shared/game-contract.js';
 import { pathOf, weakest, LEVELS } from '../../../shared/paths.js';
 
-const metas = GAMES.map((g) => g.meta);
-export const allPaths = (rounds) => SKILLS.map((s) => pathOf(s, metas, rounds));
+const metas = BASE.map((g) => g.meta); const before = BEFORE.map((g) => g.meta);
+export const allPaths = (rounds) => SKILLS.map((s) => pathOf(s, metas, rounds, before));
 const steps = (p) => h('div', { class: 'path-steps', role: 'img', 'aria-label': `Level ${p.level} of ${LEVELS}` }, p.levels.map((l) => h('i', { class: l.done ? 'on' : l.n === p.level + 1 ? 'now' : '' })));
 const playAt = (id, level) => `#/gym/play/${id}?d=${level}`;
 
@@ -21,7 +21,7 @@ export async function renderPaths(view) {
 }
 
 export async function renderPath(view, params) {
-  const skill = SKILLS.includes(params.id) ? params.id : 'logic'; const rec = await window.api.gymRecords(); const p = pathOf(skill, metas, rec.rounds); let open = Math.min(p.level, LEVELS - 1);
+  const skill = SKILLS.includes(params.id) ? params.id : 'logic'; const rec = await window.api.gymRecords(); const p = pathOf(skill, metas, rec.rounds, before); let open = Math.min(p.level, LEVELS - 1);
   const body = h('section', { class: 'lg-card path-level' }); const rail = h('div', { class: 'path-rail', role: 'group', 'aria-label': 'Levels' });
   function draw() {
     const l = p.levels[open]; const locked = open > p.level;

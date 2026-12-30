@@ -1,5 +1,28 @@
 # Changelog
 
+## 4.2.0: Games worth your time
+
+The whole list was read again, game by game. 53 are out, 14 new ones are in, and each one shows you what it is before you open it.
+
+**Fourteen longer games.** Most take four to six minutes, and you move, build or explore in them:
+
+- *Falling blocks*, *Brick wall*, *Bubble cannon* and *Mini golf*, nine holes with sand, water and things that move.
+- *Hold the road*: towers along a road, ten waves. *The deep cave*: five floors in the dark, turn by turn, and a lamp at the bottom.
+- *Rail yard*: set the switches so each train reaches its station. *Lantern maze*: find the keys and the way back with a very small light.
+- *Short orders*: tickets that disappear before you cook them. *Five dice*: thirteen rounds against the computer.
+- *Lemonade stand*: ten days of weather, prices and lemons. *Small town*: one building at a time, and neighbours that matter.
+- *Border run*: from country to country over land. *Mahjong tiles*: four piles, and every deal can be cleared.
+
+**53 games are put away.** The ones where you guess words and phrases, the ones that are over after some fast clicks, the ones that were mostly reading and typing, and a few question lists that were close to another one. Nothing you did in them is lost: rounds, ratings, playlists and seed codes still work. *Games, Put away* shows them all with the reason, and *Bring back* returns any of them to the list.
+
+**Put away what you don't like.** Each game has a *Put this game away* button under Start. It's gone from the list, the mixes and the check-ins until you bring it back.
+
+**Pictures of the real game.** The small pictures are now photos of the game's own board in the middle of a round, one for light themes and one for dark ones. They're larger too.
+
+**The daily five has longer games in it.** A five you began before the update goes on with the games it had. Path levels you finished stay finished.
+
+**Mental math** runs for two minutes instead of one.
+
 ## 4.1.0: Life with fewer tabs
 
 Ten tabs were too many, and several showed the same thing. Now there are six: Today, Plan, Habits, Body, Meds and Notes. Nothing you noted is gone.

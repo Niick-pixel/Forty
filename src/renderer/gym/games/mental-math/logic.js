@@ -1,18 +1,18 @@
-// Mental math sprint: as many correct answers as you can in 60 seconds, no calculator.
+// Mental math sprint: as many correct answers as you can in two minutes, no calculator.
 
 export const meta = {
   id: 'mental-math',
   name: 'Mental math sprint',
-  blurb: 'Answer as many as you can in 60 seconds. No calculator.',
+  blurb: 'Answer as many as you can in two minutes. No calculator.',
   howTo: ['Type the answer and press Enter.', 'Press Enter on an empty box to skip.'],
   skills: ['math', 'attention'],
-  durationRange: [60, 60],
+  durationRange: [120, 120],
   difficultyRange: [1, 10],
   offline: true,
   lang: [],
 };
 
-export const SPRINT_MS = 60000;
+export const SPRINT_MS = 120000;
 
 // Each kind of problem unlocks at a difficulty level. Higher levels mix in harder kinds.
 const KINDS = [
@@ -49,7 +49,7 @@ export function targetCount(difficulty) {
 
 export function scoreRound({ correct, attempted, difficulty }) {
   const accuracy = attempted ? correct / attempted : 0;
-  const pace = Math.min(1, correct / targetCount(difficulty));
+  const pace = Math.min(1, correct / (targetCount(difficulty) * (SPRINT_MS / 60000)));
   return {
     score: correct * 10 * difficulty,
     accuracy,

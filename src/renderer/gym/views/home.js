@@ -7,7 +7,7 @@ import { areaChart, spark, barsChart } from '../../ui/charts.js';
 import { scoreCard } from '../../ui/score.js';
 import { SKILLS, SKILL_LABELS } from '../../../shared/game-contract.js';
 import { gymScore } from '../../../shared/score.js';
-import { GAMES } from '../games/registry.js';
+import { BASE, GAMES, byId } from '../games/registry.js';
 import { state, continueAt } from '../../state.js';
 import { todaysFive, fiveCard } from './five.js';
 import { allPaths } from './paths.js';
@@ -25,7 +25,7 @@ const TRAIN = () => goTo('Train', '#/gym/train/mix?go=1');
 const noWeek = (d) => !d.days.slice(-7).some((x) => x.ms); const noDays = (d) => !d.days.slice(-98).some((x) => x.games || x.reviews); const noRounds = (d) => !SKILLS.some((k) => d.sum.ratings[k].n);
 const trained = (d) => d.days.filter((x) => x.games || x.reviews).length; const START = 1; // days before a line means something
 const since = (d) => { const from = d.days.findIndex((x) => x.ms); return from < 0 ? 0 : d.days.length - from; };
-const nameOf = (id) => GAMES.find((g) => g.meta.id === id)?.meta.name || 'Keyword session';
+const nameOf = (id) => byId(id)?.meta.name || 'Keyword session';
 
 export async function load() {
   const [rec, sum, home, streak, srs, extra, reminders] = await Promise.all([window.api.gymRecords(), window.api.statsSummary(), window.api.gymHome(), window.api.streak(), window.api.srsStats(), window.api.statsExtra(), window.api.reminderStatus().catch(() => null)]);
@@ -41,12 +41,12 @@ export const CARDS = {
     return kpi('Accuracy, four weeks', [`${Math.round(mean(r.map((x) => x.accuracy)) * 100)}`, h('small', {}, ' %')], `over ${plural(r.length, 'round')}`, spark(steps, 'Accuracy over the last four weeks')); } },
   reviews: { name: 'Reviews', w: 5, h: 4, quiet: true, draw(d) { const due = d.srs.dueNow + d.srs.newAvailable; return h('div', { class: 'kpi' }, h('h2', {}, 'Reviews due'), h('div', { class: 'kpi-in' }, h('div', {}, h('div', { class: 'figure' }, String(due)), h('div', { class: 'small muted' }, d.srs.retention30d == null ? plural(d.srs.total, 'card') : `${pct(d.srs.retention30d)} remembered`)), due ? h('a', { class: 'btn small', href: '#/gym/review' }, 'Review') : null)); } },
 
-  five: { name: 'The daily five', w: 8, h: 8, draw(d) { const mine = d.rec.daily[localDateKey()] || []; const won = medal(mine); const plan = todaysFive();
-    return h('div', { class: 'five-mini' }, h('div', { class: 'five-minis' }, plan.map((s) => { const r = mine.find((x) => x.gameId === s.gameId); const { meta } = GAMES.find((g) => g.meta.id === s.gameId); return h('div', { class: `five-one ${r ? `r${against(r)}` : ''}`, title: meta.name }, gameCover(meta, true), h('span', { class: 'label' }, meta.name)); })),
+  five: { name: 'The daily five', w: 8, h: 8, draw(d) { const mine = d.rec.daily[localDateKey()] || []; const won = medal(mine); const plan = todaysFive(undefined, mine);
+    return h('div', { class: 'five-mini' }, h('div', { class: 'five-minis' }, plan.map((s) => { const r = mine.find((x) => x.gameId === s.gameId); const { meta } = byId(s.gameId); return h('div', { class: `five-one ${r ? `r${against(r)}` : ''}`, title: meta.name }, gameCover(meta, true), h('span', { class: 'label' }, meta.name)); })),
       h('div', { class: 'row' }, h('a', { class: `btn ${won ? '' : 'primary'}`, href: won ? '#/gym/five' : '#/gym/five?go=1' }, won ? `${{ gold: 'Gold', silver: 'Silver', bronze: 'Bronze' }[won]} today. See the days` : mine.length ? `Go on, ${5 - mine.length} left` : 'Play today’s five'), h('span', { class: 'small muted' }, won ? 'A new five tomorrow.' : 'One try each, about ten minutes.'))); } },
   path: { name: 'Your next level', w: 5, h: 8, draw(d) { const paths = allPaths(d.rec.rounds); const p = weakest(paths, d.sum.ratings); if (!p) return nothing('Every path is finished.', goTo('See them', '#/gym/train/paths')); const l = p.levels[p.level]; const g = GAMES.find((x) => x.meta.id === p.next).meta;
     return h('div', { class: 'path-mini' }, gameCover(g, true), h('strong', {}, `${SKILL_LABELS[p.skill]}, level ${l.n} of ${LEVELS}`), h('p', { class: 'small muted' }, `${l.have} of ${l.need} good rounds. Next, ${g.name}.`), h('div', { class: 'row' }, h('a', { class: 'btn small primary', href: `#/gym/play/${g.id}?d=${l.n}` }, 'Play'), h('a', { class: 'btn small', href: '#/gym/train/paths' }, 'All paths'))); } },
-  stones: { name: 'Milestones', w: 5, h: 8, draw(d) { const all = shelf({ ...d.rec, games: GAMES.length, lessonsAll: LESSONS.length }); const got = all.filter((a) => a.done).sort((a, b) => (b.at || 0) - (a.at || 0)); const near = all.filter((a) => !a.done).sort((a, b) => b.have / b.n - a.have / a.n).slice(0, 3);
+  stones: { name: 'Milestones', w: 5, h: 8, draw(d) { const all = shelf({ ...d.rec, games: BASE.map((g) => g.meta.id), lessonsAll: LESSONS.length }); const got = all.filter((a) => a.done).sort((a, b) => (b.at || 0) - (a.at || 0)); const near = all.filter((a) => !a.done).sort((a, b) => b.have / b.n - a.have / a.n).slice(0, 3);
     return h('div', { class: 'weak' }, h('p', { class: 'small muted' }, `${got.length} of ${all.length} reached${got[0] ? `. The last one: ${got[0].title}` : ''}`), near.map((a) => h('a', { href: '#/gym/stats/milestones', title: a.text }, h('b', {}, a.title), h('span', { class: 'meter' }, h('div', { style: { width: `${(a.have / a.n) * 100}%` } })), h('span', { class: 'small muted' }, `${a.have} of ${a.n}`)))); } },
   start: { name: 'Train', w: 7, h: 9, quiet: true, draw(d) { const done = d.sum.today.ms >= d.goal * 60000; const c = continueAt.get(); const due = d.reminders?.due;
     return h('div', { class: 'gym-start' }, h('h2', {}, done ? 'Goal reached. One more?' : 'Ready when you are'), h('p', { class: 'muted' }, 'A warm-up, a puzzle, memory and today’s keyword, leaning towards your weaker skills.'), h('a', { class: 'btn primary big-btn', href: '#/gym/train/mix?go=1' }, done ? `Another ${d.session} minutes` : `Start today’s ${d.session} minutes`, icon('arrow')),
@@ -72,7 +72,7 @@ export async function renderHome(view) {
   const board = makeBoard({ id: 'gym-home', cards, first: FIRST });
   const d = await load();
   if (!d.sum.totals.games && !d.days.some((x) => x.reviews || x.practice)) { // nothing to count yet: something to do instead of eight empty cards
-    view.append(h('div', { class: 'page wide fills five-page first-home' }, pageHead('Gym', 'Five short games to begin with. Pick one, or play all five.'), h('div', { class: 'five-row' }, todaysFive().map((s) => fiveCard(s, { how: true, href: `#/gym/play/${s.gameId}` }))),
+    view.append(h('div', { class: 'page wide fills five-page first-home' }, pageHead('Gym', 'Five games to begin with. Pick one, or play all five.'), h('div', { class: 'five-row' }, todaysFive().map((s) => fiveCard(s, { how: true, href: `#/gym/play/${s.gameId}` }))),
       h('div', { class: 'five-low' }, h('section', { class: 'lg-card five-sum' }, h('div', {}, h('h2', {}, 'Today’s five, in a row'), h('p', { class: 'muted' }, 'About ten minutes. The same five for everyone who plays today.')), h('div', { class: 'row' }, h('a', { class: 'btn primary big-btn', href: '#/gym/five?go=1' }, 'Play all five', icon('arrow')))),
         h('section', { class: 'lg-card five-sum' }, h('div', {}, h('h2', {}, 'Or your own way'), h('p', { class: 'muted' }, 'A session made for you, one skill at a time, or chess from the very first move. After one round this page fills with your numbers.')), h('div', { class: 'row' }, goTo(`Today’s ${d.session} minutes`, '#/gym/train'), goTo('Skill paths', '#/gym/train/paths'), goTo('Chess lessons', '#/gym/chess'), goTo(`All ${GAMES.length} games`, '#/gym/games'))))));
     return null;

@@ -10,9 +10,9 @@ const PUZZLE_BY_DOMAIN = {
   mathematics: 'mental-math', physics: 'mental-math', chemistry: 'mental-math', engineering: 'mental-math',
   'computer-science': 'mental-math', economics: 'mental-math', astronomy: 'mental-math', 'sports-science': 'mental-math',
   linguistics: 'word-ladder', literature: 'word-ladder', film: 'word-ladder', philosophy: 'word-ladder', logic: 'word-ladder',
-  psychology: 'stroop', neuroscience: 'nback', medicine: 'nback', biology: 'nback',
+  psychology: 'double-task', neuroscience: 'nback', medicine: 'nback', biology: 'nback',
 };
-const PUZZLE_BY_KEYWORD = { 'stroop-effect': 'stroop', 'working-memory': 'nback', 'magical-number-seven': 'nback' };
+const PUZZLE_BY_KEYWORD = { 'stroop-effect': 'double-task', 'working-memory': 'nback', 'magical-number-seven': 'nback' };
 
 const withTimeout = (p, ms, fallback) => Promise.race([p, new Promise((r) => setTimeout(() => r(fallback), ms))]);
 
@@ -88,7 +88,7 @@ class KeywordSessions {
   /** Step 4: the puzzle tie-in. */
   puzzleFor(id) {
     const k = this.keyword(id);
-    return PUZZLE_BY_KEYWORD[k.id] || PUZZLE_BY_DOMAIN[k.domain] || 'schulte';
+    return PUZZLE_BY_KEYWORD[k.id] || PUZZLE_BY_DOMAIN[k.domain] || 'what-changed';
   }
 
   /** Step 5: compare your explanation with the summary. */

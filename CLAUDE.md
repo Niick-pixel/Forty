@@ -45,7 +45,7 @@ The kit is four things in `src/renderer/ui/`: `liquid/glass.js`, `liquid/glass.c
 - A card with more to say when it's bigger has `sized: { S: [w, h], L: [w, h] }` in `ui/board.js` and draws S, M or L; `group` puts it on the shelf; `href` or `open` is where a click leads.
 - Today can have several arrangements (`main/life/boards.js`). Medicine is on every one.
 - A to-do's list, weight, length and steps live in `main/life/todos.js`, keyed by `item:id` or `plan:id`. Turn one into the other with `turn`, so they come along.
-- Gym: `shared/daily-five.js`, `shared/paths.js` and `shared/awards.js` work everything out from the rounds; don't store their results. A new game needs a drawing in `shared/cover-art.js`, or `test/v4.test.mjs` fails.
+- Gym: `shared/daily-five.js`, `shared/paths.js` and `shared/awards.js` work everything out from the rounds; don't store their results. A new game needs its photo: add a move to `scripts/cover-moves.cjs` if random clicks don't show it well, then run `scripts/covers.cjs`. Never remove a game's module: put its id in `shared/retired.js` with the reason. `GAMES` is what the user sees, `BASE` what we ship, `ALL` everything that opens.
 - The small window (`main/life/small-window.js`) has its own preload. It can't answer a dose, and that's on purpose.
 - `npm run fit:check` finds pages that scroll, content that's cut off, and empty areas over 20%. `WHAT=empty` does the same for a Forty nobody has written in.
 

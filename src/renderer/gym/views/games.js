@@ -3,15 +3,23 @@ import { h, fill, toast } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
 import { sheet } from '../../ui/kit.js';
 import { shelf } from '../../ui/pages.js';
-import { GAMES, byId } from '../games/registry.js';
+import { ALL, GAMES, byId } from '../games/registry.js';
 import { gameCover } from '../cover.js';
 import { state } from '../../state.js';
+import { RETIRED } from '../../../shared/retired.js';
+import { putAway } from '../away.js';
 import { SKILLS, SKILL_LABELS } from '../../../shared/game-contract.js';
 import { LENGTHS, MOODS, matches, minutesOf, recentGames } from '../../../shared/browse.js';
 import { parseSeedCode } from '../../../shared/rng.js';
 
 const MET = [['new', 'New to me'], ['long', 'Not for a while']]; const WHILE = 30 * 86400000;
 const chosen = { q: '', length: '', mood: '', met: '', tab: '' }; // kept while the app is open
+
+/** A game that was put away: why, and a way back. */
+function awayCard({ meta }, onBack) {
+  return h('div', { class: 'lg-card game-card compact away-card' }, h('a', { href: `#/gym/play/${meta.id}`, title: meta.blurb }, gameCover(meta), h('span', { class: 'kw-term' }, meta.name), h('span', { class: 'label' }, RETIRED[meta.id] || 'You put it away')),
+    h('button', { class: 'btn small bring', type: 'button', 'aria-label': `Bring back ${meta.name}`, onclick: () => onBack(meta.id) }, 'Bring back'));
+}
 
 export function gameCard({ meta }, { favs, onFav, compact = false }) {
   const on = favs.has(meta.id);
@@ -35,27 +43,27 @@ export async function renderGames(el) {
     favs = new Set(state.settings.favourites); draw(true); document.querySelector(`.fav[aria-label^="${CSS.escape(byId(id).meta.name)}:"]`)?.focus({ preventScroll: true });
   };
   const opts = { get favs() { return favs; }, onFav };
-  const count = h('span', { class: 'muted', role: 'status' }); const box = shelf({ minW: 216, height: 158, label: 'Games' }); const none = h('div', { class: 'lg-card hero', hidden: true });
+  const count = h('span', { class: 'muted', role: 'status' }); const box = shelf({ minW: 236, height: 188, label: 'Games' }); const none = h('div', { class: 'lg-card hero', hidden: true });
   const pick = (key, label, list) => h('select', { 'aria-label': label, onchange: (e) => { chosen[key] = e.target.value; draw(); } }, h('option', { value: '' }, label), list.map(([v, t]) => h('option', { value: v, selected: chosen[key] === v }, t)));
   const selects = [pick('length', 'Any length', LENGTHS), pick('mood', 'Any mood', MOODS), pick('met', 'Played or not', MET)];
   const filter = h('input', { type: 'search', value: chosen.q, placeholder: 'Find a game', 'aria-label': 'Find a game', oninput: () => { chosen.q = filter.value; draw(); } });
   const clearBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => { Object.assign(chosen, { q: '', length: '', mood: '', met: '', tab: '' }); filter.value = ''; selects.forEach((s) => { s.value = ''; }); draw(); filter.focus(); } }, 'Clear');
 
   const tatham = (g) => g.meta.id.startsWith('tatham-');
-  const TABS = { '': { name: 'All', has: () => true }, recent: { name: 'Recent', has: (g) => recent.includes(g) }, fav: { name: 'Favourites', has: (g) => favs.has(g.meta.id) }, ...Object.fromEntries(SKILLS.map((s) => [s, { name: SKILL_LABELS[s], has: (g) => !tatham(g) && g.meta.skills[0] === s }])), tatham: { name: 'Simon Tatham', has: tatham } };
+  const TABS = { '': { name: 'All', has: () => true }, recent: { name: 'Recent', has: (g) => recent.includes(g) }, fav: { name: 'Favourites', has: (g) => favs.has(g.meta.id) }, ...Object.fromEntries(SKILLS.map((s) => [s, { name: SKILL_LABELS[s], has: (g) => !tatham(g) && g.meta.skills[0] === s }])), tatham: { name: 'Simon Tatham', has: tatham }, away: { name: 'Put away', has: (g) => !GAMES.includes(g) } };
   const tabs = new Map(Object.entries(TABS).map(([id, t]) => [id, h('button', { class: 'chip', type: 'button', onclick: () => { chosen.tab = id; draw(); } }, t.name, h('span', { class: 'n' }))]));
 
   function draw(keep = false) {
-    const fits = GAMES.filter((g) => matches(g.meta, { q: chosen.q, length: chosen.length, mood: chosen.mood }) && metBefore(g.meta)); const tab = TABS[chosen.tab] || TABS[''];
-    for (const [id, b] of tabs) { const n = fits.filter(TABS[id].has).length; b.lastChild.textContent = ` ${n}`; b.setAttribute('aria-pressed', String(id === chosen.tab)); }
+    const list = chosen.tab === 'away' ? ALL : GAMES; const okay = (g) => matches(g.meta, { q: chosen.q, length: chosen.length, mood: chosen.mood }) && metBefore(g.meta); const fits = list.filter(okay); const tab = TABS[chosen.tab] || TABS[''];
+    for (const [id, b] of tabs) { const n = (id === 'away' ? ALL : GAMES).filter((g) => TABS[id].has(g) && okay(g)).length; b.hidden = id === 'away' && GAMES.length === ALL.length; b.lastChild.textContent = ` ${n}`; b.setAttribute('aria-pressed', String(id === chosen.tab)); }
     const found = chosen.tab === 'recent' ? recent.filter((g) => fits.includes(g)) : fits.filter(tab.has);
     clearBtn.hidden = !(chosen.q.trim() || chosen.length || chosen.mood || chosen.met || chosen.tab);
-    count.textContent = `${found.length} of ${GAMES.length} games`;
+    count.textContent = chosen.tab === 'away' ? `${found.length} put away` : `${found.length} of ${GAMES.length} games`;
     none.hidden = found.length > 0; fill(none, h('p', {}, chosen.tab === 'fav' && !favs.size ? 'No favourites yet. The heart on a game adds it here.' : chosen.tab === 'recent' && !recent.length ? 'Games you play turn up here.' : 'No game fits all of that. Take one filter away.'));
-    box.show(found, (g) => gameCard(g, { ...opts, favs, compact: true }), { keep });
+    box.show(found, (g) => (chosen.tab === 'away' ? awayCard(g, async (id) => { if (await putAway(id, false)) draw(true); }) : gameCard(g, { ...opts, favs, compact: true })), { keep });
   }
 
-  const seed = h('input', { type: 'text', placeholder: 'e.g. stroop:4:k9x2mf', 'aria-label': 'Seed code' });
+  const seed = h('input', { type: 'text', placeholder: 'e.g. sudoku:4:k9x2mf', 'aria-label': 'Seed code' });
   const openSeed = () => {
     const s = parseSeedCode(seed.value);
     if (!s || !byId(s.gameId)) { toast('That isn’t a valid seed code.'); return false; }

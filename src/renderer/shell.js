@@ -240,7 +240,7 @@ async function main() {
   const [settings, about, updater] = await Promise.all([window.api.getSettings(), window.api.info(), window.api.updaterState().catch(() => null)]);
   info = about;
   update = updater;
-  state.settings = settings;
+  state.settings = settings; gym.settled(settings);
   root.dataset.theme = settings.theme;
   document.title = info.name;
   spaces.life = life();
@@ -256,7 +256,7 @@ async function main() {
   window.api.onFocus(() => { delete root.dataset.idle; greet(page.split('?')[0]); });
   window.api.onSettings((s) => {
     const themed = s.theme !== root.dataset.theme; const barred = JSON.stringify(s.nav) !== JSON.stringify(state.settings.nav);
-    state.settings = s;
+    state.settings = s; gym.settled(s);
     root.dataset.theme = s.theme;
     applyLook(); applyDayLight();
     if (themed) setTone();

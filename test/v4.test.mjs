@@ -11,7 +11,8 @@ import { levelsOf, pathOf, weakest, LEVELS } from '../src/shared/paths.js';
 import { AWARDS, shelf, reachedBy } from '../src/shared/awards.js';
 import { art, drawn } from '../src/shared/cover-art.js';
 import { lightAt } from '../src/shared/day-light.js';
-import { GAMES } from '../src/renderer/gym/games/registry.js';
+import { ALL, GAMES } from '../src/renderer/gym/games/registry.js';
+import { PICTURES } from '../src/renderer/gym/covers/list.js';
 import { SKILLS } from '../src/shared/game-contract.js';
 import { addDays } from '../src/shared/recurrence.js';
 
@@ -56,8 +57,14 @@ test('milestones: about sixty, counted from what happened, with the day they hap
   assert.equal(got.find((a) => a.id === 'r10').done, true); assert.equal(got.find((a) => a.id === 'r10').at, rounds[9].at); assert.equal(got.find((a) => a.id === 'r50').done, false); assert.ok(reachedBy(x, rounds[9].at).some((a) => a.id === 'r10')); assert.equal(shelf({ ...x, rounds: [] }).filter((a) => a.done).length, 0);
 });
 
-test('every game has a drawing of its own', () => {
-  const seen = new Map(); for (const m of METAS) { assert.ok(drawn(m.id), m.id); const key = JSON.stringify(art(m.id)); assert.ok(art(m.id).length > 1, m.id); assert.equal(seen.get(key), undefined, `${m.id} looks like ${seen.get(key)}`); seen.set(key, m.id); }
+test('every game has a picture: a photo in light and in dark, or a drawing of its own', () => {
+  const seen = new Map();
+  for (const { meta: { id } } of ALL) {
+    if (PICTURES.has(id)) { for (const tone of ['light', 'dark']) { const f = fs.readFileSync(new URL(`../src/renderer/gym/covers/${id}-${tone}.webp`, import.meta.url)); assert.equal(f.toString('latin1', 8, 12), 'WEBP', id); assert.ok(f.length > 900 && f.length < 40000, `${id}: ${f.length}`); } continue; }
+    assert.ok(drawn(id), id); const key = JSON.stringify(art(id)); assert.ok(art(id).length > 1, id); assert.equal(seen.get(key), undefined, `${id} looks like ${seen.get(key)}`); seen.set(key, id);
+  }
+  assert.deepEqual(METAS.map((m) => m.id).filter((id) => !PICTURES.has(id)), ['chess-engine', 'art-quiz', 'species-quiz', 'apod-quiz'].filter((id) => METAS.some((m) => m.id === id)));
+  assert.equal(fs.readdirSync(new URL('../src/renderer/gym/covers/', import.meta.url)).length, PICTURES.size * 2 + 1, 'no picture without a game');
 });
 
 test('your own chess games: the costly moves, checked, each position once, solved ones go first', () => {

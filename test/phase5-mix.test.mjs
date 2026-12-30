@@ -60,8 +60,8 @@ test('mix: weaker skills are favoured and recent games avoided', () => {
     language += steps.filter((s) => s.skill === 'language').length;
   }
   assert.ok(math > language * 1.5, `math ${math} vs language ${language}`);
-  const fresh = gameWeight(byId.stroop, { ratings: {}, recent: [], now });
-  const played = gameWeight(byId.stroop, { ratings: {}, recent: [{ gameId: 'stroop', at: now - 3600e3 }], now });
+  const fresh = gameWeight(byId['set-game'], { ratings: {}, recent: [], now });
+  const played = gameWeight(byId['set-game'], { ratings: {}, recent: [{ gameId: 'set-game', at: now - 3600e3 }], now });
   assert.ok(played < fresh / 5);
   const tatham = gameWeight(byId['tatham-solo'], { ratings: {}, recent: [], now });
   assert.ok(tatham < gameWeight(byId.zebra, { ratings: {}, recent: [], now }) / 5);
@@ -78,5 +78,5 @@ test('marathon: never repeats the last few games; same seed, same plan', () => {
   const a = planMix({ ...base, rng: makeRng('same'), minutes: 15 });
   const b = planMix({ ...base, rng: makeRng('same'), minutes: 15 });
   assert.deepEqual(a, b);
-  assert.ok(estimateSec(byId.stroop) >= byId.stroop.durationRange[0]);
+  assert.ok(estimateSec(byId['set-game']) >= byId['set-game'].durationRange[0]);
 });

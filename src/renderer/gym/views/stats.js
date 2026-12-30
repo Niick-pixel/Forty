@@ -2,7 +2,7 @@
 // repetition, videos) and "thinking without AI" minutes. Charts: ui/charts.js.
 import { h, fill, fmtMinutes, pct, toast, plural } from '../../ui/dom.js';
 import { SKILLS, SKILL_LABELS } from '../../../shared/game-contract.js';
-import { GAMES } from '../games/registry.js';
+import { byId } from '../games/registry.js';
 import { svg, columnChart, lineChart } from '../../ui/charts.js';
 import { makeBoard, pageHead } from '../../ui/board.js';
 import { pill, nothing, goTo } from '../../ui/kit.js';
@@ -54,7 +54,7 @@ export async function renderStats(el) {
   const [sum, streak, srs, extra, map] = await Promise.all([
     window.api.statsSummary(), window.api.streak(), window.api.srsStats(), window.api.statsExtra(), window.api.curiosity(),
   ]);
-  const nameOf = (id) => (id === 'keyword-session' ? 'Keyword sessions' : GAMES.find((g) => g.meta.id === id)?.meta.name || id);
+  const nameOf = (id) => (id === 'keyword-session' ? 'Keyword sessions' : byId(id)?.meta.name || id);
   const exp = async (format) => {
     const file = await window.api.exportStats(format);
     if (file) toast(`Saved ${file}`);
