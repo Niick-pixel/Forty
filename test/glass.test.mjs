@@ -37,7 +37,7 @@ test('glass: a dialog is 65% solid at most, and the kit is only used through use
   for (const f of fs.readdirSync(dir, { recursive: true }).map((x) => x.replaceAll('\\', '/'))) {
     if (!/\.(js|css)$/.test(f) || f.startsWith('ui/liquid/')) continue;
     const s = fs.readFileSync(new URL(f, dir), 'utf8');
-    if (f.endsWith('.css')) assert.ok(!/backdrop-filter/.test(s), `${f} has glass of its own`);
+    if (f.endsWith('.css')) assert.ok(!/backdrop-filter(?!: none)/.test(s), `${f} has glass of its own`);
     else if (f !== 'dev/glass.js') assert.ok(!/liquid\/glass\.js/.test(s), `${f} uses the kit directly`);
   }
 });

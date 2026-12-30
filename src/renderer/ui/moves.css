@@ -1,0 +1,19 @@
+/* How things move, one place. Durations are in the plan's table; everything can be interrupted. */
+.choices { isolation: isolate; } .choices button { position: relative; transition: color .18s, scale .14s; }
+.choices button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--accent); opacity: 0; scale: .4; transition: scale .18s cubic-bezier(.2, 1.12, .32, 1), opacity .12s, inset .18s, border-radius .18s; }
+.choices button:is([aria-checked="true"], [aria-pressed="true"]), .choices button:is([aria-checked="true"], [aria-pressed="true"]):hover { background: none; color: var(--accent-ink); } .choices button:is([aria-checked="true"], [aria-pressed="true"])::before { opacity: 1; scale: 1; }
+.choices.many button.on-left::before { inset-inline-start: -2px; border-start-start-radius: 3px; border-end-start-radius: 3px; } .choices.many button.on-right::before { inset-inline-end: -2px; border-start-end-radius: 3px; border-end-end-radius: 3px; }
+.choices:not(.many) button::before { transition: opacity .06s; scale: 1; } .choices button:active { scale: .97; }
+.btn, .icon-btn { transition: background var(--fast), scale .14s cubic-bezier(.2, 1.6, .4, 1); } .btn:active, .icon-btn:active, .segmented button:active { scale: .97; }
+.fly-dot { position: fixed; z-index: 70; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); pointer-events: none; }
+.sheet.folding { position: fixed; z-index: 80; pointer-events: none; padding: 0; border-radius: calc(32px * var(--round)); background: color-mix(in srgb, var(--solid) 80%, transparent); box-shadow: inset 0 0 0 1px var(--edge-lo); }
+dialog::backdrop { animation: dim .24s ease-out; } @keyframes dim { from { opacity: 0; } }
+input.check { position: relative; overflow: hidden; } input.check::before { content: ""; position: absolute; inset: -2px; border-radius: 50%; background: var(--accent); scale: 0; } input.check:checked::before { scale: 1; } input.check:checked::after { z-index: 1; }
+@media (hover: hover) { .btn:hover, .icon-btn:hover { scale: 1.02; } .btn:active, .icon-btn:active { scale: .97; } }
+@media (prefers-reduced-motion: no-preference) {
+  input.check.drawn { animation: none; background: transparent; } input.check.drawn::before { transition: scale .18s cubic-bezier(.2, 1.2, .4, 1); } input.check.drawn:checked::after { transition: none; animation: tick-draw .2s .1s ease-out backwards; } @keyframes tick-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  /* the icon of a page you open makes its own small move */
+  .dock button[aria-checked="true"] .icon.play { animation: ic-pop .3s ease-out; } .dock button[data-value="home"] .icon.play { animation-name: ic-hop; } .dock button[data-value="plan"] .icon.play { animation-name: ic-flip; } .dock button[data-value="habits"] .icon.play { animation-name: ic-turn; } .dock button[data-value="body"] .icon.play { animation-name: ic-beat; } .dock button[data-value="meds"] .icon.play { animation-name: ic-shake; } .dock button[data-value="notes"] .icon.play { animation-name: ic-write; }
+  @keyframes ic-pop { 50% { transform: scale(1.18); } } @keyframes ic-hop { 40% { transform: translateY(-4px); } 70% { transform: translateY(1px); } } @keyframes ic-flip { from { transform: perspective(60px) rotateX(-90deg); } } @keyframes ic-turn { from { transform: rotate(-90deg); } } @keyframes ic-beat { 25% { transform: scale(1.2); } 50% { transform: scale(.95); } 75% { transform: scale(1.12); } } @keyframes ic-shake { 25% { transform: rotate(-16deg); } 60% { transform: rotate(12deg); } } @keyframes ic-write { 30% { transform: translate(-2px, 2px) rotate(-8deg); } 65% { transform: translate(2px, 0) rotate(5deg); } }
+}
+@media (forced-colors: active) { .choices button::before { display: none; } }

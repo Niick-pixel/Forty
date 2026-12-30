@@ -17,6 +17,8 @@ import { state } from '../state.js';
 import { COLS, FINE, fine, moveCard, sizeCard, pageOut, bestPages, stackOf, knownCards, dropCard, stackCard, unstackCard, onePage } from '../../shared/look.js';
 import { pager } from './pages.js';
 import { floatGlass } from './liquid/use.js';
+import { calm } from './glass/quality.js';
+import { drawCharts } from './moves.js';
 
 const ROW = [36, 84]; // the smallest and tallest a row gets, gap included, in px
 /** Small, medium or large, from the room a card has. A card may have its own edges: { S: [w, h], L: [w, h] }. */
@@ -33,7 +35,7 @@ function swap(el, content) {
   const rolls = [...el.querySelectorAll('[data-roll]')].map((x) => x.textContent); const down = [...el.querySelectorAll('.scroll-in')].map((x) => x.scrollTop);
   fill(el, content);
   el.querySelectorAll('.scroll-in').forEach((x, i) => { if (down[i]) x.scrollTop = down[i]; });
-  el.querySelectorAll('[data-roll]').forEach((x, i) => { const was = rolls[i]; if (was !== undefined && was !== x.textContent) motion.run([x], { translateY: [parseFloat(x.textContent) < parseFloat(was) ? -12 : 12, 0], opacity: [0.2, 1], duration: 180 }); });
+  el.querySelectorAll('[data-roll]').forEach((x, i) => { const was = rolls[i]; if (was !== undefined && was !== x.textContent) motion.run([x], { translateY: [parseFloat(x.textContent) < parseFloat(was) ? -12 : 12, 0], opacity: [0.2, 1], duration: 220 }); });
   for (const i of el.querySelectorAll('[data-keep]')) { const k = typed.get(i.dataset.keep); if (k) { i.value = k.v; if (k.on) { i.focus(); if (k.at !== null) i.setSelectionRange(k.at, k.at); } } }
   if (focused && !el.contains(document.activeElement)) [...el.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label') === focused)?.focus({ preventScroll: true });
 }
@@ -87,6 +89,9 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
   const spot = (cid) => pages[pageOf(cid)]?.cards.find(inPlace(cid));
 
   // --- stacks
+  // the card you turn away from goes out as a picture of itself, so the new one can already be used
+  const ghost = (el) => { if (calm.matches || document.hidden || !el.offsetWidth) return null; const r = el.getBoundingClientRect(); const c = el.cloneNode(true); c.className = `${el.className} leaving`; c.removeAttribute('data-tile'); c.inert = true; c.setAttribute('aria-hidden', 'true'); c.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id')); Object.assign(c.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: 0, translate: 'none', transform: 'none', zIndex: 5, pointerEvents: 'none' }); return c; };
+  const leave = (c, by) => { if (!c) return; document.body.append(c); c.animate([{ opacity: .9 }, { opacity: 0, transform: `translateY(${by * 46}px) scale(.96)` }], { duration: 220, easing: 'ease-in' }).finished.catch(() => {}).then(() => c.remove()); };
   const rows = new Map(); // the dots of a place, one for each card in it
   function dots(c) {
     const ids = stackOf(c); const now = front(c); let r = rows.get(c.id); if (ids.length < 2) { r?.el.remove(); rows.delete(c.id); return; }
@@ -101,8 +106,8 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
   /** Brings one card of a stack to the front. */
   function show(sid, cid, focus = false) {
     const c = slots.find((x) => x.id === sid); if (!c) return; const ids = stackOf(c); const was = front(c); if (was === cid || !ids.includes(cid)) return;
-    top.set(sid, cid); const slab = box(cid).el; if (editing) draw(); else layout();
-    motion.run([slab], { translateY: [ids.indexOf(cid) > ids.indexOf(was) ? 34 : -34, 0], opacity: [0.25, 1], duration: 230 });
+    const old = ghost(box(was).el); top.set(sid, cid); const slab = box(cid).el; if (editing) draw(); else layout();
+    motion.run([slab], { translateY: [ids.indexOf(cid) > ids.indexOf(was) ? 40 : -40, 0], scale: [0.95, 1], opacity: [0.1, 1], duration: 260 }); leave(old, ids.indexOf(cid) > ids.indexOf(was) ? -1 : 1);
     if (focus) rows.get(sid)?.el.querySelector('[aria-current]')?.focus({ preventScroll: true });
   }
   function turn(sid, by, focus) { const c = slots.find((x) => x.id === sid); const ids = c ? stackOf(c) : []; const to = ids[ids.indexOf(front(c)) + by]; if (to) show(sid, to, focus); return Boolean(to); }
@@ -245,7 +250,7 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
       h('button', { class: 'btn small', type: 'button', onclick: () => put(first) }, 'Start over'), h('button', { class: 'btn small primary', type: 'button', onclick: () => edit(false) }, 'Done')) : null, editing && shelf ? shelfOf() : null);
     if (shelf) { panel.querySelector('.shelf-row').scrollLeft = down; if (typing) panel.querySelector('.shelf input').focus(); }
     layout();
-    if (!arrived) { arrived = true; motion.settle(order.filter((x) => !x.classList.contains('away'))); }
+    if (!arrived) { arrived = true; drawCharts(el); motion.settle(order.filter((x) => !x.classList.contains('away'))); }
   }
 
   function edit(on) { editing = on; if (on) list = slots; done.setAttribute('aria-pressed', String(on)); draw(); }

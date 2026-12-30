@@ -121,7 +121,7 @@ function showSpace(s, navId) {
     applyLook();
   }
   nowAt = navId; brand.href = `#${start(s)}`; brand.title = { life: 'Home', work: 'Applications', gym: 'Home' }[s];
-  dock.set(lit(navId));
+  const lights = dock.el.querySelector('[aria-checked="true"]'); dock.set(lit(navId)); const now = dock.el.querySelector('[aria-checked="true"]'); if (now && now !== lights) { const ic = now.querySelector('.icon'); ic?.classList.remove('play'); requestAnimationFrame(() => ic?.classList.add('play')); }
   if (navId === 'settings') settingsBtn.setAttribute('aria-current', 'page'); else settingsBtn.removeAttribute('aria-current');
   tab.show(space === 'life' && navId !== 'settings' && state.settings.welcomed && inBar('life', 'focus'));
 }
