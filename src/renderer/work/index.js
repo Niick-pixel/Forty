@@ -17,5 +17,11 @@ export const routes = [
   [/^\/work\/results$/, 'results', renderResults],
 ];
 export const search = (q) => window.api.work.find(q);
-/** The New button. */
-export async function add() { const id = await jobForm(); if (id) location.hash = `#/work/job/${id}`; }
+/** The New button. A new job lands on the board, where you see it stand. */
+export async function add() { await jobForm(); }
+
+// Ctrl+V on any Work page reads what you copied, as long as you aren't typing somewhere
+document.addEventListener('paste', (e) => {
+  if (document.documentElement.dataset.space !== 'work' || !location.hash.startsWith('#/work') || document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, [contenteditable]')) return;
+  const text = e.clipboardData?.getData('text/plain')?.trim(); if (!text || !(/^https?:\/\/\S+$/i.test(text) || text.length > 80)) return; e.preventDefault(); jobForm(null, { text }).catch(() => {});
+});

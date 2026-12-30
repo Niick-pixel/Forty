@@ -1,5 +1,5 @@
 // Work: the words for a job application, and where it stands. Pure, used by both sides.
-import { daysBetween } from './recurrence.js';
+import { addDays, daysBetween } from './recurrence.js';
 
 export const STAGES = [['saved', 'Saved'], ['applied', 'Applied'], ['screening', 'Screening'], ['interview', 'Interview'], ['offer', 'Offer']];
 export const ENDS = [['accepted', 'Accepted'], ['rejected', 'Rejected'], ['silent', 'No answer'], ['withdrew', 'I withdrew']];
@@ -70,6 +70,25 @@ export function due(job, today, rules = RULES) {
   if (rules.followDays && mine.length < 2 && after(from) >= rules.followDays) return { kind: 'followup', on: from, days: after(from), n: mine.length };
   return null;
 }
+/**
+ * The one thing to do next, or what it's waiting for. One rule for the board, the job's page and the reports.
+ * kind: offer, thanks, closing, followup, silent, talk (there's a date), apply (saved, not sent), wait (nothing to do until `on`)
+ */
+export function nextStep(job, today, rules = RULES) {
+  if (!job.open) return null; const talk = job.talks.filter((t) => t.date >= today).sort((a, b) => `${a.date}${a.time || '99'}`.localeCompare(`${b.date}${b.time || '99'}`))[0];
+  if (job.stage === 'offer') return { kind: 'offer', on: job.deadline && job.deadline >= today ? job.deadline : null, days: daysBetween(job.since, today) };
+  if (talk) return { kind: 'talk', on: talk.date, id: talk.id, days: daysBetween(today, talk.date), left: talk.prep.filter((p) => !p.done && !p.k).length };
+  const d = due(job, today, rules); if (d) return d;
+  if (job.stage === 'saved') return job.deadline && job.deadline >= today && daysBetween(today, job.deadline) <= 7 ? { kind: 'closing', on: job.deadline, days: daysBetween(today, job.deadline) } : { kind: 'apply', on: job.deadline && job.deadline >= today ? job.deadline : null, over: Boolean(job.deadline && job.deadline < today) };
+  const heard = [job.since, ...job.talks.map((t) => t.date), ...job.log.filter((l) => ['reply', 'followup'].includes(l.kind)).map((l) => l.date)].filter(Boolean).sort().at(-1); const mine = job.log.filter((l) => l.kind === 'followup').length;
+  const n = mine < 2 && rules.followDays ? rules.followDays : rules.silentDays; const on = n ? addDays(heard, n) : null;
+  return { kind: 'wait', on: [on, job.quietUntil].filter(Boolean).sort().at(-1) || null, days: daysBetween(job.since, today) };
+}
+/** What asks for you today, the most pressing first: 0 to 5. null: it can wait. */
+export const pressing = (s) => { const i = s ? ['offer', 'thanks', 'closing', 'followup', 'silent', 'talk'].indexOf(s.kind) : -1; return i < 0 || (s.kind === 'closing' && s.days > 3) || (s.kind === 'talk' && s.days > 1) ? null : i; };
+/** How well you fit, from your own answers. null until you gave one. */
+export function fitOf(wants) { const said = wants.filter((w) => w.have); if (!said.length) return null; const yes = wants.filter((w) => w.have === 'yes').length; const partly = wants.filter((w) => w.have === 'partly').length; return { yes, partly, n: wants.length, share: (yes + partly / 2) / wants.length }; }
+
 export const DUE = { thanks: ['Say thank you', 'You spoke with them'], followup: ['Follow up', 'No word for'], silent: ['Still nothing', 'No word for'] };
 
 /** "Acme, Inc." and "ACME" are the same company. */

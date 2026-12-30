@@ -27,11 +27,11 @@ export function layoutFlow(flows, W, H, { box = 12, gap = 16, top = 6, side = 11
 export function flowChart(flows, total) {
   const say = flows.map((f) => `${nodeName(f.from)} to ${nodeName(f.to).toLowerCase()}: ${f.n}`).join('. ');
   return h('div', { class: 'flow-box' }, fit((W, H) => {
-    const narrow = W < 560; const { nodes, bands } = layoutFlow(flows, W, H, { side: narrow ? 92 : 124 }); const tip = h('div', { class: 'flow-tip small', role: 'status' });
+    const narrow = W < 560; const { nodes, bands } = layoutFlow(flows, W, H, { side: narrow ? 92 : 124, top: 30 }); const tip = h('div', { class: 'flow-tip small', role: 'status' });
     const show = (text) => { tip.textContent = text; }; const share = (n) => `${plural(n, 'application')}, ${Math.round((n / Math.max(1, total)) * 100)}% of all`;
     const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart-svg flow', role: 'img', 'aria-label': `Where your applications went. ${say}.` },
       bands.map((b) => { const m = (b.x0 + b.x1) / 2; const p = svg('path', { d: `M${b.x0},${b.y0}C${m},${b.y0} ${m},${b.y1} ${b.x1},${b.y1}`, 'stroke-width': b.w, class: `band to-${b.to}` }); p.addEventListener('pointerenter', () => show(`${nodeName(b.from)} → ${nodeName(b.to)}: ${share(b.n)}`)); p.addEventListener('pointerleave', () => show('')); return p; }),
-      nodes.map((n) => { const last = !(n.id in COL); const tall = n.h > 34; const g = svg('g', {}, svg('rect', { x: n.x, y: n.y, width: n.w, height: n.h, rx: Math.min(4, n.h / 2), class: `node n-${n.id}` }), svg('text', { x: n.x + n.w + 7, y: last ? n.y + n.h / 2 + 4.5 : n.y + (tall ? 18 : n.h / 2 + 5), class: 'name' }, svg('tspan', { class: 'num' }, `${n.n} `), svg('tspan', {}, nodeName(n.id)))); g.addEventListener('pointerenter', () => show(`${nodeName(n.id)}: ${share(n.n)}`)); g.addEventListener('pointerleave', () => show('')); return g; }));
+      nodes.map((n) => { const last = !(n.id in COL); const g = svg('g', {}, svg('rect', { x: n.x, y: n.y, width: n.w, height: n.h, rx: Math.min(4, n.h / 2), class: `node n-${n.id}` }), svg('text', { x: last ? n.x + n.w + 7 : n.x, y: last ? n.y + n.h / 2 + 4.5 : n.y - 9, class: 'name' }, svg('tspan', { class: 'num' }, `${n.n} `), svg('tspan', {}, nodeName(n.id)))); g.addEventListener('pointerenter', () => show(`${nodeName(n.id)}: ${share(n.n)}`)); g.addEventListener('pointerleave', () => show('')); return g; }));
     return h('div', { class: 'chart' }, s, tip);
   }, { min: 150 }), h('table', { class: 'only-read' }, h('caption', {}, 'Where your applications went'), h('tbody', {}, flows.map((f) => h('tr', {}, h('td', {}, nodeName(f.from)), h('td', {}, nodeName(f.to)), h('td', {}, String(f.n)))))));
 }

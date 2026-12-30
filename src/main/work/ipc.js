@@ -14,7 +14,7 @@ function registerWorkIpc({ ipcMain, work, net, open, saveCsv, openCsv, safety = 
   on('page', () => work.page()); on('job', (id) => work.job(id)); on('like', (x) => work.like({ company: str(obj(x).company), title: str(obj(x).title), url: str(obj(x).url, 2000) }));
   on('add', (x) => work.add(obj(x))); on('edit', (id, x) => work.edit(id, obj(x))); on('remove', (id) => work.remove(id)); on('restore', (id) => work.restore(id)); on('removed', () => work.removed());
   on('move', (id, stage, o) => work.move(id, stage, obj(o))); on('editMove', (id, o) => work.editMove(id, obj(o))); on('undoMove', (id) => work.undoMove(id));
-  on('want', (id, have) => work.want(id, have));
+  on('known', (texts) => work.known(texts)); on('want', (id, have) => work.want(id, have));
   on('savePerson', (id, x) => work.savePerson(id, obj(x))); on('removePerson', (id) => work.removePerson(id));
   on('note', (id, x) => work.note(id, obj(x))); on('removeNote', (id) => work.removeNote(id));
   on('talks', () => work.talks()); on('saveTalk', (id, x) => work.saveTalk(id, obj(x))); on('editTalk', (id, x) => work.editTalk(id, obj(x))); on('removeTalk', (id) => work.removeTalk(id)); on('restoreTalk', (t) => work.restoreTalk(obj(t)));

@@ -1,6 +1,6 @@
 // What your applications say, taken together. Pure: the jobs in, the numbers out. Nothing is stored.
 // A rate from a handful of applications is mostly luck, so every group says how many it stands on and `enough` says when to believe it.
-const { addDays, daysBetween, weekStart } = require('../../shared/recurrence.js');
+const { addDays, daysBetween, weekStart, weekday } = require('../../shared/recurrence.js');
 const { ORDER, stageName, modeName } = require('../../shared/work.js');
 const { skillsIn } = require('./skills');
 
@@ -42,7 +42,9 @@ function report(all, { today, from = null }) {
   }
   const skills = [...asked.values()].sort((a, b) => b.n - a.n || b.no - a.no || a.name.localeCompare(b.name));
   return {
-    today, from, ...r, enough: r.n >= FEW, need: Math.max(0, FEW - r.n), saved: all.filter((j) => j.stage === 'saved').length, waiting: jobs.filter((j) => j.open).length, accepted: jobs.filter((j) => j.stage === 'accepted').length, silent: jobs.filter((j) => j.stage === 'silent').length, days: middle(waits), answers: waits.length,
+    today, from, ...r, enough: r.n >= FEW, need: Math.max(0, FEW - r.n), saved: all.filter((j) => j.stage === 'saved').length, waiting: jobs.filter((j) => j.open).length, accepted: jobs.filter((j) => j.stage === 'accepted').length, silent: jobs.filter((j) => j.stage === 'silent').length, days: middle(waits), answers: waits.length, waits: [...waits].sort((a, b) => a - b),
+    byDay: jobs.filter((j) => j.answeredOn).reduce((a, j) => { a[(weekday(j.answeredOn) + 6) % 7]++; return a; }, [0, 0, 0, 0, 0, 0, 0]), // Monday first
+    reached: ['applied', 'screening', 'interview', 'offer'].map((s) => ({ id: s, name: stageName(s), n: jobs.filter((j) => at(j.reached) >= at(s) || s === 'applied' || j.stage === 'accepted').length })), 
     flows: flows(jobs), weeks,
     no: { n: no.length, stages: ORDER.filter((s) => s !== 'saved').map((s) => ({ id: s, name: stageName(s), n: no.filter((j) => j.reached === s || (s === 'applied' && j.reached === 'saved')).length })).filter((x) => x.n), reasons: count(no.map((j) => j.reason).filter(Boolean)), list: no.slice(0, 200).map((j) => ({ id: j.id, company: j.company, title: j.title, at: stageName(j.reached === 'saved' ? 'applied' : j.reached), on: j.since, days: daysBetween(j.appliedOn, j.since), reason: j.reason })) },
     ahead: jobs.filter((j) => (j.open && at(j.stage) > at('applied')) || j.stage === 'accepted').sort((a, b) => at(b.reached) - at(a.reached) || b.since.localeCompare(a.since)).map((j) => ({ id: j.id, company: j.company, title: j.title, stage: j.stage, name: stageName(j.stage), on: j.since })),
