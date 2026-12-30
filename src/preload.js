@@ -11,6 +11,8 @@ const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
 contextBridge.exposeInMainWorld('api', {
   // settings
   getSettings: call('settings:get'),
+  wallPicture: call('wall:picture'),
+  pickWallpaper: call('wall:pick'),
   setSettings: call('settings:set'),
   resetSettings: call('settings:reset'),
   onSettings: on('settings:changed'),

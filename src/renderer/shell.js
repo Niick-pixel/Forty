@@ -16,6 +16,8 @@ import { tellIssues } from './views/data.js';
 import { renderWhatsNew } from './views/whats-new.js';
 import { renderWelcome } from './views/welcome.js';
 import { showNotice } from './ui/notice.js';
+import { startWall, applyWall } from './ui/wall/wall.js';
+import { openThemes, changeTheme } from './ui/themes.js';
 import { applyDayLight } from './ui/day-light.js';
 import { applyLook } from './ui/look.js';
 import { glassTabs, floatGlass, startGlass, setTone } from './ui/liquid/use.js';
@@ -58,6 +60,7 @@ const go = (path) => { location.hash = `#${path}`; };
 const brand = h('a', { class: 'brand', href: '#/life/today', title: 'Home' }, logo(), h('span', {}, 'Forty'));
 const sw = glassTabs({ label: 'Space', cls: 'space-switch', onPick: (s) => { if (s !== space || page.startsWith('/settings')) go(last.get(s)); } });
 const dock = glassTabs({ label: 'Pages', cls: 'dock', onMove: moveTab, onPick: (id) => (id === 'more' ? openMore() : go(spaces[space].nav.find((p) => p.id === id).href.slice(1))) });
+const themeBtn = iconButton('palette', 'Theme and wallpaper', () => openThemes(themeBtn));
 const settingsBtn = iconButton('settings', 'Settings', () => go('/settings'));
 
 // Life: anything on your mind, in one line. Work: an application. Mind: today's training.
@@ -100,10 +103,10 @@ function buildBar() {
   bar.append(brand, h('span', { class: 'bar-left' }, sw.el), dock.el, h('span', { class: 'bar-right' }, newBtn, tools));
   bar.addEventListener('dblclick', (e) => { if (!e.target.closest('.lg, .lg-switch')) window.api.toggleMaximize(); });
   // at the bottom left, in the room beside the page. In a small window there is no such room: then it's in the bar
-  const corner = h('div', { class: 'corner' }); const round = h('div', { class: 'round' }, settingsBtn); document.body.append(corner);
-  const wide = matchMedia('(min-width: 1660px)'); const place = () => { if (wide.matches) { round.append(settingsBtn); corner.append(round); } else { tools.append(settingsBtn); round.remove(); } };
+  const corner = h('div', { class: 'corner' }); const round = h('div', { class: 'round' }, settingsBtn); const paint = h('div', { class: 'round' }, themeBtn); document.body.append(corner);
+  const wide = matchMedia('(min-width: 1660px)'); const place = () => { if (wide.matches) { round.append(settingsBtn); paint.append(themeBtn); corner.append(paint, round); } else { tools.append(themeBtn, settingsBtn); round.remove(); paint.remove(); } };
   place(); wide.addEventListener('change', place);
-  floatGlass(tools); floatGlass(round); newBtn.classList.add('lg-tint'); floatGlass(newBtn);
+  floatGlass(tools); floatGlass(round); floatGlass(paint); newBtn.classList.add('lg-tint'); floatGlass(newBtn);
 }
 
 function showSpace(s, navId) {
@@ -257,15 +260,14 @@ async function main() {
   startQuality(info);
   applyLook(); applyDayLight();
   startGlass();
-  buildBar();
+  buildBar(); startWall();
   window.api.onBlur(() => { root.dataset.idle = ''; });
   window.api.onFocus(() => { delete root.dataset.idle; greet(page.split('?')[0]); });
   window.api.onSettings((s) => {
     const themed = s.theme !== root.dataset.theme; const barred = JSON.stringify(s.nav) !== JSON.stringify(state.settings.nav);
     state.settings = s; gym.settled(s);
-    root.dataset.theme = s.theme;
-    applyLook(); applyDayLight();
-    if (themed) setTone();
+    if (themed) changeTheme(() => { root.dataset.theme = s.theme; applyLook(); setTone(); }); else applyLook();
+    applyDayLight(); applyWall();
     if (barred) { fillDock(); showSpace(space, page.startsWith('/settings') ? 'settings' : nowAt); }
     applyQuality();
     showNote();

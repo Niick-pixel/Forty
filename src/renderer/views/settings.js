@@ -4,6 +4,7 @@ import { state, lifeStart } from '../state.js';
 import { playSound, SOUND_NAMES } from '../ui/sounds.js';
 import { segmented, choices, iconButton, slider, pill } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
+import { themeRow, wallRow, moveRow } from '../ui/themes.js';
 import { applyQuality, resolve } from '../ui/glass/quality.js';
 import { applyLook } from '../ui/look.js';
 import { floatGlass } from '../ui/liquid/use.js';
@@ -15,7 +16,6 @@ import { LOOK, BACKDROPS, TYPES, ALWAYS, cleanNav } from '../../shared/look.js';
 import { SPACES } from '../../shared/routes.js';
 import { MODE_LABELS } from '../../shared/difficulty.js';
 
-const THEMES = [['night', 'Night'], ['dusk', 'Dusk'], ['forest', 'Forest'], ['sand', 'Sand'], ['day', 'Day']];
 const SWATCHES = ['#b6a6ff', '#7db7ff', '#4cc9e0', '#5fd6a0', '#a6d35c', '#ffd166', '#ffa552', '#ff7f6b', '#ff8fb8', '#d18cff', '#0f6f8f', '#2f6b4f', '#8a5a00', '#a63d2f', '#6a4c93', '#5b6472'];
 const PAGES = { home: 'Home', today: 'Home', plan: 'Plan', habits: 'Habits', body: 'Body', meds: 'Meds', year: 'Goals', focus: 'Focus', notes: 'Notes', train: 'Train', games: 'Games', chess: 'Chess', learn: 'Learn', review: 'Review', stats: 'Stats', jobs: 'Jobs', interviews: 'Interviews', results: 'Reports' };
 const EXTRA = { today: 'Medicine, water, your day, and how it’s going', plan: 'The week, the month and your to-dos', habits: 'Today’s ticks, every habit over time, days since', body: 'How you’ve felt, moving, and what goes with what', year: 'Your word, goals, life wheel and projects. Off unless you want it.', focus: 'One thing, with a timer. Off unless you want it.', notes: 'Notes and the mind map' };
@@ -77,7 +77,7 @@ export async function renderSettings(el, params) {
   const shared = sharedSection(field);
   const content = {
     work: [workBox],
-    look: [card(field('Theme', 'Day and Sand are light, the others dark.', h('div', { class: 'theme-picks', role: 'radiogroup', 'aria-label': 'Theme' }, THEMES.map(([id, name]) => h('button', { type: 'button', role: 'radio', class: 'theme-pick', 'data-theme': id, 'aria-checked': String(s.theme === id), onclick: async (e) => { for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); await save({ theme: id }); } }, h('i', {}), name))))), glassCard(save, field, glassWhy, showWhy, s), card(field('Light that follows the day', 'The background is a little brighter in the morning and warmer in the evening. Your theme and colours stay as they are.', toggle('dayLight')), field('Small sounds', 'A soft tick when something is done, a pour for a glass of water. Never for medicine.', toggle('uiSounds'))), info.dev ? card(field('Glass gallery', 'Every material and component, with a frame counter.', h('a', { class: 'btn small', href: '#/dev/glass' }, 'Open'))) : null],
+    look: [card(field('Theme', 'Day and Sand are light, the others dark.', themeRow())), glassCard(save, field, glassWhy, showWhy, s), card(field('Wallpaper', 'Sheets, Dunes and Aurora drift slowly. Still is the picture of before, and Mine is your own.', h('div', { class: 'wall-pick' }, wallRow(), s.wallPicture ? h('button', { class: 'btn small', type: 'button', onclick: async () => { try { await window.api.pickWallpaper(); } catch (err) { toast(err.message.replace(/^.*?Error: /, ''), 5000); } } }, 'Another picture') : null)), field('Movement', 'While I use it: it rests when Forty is behind another window, on battery, and in games.', moveRow())), card(field('Light that follows the day', 'The background is a little brighter in the morning and warmer in the evening. Your theme and colours stay as they are.', toggle('dayLight')), field('Small sounds', 'A soft tick when something is done, a pour for a glass of water. Never for medicine.', toggle('uiSounds'))), info.dev ? card(field('Glass gallery', 'Every material and component, with a frame counter.', h('a', { class: 'btn small', href: '#/dev/glass' }, 'Open'))) : null],
     personal: [personalSection(save, field)],
     bar: [barSection(save)],
     life: [life],

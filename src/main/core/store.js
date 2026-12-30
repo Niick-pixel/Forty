@@ -6,6 +6,7 @@ const { LOOK, cleanLook, cleanNav, cleanBoards, cleanSetups, fullNav } = require
 
 const THEMES = ['night', 'dusk', 'forest', 'sand', 'day'];
 const GLASS = ['auto', 'full', 'balanced', 'off'];
+const WALLPAPERS = ['sheets', 'dunes', 'aurora', 'still', 'own']; const WALL_MOVES = ['use', 'always', 'still'];
 const SOUNDS = ['chime', 'bell', 'marimba', 'soft', 'none'];
 const DIFFICULTY_MODES = ['adaptive', 'easy', 'medium', 'hard', 'expert'];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -54,6 +55,9 @@ const DEFAULTS = {
   smallTop: true, // it stays above other windows
   smallNames: false, // it says which medicine is next, not only when
   smallAt: null, // where you put it: { x, y }
+  wallpaper: 'sheets', // sheets | dunes | aurora | still | own
+  wallMove: 'use', // use (while Forty is in front, not on battery) | always | still
+  wallPicture: 0, // when you picked your own picture; the file is wallpaper.jpg next to this one
   dayLight: false, // the background gets brighter in the morning and warmer in the evening
   uiSounds: false, // soft sounds for a tick and a glass of water
   gameSounds: true, // tones in games like Simon
@@ -106,6 +110,8 @@ function sanitize(partial) {
     if (!(k in DEFAULTS)) continue;
     switch (k) {
       case 'glass': if (GLASS.includes(v)) out[k] = v; break;
+      case 'wallpaper': if (WALLPAPERS.includes(v)) out[k] = v; break;
+      case 'wallMove': if (WALL_MOVES.includes(v)) out[k] = v; break;
       case 'look': out[k] = v; break; // merged with what's there in set()
       case 'nav': out[k] = cleanNav(v); break;
       case 'boards': out[k] = cleanBoards(v); break;
@@ -197,7 +203,7 @@ function clampInt(v, min, max) {
 }
 
 // These belong to one computer; everything else is shared with your other ones (core/sync, gym/shared.js).
-const OF_THIS_PC = ['glass', 'windowBounds', 'small', 'smallTop', 'smallNames', 'smallAt', 'trayIcon', 'launchAtLogin', 'closeAction', 'persistNotice', 'trayNoticeShown', 'relaunchHidden',
+const OF_THIS_PC = ['glass', 'wallMove', 'wallPicture', 'windowBounds', 'small', 'smallTop', 'smallNames', 'smallAt', 'trayIcon', 'launchAtLogin', 'closeAction', 'persistNotice', 'trayNoticeShown', 'relaunchHidden',
   'dailyReminderTime', 'habitDefaults', 'bar', 'welcomed', 'knowsName', 'lastSeenVersion', 'taskbarProgress', 'safeMaximize', 'allowFullscreen', 'offlineMode', 'aiEnabled', 'autoUpdate', 'reminderVolume'];
 
 class Store {
