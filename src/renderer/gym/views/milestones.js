@@ -4,11 +4,11 @@ import { icon } from '../../ui/icons.js';
 import { pageHead } from '../../ui/board.js';
 import { segmented, nothing, goTo } from '../../ui/kit.js';
 import { shelf as pages } from '../../ui/pages.js';
-import { GAMES } from '../games/registry.js';
+import { BASE } from '../games/registry.js';
 import { LESSONS } from '../academy/lessons.js';
 import { shelf, reachedBy } from '../../../shared/awards.js';
 
-const all = (rec) => ({ ...rec, games: GAMES.length, lessonsAll: LESSONS.length });
+const all = (rec) => ({ ...rec, games: BASE.map((g) => g.meta.id), lessonsAll: LESSONS.length });
 /** The lines for under a result: what this round finished. */
 export const finished = async (at) => reachedBy(all(await window.api.gymRecords()), at);
 

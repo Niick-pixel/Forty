@@ -152,11 +152,43 @@ import { meta as fiveWhys } from './five-whys/logic.js';
 import { meta as preMortem } from './pre-mortem/logic.js';
 import { meta as thoughtExperiments } from './thought-experiments/logic.js';
 import { meta as decisionLab } from './decision-lab/logic.js';
+import { meta as fallingBlocks } from './falling-blocks/logic.js';
+import { meta as brickWall } from './brick-wall/logic.js';
+import { meta as railYard } from './rail-yard/logic.js';
+import { meta as miniGolf } from './mini-golf/logic.js';
+import { meta as bubbleCannon } from './bubble-cannon/logic.js';
+import { meta as holdTheRoad } from './hold-the-road/logic.js';
+import { meta as deepCave } from './deep-cave/logic.js';
+import { meta as lanternMaze } from './lantern-maze/logic.js';
+import { meta as shortOrders } from './short-orders/logic.js';
+import { meta as fiveDice } from './five-dice/logic.js';
+import { meta as lemonadeStand } from './lemonade-stand/logic.js';
+import { meta as smallTown } from './small-town/logic.js';
+import { meta as borderRun } from './border-run/logic.js';
+import { meta as mahjongTiles } from './mahjong-tiles/logic.js';
+import { RETIRED } from '../../../shared/retired.js';
 import { TATHAM } from './tatham/logic.js';
 
 const G = (meta, load) => ({ meta, load });
 
-export const GAMES = [
+/** Every game there ever was, the put-away ones too: old rounds, playlists and seed codes still need them. */
+export const ALL = [
+  // the long ones: moving, building, exploring
+  G(fallingBlocks, () => import('./falling-blocks/index.js')),
+  G(brickWall, () => import('./brick-wall/index.js')),
+  G(railYard, () => import('./rail-yard/index.js')),
+  G(miniGolf, () => import('./mini-golf/index.js')),
+  G(bubbleCannon, () => import('./bubble-cannon/index.js')),
+  G(holdTheRoad, () => import('./hold-the-road/index.js')),
+  G(deepCave, () => import('./deep-cave/index.js')),
+  G(lanternMaze, () => import('./lantern-maze/index.js')),
+  G(shortOrders, () => import('./short-orders/index.js')),
+  G(fiveDice, () => import('./five-dice/index.js')),
+  G(lemonadeStand, () => import('./lemonade-stand/index.js')),
+  G(smallTown, () => import('./small-town/index.js')),
+  G(borderRun, () => import('./border-run/index.js')),
+  G(mahjongTiles, () => import('./mahjong-tiles/index.js')),
+
   // attention and speed
   G(stroop, () => import('./stroop/index.js')),
   G(schulte, () => import('./schulte/index.js')),
@@ -323,7 +355,17 @@ export const GAMES = [
   ...TATHAM.map((t) => G(t.meta, () => import('./tatham/index.js'))),
 ];
 
-export const byId = (id) => GAMES.find((g) => g.meta.id === id) || null;
+/** The list as it ships. The daily five and the paths use this one, so they don't change with your own choice. */
+export const BASE = ALL.filter((g) => !(g.meta.id in RETIRED));
+/** The list before 4.2. Path levels you finished with it stay finished. */
+export const BEFORE = ALL.slice(ALL.findIndex((g) => g.meta.id === 'stroop'));
+/** The games you're offered: the list as it ships, with what you brought back and without what you put away. */
+export const GAMES = [...BASE];
+export function choose({ gamesBack = [], gamesAway = [] }) { GAMES.splice(0, GAMES.length, ...ALL.filter(({ meta: { id } }) => (id in RETIRED ? gamesBack.includes(id) : !gamesAway.includes(id)))); }
+/** The Daily Mix ends with one of these and chess has a page of its own, so they stay; and every skill keeps five games. */
+export const canGo = (id) => { const g = byId(id); return GAMES.includes(g) && !['explain-back', 'chess-engine'].includes(id) && GAMES.filter((x) => x.meta.skills[0] === g.meta.skills[0]).length > 5; };
+
+export const byId = (id) => ALL.find((g) => g.meta.id === id) || null;
 
 export function searchGames(query) {
   const q = query.trim().toLowerCase();

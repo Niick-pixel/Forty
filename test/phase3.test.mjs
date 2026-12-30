@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { Chess } from 'chess.js';
 import { makeRng } from '../src/shared/rng.js';
 import { validateMeta } from '../src/shared/game-contract.js';
-import { GAMES } from '../src/renderer/gym/games/registry.js';
+import { ALL, GAMES } from '../src/renderer/gym/games/registry.js';
 import * as zebra from '../src/renderer/gym/games/zebra/logic.js';
 import * as knights from '../src/renderer/gym/games/knights/logic.js';
 import * as kakuro from '../src/renderer/gym/games/kakuro/logic.js';
@@ -53,9 +53,9 @@ const keywords = json('assets/keywords.json');
 
 test('catalog: 60+ game types, unique ids, every meta valid', () => {
   assert.ok(GAMES.length >= 60, `${GAMES.length} games`);
-  const ids = GAMES.map((g) => g.meta.id);
+  const ids = ALL.map((g) => g.meta.id);
   assert.equal(new Set(ids).size, ids.length);
-  for (const g of GAMES) assert.deepEqual(validateMeta(g.meta), [], g.meta.id);
+  for (const g of ALL) assert.deepEqual(validateMeta(g.meta), [], g.meta.id);
 });
 
 test('zebra: every grid has exactly one solution', () => {

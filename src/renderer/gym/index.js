@@ -1,6 +1,6 @@
 // The Gym space: its pages, its navigation and its search.
 import { h } from '../ui/dom.js';
-import { searchGames } from './games/registry.js';
+import { searchGames, choose } from './games/registry.js';
 import { renderHome } from './views/home.js';
 import { renderTrain } from './views/train.js';
 import { renderMix } from './views/mix.js';
@@ -18,6 +18,9 @@ import { renderFive } from './views/five.js';
 import { renderPaths, renderPath } from './views/paths.js';
 import { renderMilestones } from './views/milestones.js';
 import { renderAcademy, renderLesson } from './views/academy.js';
+
+/** Which games are in the list is your choice. Called with your settings at the start and after each change. */
+export const settled = choose;
 
 export const nav = [
   { id: 'home', label: 'Home', href: '#/gym/home' },

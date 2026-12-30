@@ -88,6 +88,8 @@ const DEFAULTS = {
   showStreaks: true,
   restDaysPerWeek: 1, // days off that don't break a streak (rolling 7 days)
   favourites: [], // game ids, for the Games page
+  gamesBack: [], // games 4.2 put away that you want in the list again
+  gamesAway: [], // games you put away yourself
   checkinCountAsked: false, // Train asked once how many check-ins a day to keep
   playlists: [], // your own game lists: [{ id, name, games: [gameId] }]
 
@@ -148,7 +150,7 @@ function sanitize(partial) {
           }
         }
         break;
-      case 'favourites':
+      case 'favourites': case 'gamesBack': case 'gamesAway':
         if (Array.isArray(v)) out[k] = [...new Set(v.filter((g) => typeof g === 'string' && /^[a-z0-9-]{1,40}$/.test(g)))].slice(0, 200);
         break;
       case 'playlists':

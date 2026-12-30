@@ -431,8 +431,8 @@ test('session: finish saves cards once, stats and ratings', async () => {
 test('session: puzzle tie-ins, home extras and suggestions', async () => {
   const { s } = sessionRig();
   assert.equal(s.puzzleFor('entropy'), 'mental-math');
-  assert.equal(s.puzzleFor('stroop-effect'), 'stroop');
-  assert.equal(s.puzzleFor('mona-lisa'), 'schulte');
+  assert.equal(s.puzzleFor('stroop-effect'), 'double-task');
+  assert.equal(s.puzzleFor('mona-lisa'), 'what-changed');
   const extras = await s.homeExtras('2026-09-05');
   assert.equal(extras.onThisDay.keywordId, 'voyager-golden-record'); // prefers events linked to the bank
   assert.equal(extras.dailyPuzzle.id, 'K69di');

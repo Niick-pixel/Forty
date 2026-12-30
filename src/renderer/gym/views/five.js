@@ -1,10 +1,10 @@
-// The daily five: five short games, the same for everyone on that date, one try each. Then a medal,
+// The daily five: five games, the same for everyone on that date, one try each. Then a medal,
 // by how you did against yourself, and a calendar of the days you played.
 import { h, fill, toast, pct, plural } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
 import { pageHead } from '../../ui/board.js';
 import { pill, iconButton } from '../../ui/kit.js';
-import { GAMES, byId } from '../games/registry.js';
+import { BASE, BEFORE, byId } from '../games/registry.js';
 import { gameCover } from '../cover.js';
 import { mountGame } from './play.js';
 import { SKILL_LABELS } from '../../../shared/game-contract.js';
@@ -14,7 +14,12 @@ import { fiveFor, usual, against, medal, shareText } from '../../../shared/daily
 
 const HOW = ['Below your average', 'About your average', 'Better than your average']; const MEDAL = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
 const long = (d) => new Date(`${d}T12:00`).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
-export const todaysFive = (date = localDateKey()) => fiveFor(date, GAMES.map((g) => g.meta));
+const set = (date, games, longest) => fiveFor(date, games.map((g) => g.meta), longest);
+/** Today's games. A five you began before an update goes on with the games it began with. */
+export function todaysFive(date = localDateKey(), begun = []) {
+  const now = set(date, BASE); if (begun.every((r) => now.some((s) => s.gameId === r.gameId))) return now;
+  const old = set(date, BEFORE, 200); return begun.every((r) => old.some((s) => s.gameId === r.gameId)) ? old : now;
+}
 
 /** A game as a card: its picture, what it is, how it works. */
 export function fiveCard(step, { result = null, how = false, href = null, onclick = null, action = null } = {}) {
@@ -41,8 +46,8 @@ function month(days, today, at, move) {
 }
 
 export async function renderFive(view, params) {
-  const date = localDateKey(); const plan = todaysFive(date); const page = h('div', { class: 'page wide fills five-page' }); view.append(page);
-  let rec = await window.api.gymRecords(); let stop = () => {}; let at = date.slice(0, 7); let gone = false; const resultOf = (id) => (rec.daily[date] || []).find((r) => r.gameId === id) || null;
+  const date = localDateKey(); const page = h('div', { class: 'page wide fills five-page' }); view.append(page);
+  let rec = await window.api.gymRecords(); const plan = todaysFive(date, rec.daily[date]); let stop = () => {}; let at = date.slice(0, 7); let gone = false; const resultOf = (id) => (rec.daily[date] || []).find((r) => r.gameId === id) || null;
 
   function play(step) {
     stop(); fill(page); page.classList.remove('fills', 'wide'); const base = usual(rec.rounds, step.gameId, byId(step.gameId).meta.skills[0]); const left = plan.filter((s) => !resultOf(s.gameId) && s !== step);
@@ -60,7 +65,7 @@ export async function renderFive(view, params) {
       h('div', { class: 'five-row' }, plan.map((s) => { const r = resultOf(s.gameId); return fiveCard(s, { result: r, onclick: r ? null : () => play(s) }); })),
       h('div', { class: 'five-low' }, h('section', { class: 'lg-card five-sum' },
         m ? [h('div', { class: `five-medal ${m}`, 'aria-hidden': 'true' }, icon('spark')), h('div', {}, h('h2', {}, MEDAL[m]), h('p', { class: 'muted' }, m === 'gold' ? 'Better than you usually are.' : m === 'silver' ? 'About as good as you usually are.' : 'Below what you usually manage. All five done, and that’s the point.')), h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: copy }, icon('image'), 'Copy as a picture'), h('button', { class: 'btn', type: 'button', onclick: words }, 'Copy as squares'))]
-          : [h('div', {}, h('h2', {}, mine.length ? `${plural(5 - mine.length, 'game')} to go` : 'Five short games'), h('p', { class: 'muted' }, 'Each one is held against your own average, not anyone else’s. Better gives gold.')), h('button', { class: 'btn primary big-btn', type: 'button', onclick: () => play(next) }, mine.length ? `Go on: ${byId(next.gameId).meta.name}` : 'Start', icon('arrow'))],
+          : [h('div', {}, h('h2', {}, mine.length ? `${plural(5 - mine.length, 'game')} to go` : 'Five games'), h('p', { class: 'muted' }, 'Each one is held against your own average, not anyone else’s. Better gives gold.')), h('button', { class: 'btn primary big-btn', type: 'button', onclick: () => play(next) }, mine.length ? `Go on: ${byId(next.gameId).meta.name}` : 'Start', icon('arrow'))],
         h('p', { class: 'small muted five-count' }, all.length ? `So far: ${count('gold')} gold, ${count('silver')} silver, ${count('bronze')} bronze.` : 'Your medals add up here.')), cal));
   }
   const first = params?.get('go') === '1' && plan.find((s) => !resultOf(s.gameId)); if (first) play(first); else home();

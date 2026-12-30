@@ -1,0 +1,66 @@
+// Games drawn on a canvas, moving or turn by turn. The game's logic changes its own state `s` and
+// knows nothing about the screen; this file does the loop, the keys, the mouse and the pause.
+//   W, H, meta             the size of the picture, in its own units
+//   make(rng, d) → s       tick?(s, dt, held)   60 times a second, dt in seconds, held: a Set of key names
+//   key?(s, name)          one press: left right up down fire, or a letter or number. Returns true if it was used
+//   point?(s, x, y, kind)  the mouse: 'move' 'down' 'up' 'alt'
+//   draw(g, s, C)          C: the theme's colours   hud(s) → [[name, value], …]   say?(s) → text under the picture
+//   over(s) → null | { text, ok, accuracy, performance, score? }     giveUp?(s) → the same, when you stop early
+//   buttons?: [[label, key]]   the same keys as buttons, for the mouse   label(s) → what a screen reader hears
+import { h, fill } from '../../../ui/dom.js';
+import { clock, waits, clamp01 } from './common.js';
+
+const NAMES = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ' ': 'fire', Enter: 'enter' };
+export const PALETTE = ['#4aa8e8', '#f0a020', '#2fb58a', '#d977b0', '#e8623a', '#8a7bf0', '#e6cf3a', '#58c9c9'];
+export function colours() {
+  const css = getComputedStyle(document.body); const v = (n, d) => css.getPropertyValue(n).trim() || d;
+  return { text: v('--text', '#fff'), muted: v('--muted', '#aaa'), accent: v('--accent', '#8af'), ink: v('--accent-ink', '#000'), solid: v('--solid', '#222'), line: v('--line', '#444'), ok: v('--ok', '#7d7'), bad: v('--bad', '#f77'), warn: v('--warn', '#fc7'), font: v('--font', 'sans-serif'), p: PALETTE };
+}
+export const alpha = (hex, a) => `color-mix(in srgb, ${hex} ${Math.round(a * 100)}%, transparent)`;
+export function round(g, x, y, w, hh, r = 4) { g.beginPath(); g.roundRect(x, y, w, hh, r); }
+export function disc(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); }
+export function text(g, t, x, y, size, fill_, align = 'center') { g.font = `600 ${size}px ${text.font || 'sans-serif'}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = fill_; g.fillText(t, x, y); }
+
+export function arcadeGame(G) {
+  return { meta: G.meta, start(root, ctx) {
+    const d = ctx.difficulty; const s = G.make(ctx.rng, d); const time = clock(); const wait = waits(); const held = new Set(); let paused = false; let done = false; let frame = 0; let last = 0; let owed = 0;
+    const canvas = h('canvas', { class: 'arc-pic', tabindex: '0', role: 'img', style: { aspectRatio: `${G.W} / ${G.H}`, '--arc': String(G.W / G.H) } }); const g = canvas.getContext('2d'); const C = colours(); text.font = getComputedStyle(document.body).fontFamily;
+    const hud = h('div', { class: 'arc-hud' }); const msg = h('div', { class: 'g-msg', 'aria-live': 'polite' }); const keys = h('div', { class: 'row arc-keys' }, (G.buttons || []).map(([label, key]) => h('button', { type: 'button', class: 'btn small', tabindex: '-1', onpointerdown: (e) => { e.preventDefault(); held.add(key); press(key); }, onpointerup: () => held.delete(key), onpointerleave: () => held.delete(key) }, label)));
+    const quit = h('button', { type: 'button', class: 'btn small', onclick: () => { if (!done && !paused) finish(G.giveUp?.(s) || { text: 'Not this time.', ok: false, accuracy: 0, performance: 0 }); } }, 'Give up');
+    root.append(h('div', { class: 'g-center arc' }, hud, canvas, msg, h('div', { class: 'row pz-tools' }, keys, quit)));
+    let said = null; let shown = '';
+    function draw() {
+      const w = Math.round((canvas.clientWidth || G.W) * Math.min(2, devicePixelRatio || 1)); if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round((w * G.H) / G.W); }
+      g.setTransform(canvas.width / G.W, 0, 0, canvas.width / G.W, 0, 0); g.clearRect(0, 0, G.W, G.H); g.lineJoin = 'round'; g.lineCap = 'round'; G.draw(g, s, C);
+      const now = G.hud(s); const k = JSON.stringify(now); if (k !== shown) { shown = k; fill(hud, now.map(([a, b]) => h('span', {}, h('small', {}, a), h('b', {}, String(b))))); }
+      const t = G.say?.(s) || ''; if (t !== said) { said = t; if (!done) msg.textContent = t; } canvas.setAttribute('aria-label', G.label?.(s) || G.meta.name);
+    }
+    function after() { if (done) return; draw(); const o = G.over(s); if (o) finish(o); }
+    function finish(o) {
+      done = true; cancelAnimationFrame(frame); time.pause(); held.clear(); draw(); quit.disabled = true; msg.textContent = o.text; msg.className = `g-msg ${o.ok ? 'ok' : ''}`; const performance = clamp01(o.performance);
+      wait.after(2200, () => ctx.onFinish({ score: Math.round(o.score ?? performance * 500 * (1 + d / 5)), accuracy: clamp01(o.accuracy ?? performance), performance, timeMs: time.ms(), difficulty: d }));
+    }
+    function press(name) { if (done || paused) return false; const used = G.key?.(s, name); after(); return used; }
+    const STEP = 1 / 60;
+    function loop(now) { if (done || paused) return; owed = Math.min(0.12, owed + Math.max(0, now - last) / 1000); last = now; while (owed >= STEP && !G.over(s)) { G.tick(s, STEP, held); owed -= STEP; } after(); if (!done && !paused) frame = requestAnimationFrame(loop); }
+    const go = () => { if (G.tick && !done) { last = performance.now(); owed = 0; frame = requestAnimationFrame(loop); } };
+    const nameOf = (e) => NAMES[e.key] || (e.key.length === 1 ? e.key.toLowerCase() : null);
+    const onKey = (e) => {
+      if (paused || done || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, dialog')) return; const name = nameOf(e); if (!name) return;
+      if (e.target.closest?.('button') && (name === 'fire' || name === 'enter')) return; const arrow = e.key.startsWith('Arrow') || name === 'fire'; if (!held.has(name) || !G.tick) { if (press(name) || arrow) e.preventDefault(); } else if (arrow) e.preventDefault(); held.add(name);
+    };
+    const onUp = (e) => { const n = nameOf(e); if (n) held.delete(n); };
+    const spot = (e) => { const r = canvas.getBoundingClientRect(); return [((e.clientX - r.x) / r.width) * G.W, ((e.clientY - r.y) / r.height) * G.H]; };
+    const mouse = (kind) => (e) => { if (done || paused || !G.point) return; if (kind === 'down') { if (e.button) return; canvas.focus({ preventScroll: true }); } const used = G.point(s, ...spot(e), kind); if (kind !== 'move' || (used && !G.tick)) after(); };
+    const move = mouse('move'); const up = mouse('up'); const small = () => { if (!done && !paused) draw(); }; const sizes = new ResizeObserver(small); sizes.observe(canvas);
+    canvas.addEventListener('pointerdown', mouse('down')); canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); mouse('alt')(e); });
+    document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('keydown', onKey); document.addEventListener('keyup', onUp); const blur = () => held.clear(); window.addEventListener('blur', blur);
+    draw(); canvas.focus({ preventScroll: true }); go();
+    return {
+      state: s,
+      pause() { if (paused) return; paused = true; cancelAnimationFrame(frame); time.pause(); wait.pause(); held.clear(); root.style.visibility = 'hidden'; },
+      resume() { if (!paused) return; paused = false; root.style.visibility = ''; wait.resume(); if (!done) { time.resume(); canvas.focus({ preventScroll: true }); go(); } },
+      destroy() { done = true; cancelAnimationFrame(frame); wait.clear(); sizes.disconnect(); document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onUp); window.removeEventListener('blur', blur); },
+    };
+  } };
+}

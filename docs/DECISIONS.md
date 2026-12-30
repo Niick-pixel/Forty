@@ -320,3 +320,14 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **An arranged Today is replaced once**, because the joined page is a different one. The old arrangement is kept, and *Put mine back* restores it.
 - **The list doesn't repeat habits and doses** while they have a card on the page. Take the habits card away and they're in the list again. Medicine always has its card.
 - Tests changed on purpose: the start page and moved links in `routes.test.mjs`; six pages, in `life-back.test.mjs` and `life-paths.test.mjs`; twelve cards and the one-time change of Today, in `life-data.test.mjs`; where *Start* on the morning reminder leads, in `life-simple.test.mjs`; and the page lists and steps of the in-app checks.
+
+## 4.2: Games worth your time
+
+- **53 games are put away, not deleted.** Their code, rounds, ratings, playlists and seed codes stay, and one click brings any of them back. The reason stands in `shared/retired.js` and on the card: guessing words and phrases, clicking fast for under a minute, mostly reading and typing, or too close to another one.
+- **At least five games for each skill stay**, because the mix, the paths and the daily five need a choice.
+- **The daily five uses the list as shipped**, not your own choice, or it wouldn't be the same five for everyone. A five begun before the update goes on with the old list.
+- **A path level you finished stays finished**, also when its games were put away.
+- **A small picture is a photo of the game**, taken by a script that plays it. A drawing could promise something else than what opens. Three games that need the internet and the full chess game keep their drawings.
+- **The new games last two minutes or more**, can be paused, and stop fairly: ending early gives a result for what you did, never a full one.
+- **Every new game is dealt from its seed**, and what can be proved is tested: mahjong deals clear, keys can be reached, trips can be made.
+- Tests changed on purpose: the number of games (176 to 137) in `gym-browse.test.mjs` and the Life check; a photo or a drawing, in `v4.test.mjs`; two old web games lead to other games, in `online.test.js`; Set instead of Stroop, in `phase5-mix.test.mjs`; every game that opens has valid details, in `phase3.test.mjs`. The play check waits longer before it gives up.

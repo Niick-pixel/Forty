@@ -1,0 +1,17 @@
+import { meta, make, tick, key, over, hit, still, boxes, total, parOf, W, H, R, CUP } from './logic.js';
+import { arcadeGame, round, alpha, disc } from '../_engine/arcade.js';
+
+export { meta };
+const REACH = 150; const shot = (s) => { const dx = s.ball.x - s.pull[0]; const dy = s.ball.y - s.pull[1]; return [Math.atan2(dy, dx), Math.min(1, Math.hypot(dx, dy) / REACH)]; };
+export const game = arcadeGame({ meta, W, H, make, tick, key, over, giveUp: (s) => over(s, true), buttons: [['Left', 'left'], ['Right', 'right'], ['Harder', 'up'], ['Softer', 'down'], ['Hit', 'fire']],
+  hud: (s) => { const n = Math.min(s.at + 1, s.holes.length); const by = total(s) - parOf(s); return [['Hole', `${n} of ${s.holes.length}`], ['Par', s.holes[n - 1].par], ['Strokes', s.strokes], ['So far', s.cards.length ? (by > 0 ? `+${by}` : by === 0 ? 'par' : by) : '–']]; }, say: (s) => s.text || (still(s) ? 'Pull back from the ball and let go.' : ''),
+  point(s, x, y, kind) { if (kind === 'down') { if (!still(s) || Math.hypot(x - s.ball.x, y - s.ball.y) > 70) return false; s.pull = [x, y]; return true; } if (kind === 'move') { if (s.pull) s.pull = [x, y]; return Boolean(s.pull); } if (kind === 'up' && s.pull) { const [a, p] = shot(s); s.pull = null; if (p > 0.06) { s.turn = a; hit(s, a, p); } return true; } return false; },
+  draw(g, s, C) {
+    const o = s.holes[Math.min(s.at, s.holes.length - 1)]; g.save(); round(g, 0, 0, W, H, 16); g.clip(); g.fillStyle = `color-mix(in srgb, #3f9d5c 62%, ${C.solid})`; g.fillRect(0, 0, W, H); g.fillStyle = 'rgb(255 255 255 / .045)'; for (let i = 0; i < 12; i += 2) g.fillRect(i * 60, 0, 60, H);
+    g.fillStyle = '#d9b978'; for (const q of o.sand) { round(g, ...q, 22); g.fill(); } g.fillStyle = '#3f8fd0'; for (const q of o.water) { round(g, ...q, 16); g.fill(); g.strokeStyle = 'rgb(255 255 255 / .35)'; g.lineWidth = 2; for (let i = 0; i < 3; i++) { const y = q[1] + (q[3] * (i + 1)) / 4 + Math.sin(s.t * 1.5 + i) * 3; g.beginPath(); g.moveTo(q[0] + 16, y); g.quadraticCurveTo(q[0] + q[2] / 2, y + 7, q[0] + q[2] - 16, y); g.stroke(); } }
+    g.fillStyle = '#12261a'; disc(g, ...o.cup, CUP); g.fill(); g.strokeStyle = '#f4f4f0'; g.lineWidth = 3; g.beginPath(); g.moveTo(...o.cup); g.lineTo(o.cup[0], o.cup[1] - 48); g.stroke(); g.fillStyle = '#e8623a'; g.beginPath(); g.moveTo(o.cup[0], o.cup[1] - 49); g.lineTo(o.cup[0] + 26, o.cup[1] - 40); g.lineTo(o.cup[0], o.cup[1] - 30); g.fill();
+    boxes(o, s.t).forEach((q, i) => { const moves = i >= o.walls.length; g.fillStyle = 'rgb(0 0 0 / .25)'; round(g, q[0] + 3, q[1] + 4, q[2], q[3], 5); g.fill(); g.fillStyle = moves ? '#f0a020' : '#8a5a3a'; round(g, ...q, 5); g.fill(); g.fillStyle = 'rgb(255 255 255 / .2)'; round(g, q[0] + 2, q[1] + 2, q[2] - 4, Math.min(4, q[3]), 2); g.fill(); });
+    if (still(s)) { const [a, p] = s.pull ? shot(s) : [s.turn, s.power]; for (let i = 1; i <= 9; i++) { const far = 14 + i * (6 + p * 16); g.fillStyle = `rgb(255 255 255 / ${0.95 - i * 0.08})`; disc(g, s.ball.x + Math.cos(a) * far, s.ball.y + Math.sin(a) * far, 3.4 - i * 0.2); g.fill(); } if (s.pull) { g.strokeStyle = p > 0.8 ? '#e8623a' : '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(s.ball.x, s.ball.y); g.lineTo(s.ball.x - Math.cos(a) * p * REACH, s.ball.y - Math.sin(a) * p * REACH); g.stroke(); } }
+    g.fillStyle = 'rgb(0 0 0 / .3)'; disc(g, s.ball.x + 2, s.ball.y + 3, R); g.fill(); g.fillStyle = '#fff'; disc(g, s.ball.x, s.ball.y, R); g.fill(); g.restore();
+  } });
+export const start = game.start;

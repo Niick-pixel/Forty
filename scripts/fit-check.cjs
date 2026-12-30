@@ -56,7 +56,7 @@ async function go(win) {
     if (pages > 1 || zoom < 1) console.log(`   ${name}: ${pages > 1 ? `${pages} pages` : ''}${zoom < 1 ? ` at ${Math.round(zoom * 100)} %` : ''}`);
   };
   if (WHAT === 'games') {
-    const ids = await js("import('app://mind-gym/gym/games/registry.js').then((m) => m.GAMES.map((g) => g.meta.id))"); const only = process.env.ONLY?.split(',');
+    const ids = await js("import('app://mind-gym/gym/games/registry.js').then((m) => m.ALL.map((g) => g.meta.id))"); const only = process.env.ONLY?.split(',');
     for (const id of ids.filter((x, i) => (only ? only.includes(x) : i % OF === PART - 1))) {
       await js(`location.hash = '#/gym/play/${id}?d=${process.env.LEVEL || 5}&seed=fit1'; 0`); await wait(320); await look(`${id} intro`);
       await js("document.querySelector('.play-stage .btn.primary')?.click(); 0"); await wait(id.startsWith('tatham') ? 900 : 420); await look(id);
