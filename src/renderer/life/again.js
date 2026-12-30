@@ -4,7 +4,6 @@ import { sheet, checkCircle, nothing, pill, segmented, ring } from '../ui/kit.js
 import { icon } from '../ui/icons.js';
 import { pageHead } from '../ui/board.js';
 import { act, field, reason, undoToast, nice } from './forms.js';
-import { todoTabs } from './todo.js';
 import { byAisle } from '../../shared/aisles.js';
 import { keyOf } from '../../shared/recurrence.js';
 
@@ -25,11 +24,11 @@ function againForm(l = null) {
     h('div', { class: 'actions' }, l?.id ? h('button', { class: 'btn', type: 'button', style: { marginRight: 'auto' }, onclick: act(async () => { await life.archiveAgain(l.id); close(); undoToast(`“${l.name}” is gone from here.`, () => life.archiveAgain(l.id, false)); }) }, 'Remove') : null, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn primary', type: 'submit' }, l?.id ? 'Save' : 'Create'))), { label: 'A list to use again' });
 }
 
-export function renderAgain(view, params) {
+export function renderAgain(view, params, tabs) {
   let gone = false; let d = null; let at = params?.get('id') || null; let sig = '';
   const side = h('section', { class: 'lg-card again-side', 'aria-label': 'Your lists' }); const main = h('section', { class: 'lg-card again-main', 'aria-label': 'The list' });
   const make = act(async () => { const id = await againForm(); if (id) { at = id; draw(true); } });
-  view.append(h('div', { class: 'life fills again' }, pageHead('Lists you use again', 'Written once, fresh every time.', todoTabs('again'), pill('New list', make, { ic: 'plus' })), h('div', { class: 'again-grid' }, side, main)));
+  view.append(h('div', { class: 'life fills again' }, pageHead('Lists you use again', 'Written once, fresh every time.', tabs, h('a', { class: 'btn small', href: '#/life/plan?view=todo' }, 'Back to to-dos'), pill('New list', make, { ic: 'plus' })), h('div', { class: 'again-grid' }, side, main)));
   const ready = () => READY.filter(([n]) => !d.lists.some((l) => l.name === n)).map(([name, ic, shop, items]) => h('button', { class: 'chip', type: 'button', onclick: act(async () => { at = await life.saveAgain({ name, icon: ic, shop, items }); draw(true); }) }, icon(ic), name));
 
   function paintMain(l) {

@@ -5,12 +5,13 @@ export const BACKDROPS = [['forty', 'Forty'], ['colour', 'One colour'], ['plain'
 export const TYPES = [['forty', 'Forty'], ['system', 'System'], ['serif', 'Serif'], ['rounded', 'Rounded'], ['mono', 'Mono']];
 export const LOOK = { accentLife: '', accentGym: '', backdrop: 'forty', clarity: 85, radius: 100, space: 100, size: 100, type: 'forty' };
 const RANGE = { clarity: [0, 100], radius: [20, 160], space: [60, 160], size: [85, 125] };
-export const NAV = { life: ['home', 'today', 'todo', 'plan', 'habits', 'body', 'meds', 'year', 'focus', 'notes'], gym: ['home', 'train', 'games', 'chess', 'learn', 'review', 'stats'] };
+export const NAV = { life: ['today', 'plan', 'habits', 'body', 'meds', 'notes', 'year', 'focus'], gym: ['home', 'train', 'games', 'chess', 'learn', 'review', 'stats'] };
 export const ALWAYS = ['today', 'train']; // can be moved, not taken out of the bar
-/** The short bar of 3.1, one of the three you can choose from. A page that's off is only out of the bar. */
-export const SHORT = ['today', 'todo', 'plan', 'body', 'meds'];
-const NOW = { week: 'plan', calendar: 'plan', maps: 'notes', projects: 'year', cards: 'today', me: 'body' }; // pages that became part of another one
-const HOST = { maps: 'notes', projects: 'year', cards: 'today' }; // these only move in: where the page they joined is in the list, it stays there
+/** Pages you can switch on in Settings. Until you do, nothing in Life leads to them. */
+export const OPTIONAL = ['year', 'focus'];
+const NOW = { week: 'plan', calendar: 'plan', maps: 'notes', projects: 'year', cards: 'today', me: 'body', home: 'today', todo: 'plan' }; // pages that became part of another one
+const HOST = { maps: 'notes', projects: 'year', cards: 'today', home: 'today', todo: 'plan' }; // these only move in: where the page they joined is in the list, it stays there
+const BEFORE = ['home', 'todo', 'week', 'cards']; // a list with one of these is from before 4.1
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 export function cleanLook(v, base = LOOK) {
@@ -26,25 +27,20 @@ export function cleanLook(v, base = LOOK) {
 export function cleanNav(v) {
   const out = {};
   for (const [space, ids] of Object.entries(NAV)) {
-    const seen = new Map(); const had = Array.isArray(obj(v)[space]) ? v[space] : []; const list = [];
+    const seen = new Map(); const had = Array.isArray(obj(v)[space]) ? v[space] : []; const list = []; const old = space === 'life' && had.some((x) => BEFORE.includes(x?.id));
     for (const n of had) {
       const id = NOW[n?.id] && !(HOST[n.id] && had.some((x) => x?.id === HOST[n.id])) ? NOW[n.id] : n?.id; if (!ids.includes(id)) continue;
       if (!seen.has(id)) { seen.set(id, { id, off: Boolean(n.off) && !ALWAYS.includes(id) }); list.push(seen.get(id)); } else if (id !== n.id && !n.off) seen.get(id).off = false; // one of the two was in the bar, so it stays
     }
-    ids.forEach((id, i) => { if (!seen.has(id)) list.splice(i, 0, { id, off: false }); });
+    ids.forEach((id, i) => { if (!seen.has(id)) list.splice(i, 0, { id, off: space === 'life' && OPTIONAL.includes(id) }); });
+    if (old) { for (const n of list) if (OPTIONAL.includes(n.id)) n.off = true; if (had.some((x) => x?.id === 'todo' && !x.off)) list.find((n) => n.id === 'plan').off = false; } // 4.1 took Goals and Focus out of the bar, once
     out[space] = list;
   }
   return out;
 }
 
-/** All ten pages in their usual order. Gym keeps its own. */
-export const fullNav = (nav) => ({ ...cleanNav(nav), life: NAV.life.map((id) => ({ id, off: false })) });
-
-/** The five pages first, the others switched off in the order they had. Gym keeps its own. */
-export function shortNav(nav) {
-  const life = cleanNav(nav).life; const rest = life.filter((n) => !SHORT.includes(n.id));
-  return { ...cleanNav(nav), life: [...SHORT.map((id) => ({ id, off: false })), ...rest.map((n) => ({ id: n.id, off: true }))] };
-}
+/** All six pages in their usual order. Gym keeps its own. */
+export const fullNav = (nav) => ({ ...cleanNav(nav), life: NAV.life.map((id) => ({ id, off: OPTIONAL.includes(id) })) });
 
 export const COLS = 20;
 /** A list of cards: [{ id, w, h }]. w in twentieths of the page, h in rows; h 0 fits the content. */
@@ -54,13 +50,15 @@ export function cleanBoard(v) {
   return v.filter((c) => typeof c?.id === 'string' && /^[a-z0-9-]{1,30}$/.test(c.id) && !seen.has(c.id) && seen.add(c.id)).slice(0, 40)
     .map((c) => ({ id: c.id, w: Math.min(COLS, Math.max(4, Math.round(Number(c.w)) || 5)), h: Math.min(40, Math.max(0, Math.round(Number(c.h)) || 0)) }));
 }
-/** Today: the day in the middle, the glass of water next to it, and around them what you tap. The rest is one page further. */
-export const TODAY = [['hero', 4, 4], ['plan', 8, 13], ['meds', 4, 4], ['sleep', 4, 5], ['water', 4, 9], ['habits', 4, 8], ['three', 4, 6], ['tomorrow', 4, 6], ['checkin', 4, 5], ['line', 4, 4], ['dump', 8, 4],
-  ['list', 5, 17], ['reading', 8, 9], ['move', 7, 9], ['streaks', 8, 8], ['year', 7, 8]].map(([id, w, h]) => ({ id, w, h }));
-export const BOARDS = ['life-home', 'life-today', 'life-habits', 'life-body', 'life-calendar', 'life-year', 'gym-home', 'gym-stats'];
+/** Today: medicine and water first, what you have to do in the middle. How it's going is one page further. */
+export const TODAY = [['meds', 5, 5], ['plan', 9, 17], ['hero', 6, 5], ['water', 5, 12], ['habits', 6, 7], ['three', 6, 5],
+  ['trend', 10, 9], ['score', 5, 9], ['dates', 5, 9], ['week', 7, 8], ['heat', 8, 8], ['memory', 5, 8]].map(([id, w, h]) => ({ id, w, h }));
+export const BOARDS = ['life-home', /* until 4.0; kept, not shown */ 'life-today', 'life-habits', 'life-body', 'life-calendar', 'life-year', 'gym-home', 'gym-stats'];
+const ONE = { sleepline: 'over', mood: 'over', energy: 'over', waterline: 'over', moveline: 'over', affects: 'goes' }; // cards of Body that became one in 4.1
+const joined = (b) => (Array.isArray(b) ? b.filter((c) => c?.id !== 'feel').map((c) => (ONE[c?.id] ? { ...c, id: ONE[c.id], w: Math.max(10, Number(c.w) || 0) } : c)) : b);
 export function cleanBoards(v) {
   const out = {};
-  for (const id of BOARDS) { const b = cleanBoard(obj(v)[id]); if (b) out[id] = b; }
+  for (const id of BOARDS) { const b = cleanBoard(id === 'life-body' ? joined(obj(v)[id]) : obj(v)[id]); if (b) out[id] = b; }
   return out;
 }
 

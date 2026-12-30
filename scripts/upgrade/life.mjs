@@ -26,8 +26,9 @@ for (const tag of FROM) {
     for (const [t, list] of Object.entries(before)) {
       if (t === 'app_log') continue; // what the app itself did, trimmed as it goes
       if (!after[t]) { lost.push(`table ${t}`); continue; }
-      const cols = Object.keys(list[0] || {}); const left = new Map(); for (const r of after[t]) { const k = JSON.stringify(cols.map((c) => r[c])); left.set(k, (left.get(k) || 0) + 1); }
-      for (const r of list) { const k = JSON.stringify(cols.map((c) => r[c])); if (left.get(k)) left.set(k, left.get(k) - 1); else lost.push(`${t} ${k.slice(0, 160)}`); }
+      const log = (r) => t === 'settings' && r.key === 'nags'; // when each reminder last came: it goes on counting, so it only has to be there
+      const cols = Object.keys(list[0] || {}); const left = new Map(); for (const r of after[t]) { const k = JSON.stringify(cols.map((c) => (log(r) && c === 'value_json' ? '' : r[c]))); left.set(k, (left.get(k) || 0) + 1); }
+      for (const r of list) { const k = JSON.stringify(cols.map((c) => (log(r) && c === 'value_json' ? '' : r[c]))); if (left.get(k)) left.set(k, left.get(k) - 1); else lost.push(`${t} ${k.slice(0, 160)}`); }
     }
     const used = Object.entries(before).filter(([, l]) => l.length); const n = used.reduce((s, [, l]) => s + l.length, 0); bad += lost.length + b.problems.length;
     console.log(`${lost.length || b.problems.length ? 'BAD ' : 'same'} ${tag}: ${n} rows in ${used.length} tables (${used.map(([t, l]) => `${t} ${l.length}`).join(', ')})`); for (const x of [...lost, ...b.problems].slice(0, 12)) console.log(`     ${x}`);

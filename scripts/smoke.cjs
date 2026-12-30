@@ -22,7 +22,7 @@ if (process.env.SMOKE_DAMAGE) { // see what you'd see after a disk problem
   fs.writeFileSync(path.join(dir, 'life.db'), 'this is not a database at all, only text');
 }
 const pages = process.argv.slice(2).filter((a) => a.startsWith('/'));
-const PAGES = pages.length ? pages : ['/', '/dev/glass', '/life/today', '/life/todo', '/life/habits', '/life/body', '/life/cards', '/life/me', '/life/week', '/life/calendar', '/life/plan', '/life/projects', '/life/review', '/life/new-year', '/life/story', '/gym/five', '/gym/train/paths', '/gym/train/path/logic', '/gym/stats/milestones', '/life/focus', '/life/year', '/life/morning', '/gym/home', '/life/meds', '/gym/train', '/games', '/play/sudoku', '/chess', '/keywords', '/map', '/watch', '/learned', '/keyword/entropy', '/review', '/cards', '/stats', '/mix', '/marathon', '/playlists', '/skill/logic', '/settings', '/settings/personal', '/licenses', '/whats-new'];
+const PAGES = pages.length ? pages : ['/', '/dev/glass', '/life/today', '/life/plan?view=todo', '/life/habits', '/life/body', '/life/cards', '/life/me', '/life/week', '/life/calendar', '/life/plan', '/life/projects', '/life/review', '/life/new-year', '/life/story', '/gym/five', '/gym/train/paths', '/gym/train/path/logic', '/gym/stats/milestones', '/life/focus', '/life/year', '/life/morning', '/gym/home', '/life/meds', '/gym/train', '/games', '/play/sudoku', '/chess', '/keywords', '/map', '/watch', '/learned', '/keyword/entropy', '/review', '/cards', '/stats', '/mix', '/marathon', '/playlists', '/skill/logic', '/settings', '/settings/personal', '/licenses', '/whats-new'];
 const problems = [];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 setTimeout(() => { console.error('smoke: took too long'); app.exit(2); }, 100 * 1000);
@@ -47,7 +47,7 @@ async function walk(win) {
     const state = await win.webContents.executeJavaScript('({ hash: location.hash, space: document.documentElement.dataset.space, text: document.getElementById("view").innerText.length, broken: /Something went wrong|Page not found/.test(document.getElementById("view").innerText), wide: document.getElementById("view").scrollWidth > innerWidth })');
     if (state.broken || !state.text) problems.push(`${p}: empty or broken`);
     if (state.wide) problems.push(`${p}: scrolls sideways`);
-    const name = p === '/' ? 'today' : p.slice(1).replace(/\//g, '-');
+    const name = (p === '/' ? 'today' : p.slice(1).replace(/\//g, '-')).replace(/[<>:"|?*=]/g, '-'); // Windows allows none of these in a file name
     fs.writeFileSync(path.join(OUT, `${name}.png`), (await win.webContents.capturePage()).toPNG());
     // long pages: also save what is further down (SMOKE_SCROLL=how many screens)
     for (let i = 1; i <= Number(process.env.SMOKE_SCROLL || 0); i++) {
@@ -75,9 +75,9 @@ async function driveShell(win) {
   await press('Tab', ['control']);
   await expect('Ctrl+Tab opens Life', 'location.hash.startsWith("#/life/") && document.documentElement.dataset.space', 'life');
   await press('5', ['control']);
-  await expect('Ctrl+5 opens the fifth page in the bar', 'location.hash', '#/life/habits');
+  await expect('Ctrl+5 opens the fifth page in the bar', 'location.hash.split("?")[0]', '#/life/meds');
   await press('0', ['control']);
-  await expect('Ctrl+0 the tenth', 'location.hash.split("?")[0]', '#/life/notes');
+  await expect('Ctrl+0 is the tenth, and with six pages it does nothing', 'location.hash.split("?")[0]', '#/life/meds');
   await press('Tab', ['control']);
   await expect('Ctrl+Tab returns to the page left in Gym', 'location.hash', '#/gym/stats');
   await go('#/play/stroop?d=3&seed=abc');

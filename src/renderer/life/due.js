@@ -1,15 +1,17 @@
-// What is due today and has a page of its own, as a button next to the title: on Home and on Today.
+// What is due today, as a button next to the title.
 import { pill } from '../ui/kit.js';
+import { act } from './forms.js';
+import { openCheckin } from './checkin.js';
+import { pageOn } from '../state.js';
 
-const life = window.api.life;
-const hour = () => new Date().getHours();
 
-/** Until it's done, the morning check-in stays one click away. */
-export function morningPill() { const b = pill('Morning check-in', () => { location.hash = '#/life/morning'; }, { cls: hour() < 12 ? 'now' : '' }); b.hidden = true; life.morningDue().then((on) => { b.hidden = !on; }).catch(() => {}); return b; }
-export function reviewPill() { const b = pill('Weekly review', () => { location.hash = '#/life/review'; }, { cls: 'now' }); b.hidden = true; return b; }
+/** The check-in is always one tap away, and stands out until you did it. */
+function checkinPill() { const b = pill('Check-in', act(() => openCheckin()), { ic: 'heart' }); b.mark = (d) => b.classList.toggle('now', Boolean(d.canCheckIn)); return b; }
+function reviewPill() { const b = pill('Weekly review', () => { location.hash = '#/life/review'; }, { cls: 'now' }); b.hidden = true; return b; }
 
-/** The same three for Today, twice: next to the title, and in the plan card where a low window has no room for that row. */
+/** The same three, twice: next to the title, and in the plan card where a low window has no room for that row. */
 export function dueSet() {
   const review = reviewPill(); const year = pill('', () => { location.hash = '#/life/new-year'; }); year.hidden = true;
-  return { all: [morningPill(), review, year], show(d) { review.hidden = !d.review; year.hidden = !d.newYear || Boolean(d.back); if (d.newYear) year.textContent = `Set up ${d.newYear.year}`; } };
+  const checkin = checkinPill();
+  return { all: [checkin, review, year], show(d) { checkin.mark(d); review.hidden = !d.review; year.hidden = !pageOn('year') || !d.newYear || Boolean(d.back); if (d.newYear) year.textContent = `Set up ${d.newYear.year}`; } };
 }

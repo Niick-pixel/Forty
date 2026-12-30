@@ -19,7 +19,7 @@ export function accelerator(e) {
 
 export function lifeOptions(d, cap, morning = null) {
   const life = window.api.life;
-  const { me, goals } = d; morning?.setAttribute('aria-label', 'Morning check-in');
+  const { me, goals } = d; morning?.setAttribute('aria-label', 'Daily check-in');
   const row = (name, hint, ...controls) => h('div', { class: 'field' }, h('div', {}, name, hint ? h('div', { class: 'hint' }, hint) : null), h('div', { class: 'row' }, controls));
   const time = (key, label) => h('input', { type: 'time', value: me[key] || '', 'aria-label': label, onchange: act((e) => life.me({ [key]: e.target.value })) });
   const num = (key, label, scale = 1, attrs = {}) => h('input', { type: 'number', value: goals[key] / scale, 'aria-label': label, style: { width: '86px' }, ...attrs, onchange: act((e) => life.goals({ [key]: Number(e.target.value) * scale })) });
@@ -30,7 +30,7 @@ export function lifeOptions(d, cap, morning = null) {
     onkeydown: act(async (e) => { if (e.key === 'Tab') return; e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') { keyBox.blur(); return; } const k = accelerator(e); if (k) { const r = await life.setCaptureKey(k); keyBox.blur(); say(r); if (r.ok) toast(`Quick capture opens with ${keyName(k)}.`); } }) });
   say(cap);
   return h('div', {},
-    morning ? row('Morning check-in', 'Opens the first time you’re in Life each morning.', morning) : null,
+    morning ? row('Daily check-in', 'A small window, the first time you’re in Life that day: how you feel, your energy, how long you slept.', morning) : null,
     row('Your name', 'Only for the greeting.', h('input', { type: 'text', value: me.name, maxlength: 60, 'aria-label': 'Your name', onchange: act((e) => life.me({ name: e.target.value })) })),
     row('You wake up at', null, time('wake', 'Wake time')), row('Bedtime', 'A warning comes 30 minutes before.', time('bed', 'Bedtime'), level('bedLevel', 4, 'Bedtime reminder')),
     row('Water', 'Spread over the hours you’re awake. It reminds you when you’re two glasses behind.', h('button', { class: 'btn small', type: 'button', onclick: act(() => drinkSettings(d)) }, 'Sizes, goal and coffee'), level('waterLevel', 3, 'Water reminder')),
@@ -42,10 +42,4 @@ export function lifeOptions(d, cap, morning = null) {
     row('Tick habits after training', 'Only for habits where you set the minutes. This is the one place where Gym touches Life.', h('input', { type: 'checkbox', class: 'switch', checked: me.gymTick, 'aria-label': 'Tick habits after training', onchange: act((e) => life.me({ gymTick: e.target.checked })) })),
     row('Quick capture', 'Opens a line from anywhere in Windows. Click and press the keys you want.', keyBox, h('button', { class: 'btn small', type: 'button', onclick: act(async () => say(await life.setCaptureKey(''))) }, 'Turn off'), state),
     h('div', { class: 'field cal-field' }, h('div', {}, 'Your real calendar', h('div', { class: 'hint' }, 'Google or Outlook, read-only.')), calendarBox()));
-}
-
-export async function openOptions() {
-  const life = window.api.life;
-  const [d, cap] = await Promise.all([life.today(), life.captureKey()]);
-  await sheet((close) => [h('h2', {}, 'Goals and reminders'), h('div', { class: 'scroll' }, lifeOptions(d, cap)), h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', autofocus: true, onclick: () => close() }, 'Done'))], { cls: 'wide', label: 'Goals and reminders' });
 }

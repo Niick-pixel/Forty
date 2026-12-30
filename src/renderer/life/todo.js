@@ -1,26 +1,25 @@
-// To-do: everything open, by day, by list or by how long it takes. Drag between the columns, choose several
+// To-do, a part of Plan: everything open, by day, by list or by how long it takes. Drag between the columns, choose several
 // with Shift, and see only what fits into the minutes you have. Everything can be taken back.
 import { h, fill, toast, plural } from '../ui/dom.js';
 import { checkCircle, nothing, segmented, pill, iconButton } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { pageHead } from '../ui/board.js';
-import { act, nice, habitForm, reason, undoToast, howLong } from './forms.js';
+import { act, nice, reason, undoToast, howLong } from './forms.js';
 import { todoSheet, editTodo } from './todo-form.js';
 import { dot, marks, moreOf, listOf, listForm, FIRST, LONG } from './todo-more.js';
-import { renderAgain } from './again.js';
-import { describeRule, addDays } from '../../shared/recurrence.js';
+import { addDays } from '../../shared/recurrence.js';
 
 const life = window.api.life;
-export const todoTabs = (now) => segmented({ label: 'To-dos or lists you use again', options: [['', 'To-dos'], ['again', 'Lists']], value: now, onChange: (v) => { if (v !== now) location.hash = v ? '#/life/todo?view=again' : '#/life/todo'; } });
 const kept = (k, d) => { try { return localStorage.getItem(`todo.${k}`) || d; } catch { return d; } }; const keep = (k, v) => { try { localStorage.setItem(`todo.${k}`, v); } catch { /* fine */ } };
 const FIT = [[15, '15 min'], [30, '30 min'], [60, '1 hour']];
 
-export function renderTodo(view, params) {
-  if (params?.get('view') === 'again') return renderAgain(view, params);
+export function renderTodo(view, params, tabs) {
   let gone = false; let turn = 0; let d = null; let by = kept('by', 'day'); let fits = 0; let only = null; const chosen = new Map(); let last = null; let drag = null;
   const cols = h('div', { class: 'todo-cols' }); const filters = h('div', { class: 'row todo-filter' }); const bar = h('div', { class: 'todo-bar lg-card', role: 'toolbar', 'aria-label': 'What to do with the chosen ones', hidden: true });
   const sort = segmented({ label: 'Sort by', options: [['day', 'By day'], ['list', 'By list'], ['long', 'By length']], value: by, onChange: (v) => { by = v; keep('by', v); clear(); paint(); } });
-  view.append(h('div', { class: 'life fills todo' }, pageHead('To-do', 'Tick it, or tap its name. Shift chooses several, and you can drag them.', todoTabs(''), sort, pill('New', () => todoSheet({}), { ic: 'plus' })), filters, cols, bar));
+  // sorting and filtering stay folded away until you want them
+  let sorting = kept('sorting', '') === '1'; const sortBtn = h('button', { class: 'btn small', type: 'button', onclick: () => { sorting = !sorting; keep('sorting', sorting ? '1' : ''); if (!sorting) { fits = 0; only = null; } clear(); paint(); } }, icon('sliders'), 'Sort and filter');
+  view.append(h('div', { class: 'life fills todo' }, pageHead('To-do', 'Tick it, tap its name to change it, or drag it to another column.', tabs, h('a', { class: 'btn small', href: '#/life/plan?view=lists' }, icon('list'), 'Lists'), sortBtn, pill('New', () => todoSheet({}), { ic: 'plus' })), filters, cols, bar));
 
   // --- rows
   const ref = (r) => ({ kind: r.kind, id: r.id, ...(r.date && { date: r.date }) }); const keyOf = (r) => `${r.kind}:${r.id}${r.date ? `:${r.date}` : ''}`;
@@ -32,7 +31,7 @@ export function renderTodo(view, params) {
   };
   const longOf = (r) => r.minutes || r.m.minutes || null;
   const show = (r) => (!only || r.m.list === only) && (!fits || (!r.done && longOf(r) && longOf(r) <= fits));
-  const order = (xs) => (by === 'day' ? xs.map((r, i) => [r, i]).sort(([a, i], [b, j]) => Number(a.done) - Number(b.done) || b.m.priority - a.m.priority || i - j).map(([r]) => r) : [...xs].sort((a, b) => Number(a.done) - Number(b.done) || b.m.priority - a.m.priority || (longOf(a) || 999) - (longOf(b) || 999)));
+  const order = (xs) => (by === 'day' || !sorting ? xs.map((r, i) => [r, i]).sort(([a, i], [b, j]) => Number(a.done) - Number(b.done) || b.m.priority - a.m.priority || i - j).map(([r]) => r) : [...xs].sort((a, b) => Number(a.done) - Number(b.done) || b.m.priority - a.m.priority || (longOf(a) || 999) - (longOf(b) || 999)));
 
   const tick = (r) => act(async (on) => { if (r.kind === 'plan') await life.donePlan(r.id, r.date, on); else await life.editItem(r.id, { done: on }); if (on && r.left) undoToast('Done.', () => life.donePlan(r.id, r.date, false)); });
   function choose(r, e) {
@@ -77,13 +76,11 @@ export function renderTodo(view, params) {
       h('button', { class: 'name', type: 'button', onclick: (e) => { if (el.dataset.dragged) return; if (e.shiftKey || e.ctrlKey || chosen.size) choose(r, e); else open(); }, onkeydown: (e) => { if (e.key === 'x' && !e.ctrlKey) { e.preventDefault(); choose(r, e); } } }, r.name), marks(r.m, { minutes: r.minutes, day: r.stepDay, says: r.says }));
     return el;
   };
-  const habit = (x) => h('div', { class: `item check-row ${x.done ? 'done' : ''}`, 'data-row': `habit:${x.id}` }, checkCircle(`${x.name}, done`, Boolean(x.done), act(async (on) => { await life.habit(x.id, d.date, on); if (on && !x.due) toast('It wasn’t due today. It counts anyway.'); })), h('button', { class: 'name', type: 'button', onclick: act(() => habitForm(x, d.date)) }, x.name), h('span', { class: 'says' }, x.rule.freq === 'daily' && x.rule.every === 1 ? x.remindAt || '' : [describeRule(x.rule, d.date), x.remindAt].filter(Boolean).join(', ')));
   const card = (name, rows, none, add, drop, head = null) => h('section', { class: 'lg-card todo-card', 'aria-label': name, 'data-drop': drop }, h('header', { class: 'row' }, head, h('h2', { class: 'grow' }, name), rows.length > 5 ? h('span', { class: 'label' }, String(rows.length)) : null, add ? h('button', { class: 'btn small', type: 'button', 'aria-label': `Add to ${name}`, onclick: act(add) }, 'Add') : null), h('div', { class: 'items' }, rows.length ? rows : nothing(none, null, 'list')));
 
   const LOOK = {
     day: (rows) => { const of = (c) => order(rows.filter((r) => r.col === c)).map(line); const none = (t) => (fits || only ? 'Nothing that fits.' : t);
-      return [card('Today', of('today'), none('Nothing for today.'), () => todoSheet({ date: d.date, list: only }), 'col|today'), card(d.nextWeek ? 'Next week' : 'This week', of('week'), none('Nothing planned.'), () => todoSheet({ week: true, list: only }), 'col|week'), card('Later', of('later'), none('Nothing further away.'), () => todoSheet({ date: addDays(d.weekEnd, 1), list: only }), 'col|later'), card('Someday', of('someday'), none('Things without a day go here.'), () => todoSheet({ someday: true, list: only }), 'col|someday'),
-        card('Every day', only || fits ? [] : d.habits.map(habit), only || fits ? 'Habits have no list.' : 'Things you check daily, like stretching.', () => todoSheet({ again: 'daily' }), null)]; },
+      return [card('Today', of('today'), none('Nothing for today.'), () => todoSheet({ date: d.date, list: only }), 'col|today'), card(d.nextWeek ? 'Next week' : 'This week', of('week'), none('Nothing planned.'), () => todoSheet({ week: true, list: only }), 'col|week'), card('Later', of('later'), none('Nothing further away.'), () => todoSheet({ date: addDays(d.weekEnd, 1), list: only }), 'col|later'), card('Someday', of('someday'), none('Things without a day go here.'), () => todoSheet({ someday: true, list: only }), 'col|someday')]; },
     list: (rows) => [...d.lists.filter((l) => !only || l.id === only).map((l) => card(l.name, order(rows.filter((r) => r.m.list === l.id)).map(line), 'Drag something here.', () => todoSheet({ someday: true, list: l.id }), `list|${l.id}`, h('button', { class: 'l-head', type: 'button', 'aria-label': `Change the list ${l.name}`, title: 'Change this list', onclick: act(() => listForm(l)) }, dot(l.colour)))), only ? null : card('No list', order(rows.filter((r) => !r.m.list)).map(line), d.lists.length ? 'Everything has a list.' : 'Make a first list above.', null, 'list|')],
     long: (rows) => [['Up to 15 min', 1, 15, 15], ['Up to 30 min', 16, 30, 30], ['Up to an hour', 31, 60, 60], ['Longer', 61, 9999, 120]].map(([name, a, b, set]) => card(name, order(rows.filter((r) => longOf(r) >= a && longOf(r) <= b)).map(line), 'Drag something here.', null, `long|${set}`)).concat(card('Not said', order(rows.filter((r) => !longOf(r))).map(line), 'Everything has a length.', null, 'long|')),
   };
@@ -91,11 +88,12 @@ export function renderTodo(view, params) {
   function paint() {
     if (!d || gone || drag) return; const focus = cols.contains(document.activeElement) && document.activeElement.closest('[data-row]')?.dataset.row; const tag = document.activeElement?.tagName; const tops = [...cols.querySelectorAll('.items')].map((x) => x.scrollTop);
     if (only && !d.lists.some((l) => l.id === only)) only = null; shown = new Map(); const rows = rowsOf().filter(show); const at = filters.contains(document.activeElement) ? document.activeElement.dataset.k : null;
-    fill(filters, h('span', { class: 'small muted' }, 'I have'), FIT.map(([n, t]) => h('button', { class: 'chip', type: 'button', 'data-k': `f${n}`, 'aria-pressed': String(fits === n), onclick: () => { fits = fits === n ? 0 : n; clear(); paint(); } }, t)), h('span', { class: 'bar-gap' }),
-      d.lists.map((l) => h('button', { class: 'chip', type: 'button', 'data-k': l.id, 'aria-pressed': String(only === l.id), onclick: () => { only = only === l.id ? null : l.id; clear(); paint(); } }, dot(l.colour), l.name)), h('button', { class: 'chip', type: 'button', 'data-k': 'new', onclick: act(() => listForm()) }, icon('plus'), 'New list'), d.again.map((a) => h('a', { class: 'chip', href: `#/life/todo?view=again&id=${a.id}` }, icon('list'), `${a.name}, ${a.done} of ${a.total}`)));
+    sortBtn.setAttribute('aria-pressed', String(sorting)); filters.hidden = !sorting;
+    fill(filters, sort, h('span', { class: 'bar-gap' }), h('span', { class: 'small muted' }, 'I have'), FIT.map(([n, t]) => h('button', { class: 'chip', type: 'button', 'data-k': `f${n}`, 'aria-pressed': String(fits === n), onclick: () => { fits = fits === n ? 0 : n; clear(); paint(); } }, t)), h('span', { class: 'bar-gap' }),
+      d.lists.map((l) => h('button', { class: 'chip', type: 'button', 'data-k': l.id, 'aria-pressed': String(only === l.id), onclick: () => { only = only === l.id ? null : l.id; clear(); paint(); } }, dot(l.colour), l.name)), h('button', { class: 'chip', type: 'button', 'data-k': 'new', onclick: act(() => listForm()) }, icon('plus'), 'New list'), d.again.map((a) => h('a', { class: 'chip', href: `#/life/plan?view=lists&id=${a.id}` }, icon('list'), `${a.name}, ${a.done} of ${a.total}`)));
     const n = fits ? rows.length : 0; if (fits && !rows.length) filters.append(h('span', { class: 'small muted' }, 'Nothing has a length that short. Give your to-dos a length and they show up here.')); else if (fits) filters.append(h('span', { class: 'small muted', role: 'status' }, `${plural(n, 'thing')} would fit`));
     if (at) filters.querySelector(`[data-k="${CSS.escape(at)}"]`)?.focus();
-    const cards = LOOK[by](rows).flat().filter(Boolean); cols.className = `todo-cols sort-${by} n${Math.min(12, cards.length)}`; fill(cols, cards);
+    const cards = LOOK[sorting ? by : 'day'](rows).flat().filter(Boolean); cols.className = `todo-cols sort-${sorting ? by : 'day'} n${Math.min(12, cards.length)}`; fill(cols, cards);
     [...cols.querySelectorAll('.items')].forEach((x, i) => { x.scrollTop = tops[i] || 0; }); for (const k of [...chosen.keys()]) if (!shown.has(k)) chosen.delete(k); else chosen.set(k, shown.get(k)); mark();
     if (focus) cols.querySelector(`[data-row="${CSS.escape(focus)}"] ${tag === 'INPUT' ? 'input' : 'button'}`)?.focus({ preventScroll: true });
   }

@@ -14,8 +14,8 @@ import { MODE_LABELS } from '../../shared/difficulty.js';
 
 const THEMES = [['night', 'Night'], ['dusk', 'Dusk'], ['forest', 'Forest'], ['sand', 'Sand'], ['day', 'Day']];
 const SWATCHES = ['#b6a6ff', '#7db7ff', '#4cc9e0', '#5fd6a0', '#a6d35c', '#ffd166', '#ffa552', '#ff7f6b', '#ff8fb8', '#d18cff', '#0f6f8f', '#2f6b4f', '#8a5a00', '#a63d2f', '#6a4c93', '#5b6472'];
-const PAGES = { home: 'Home', today: 'Today', todo: 'To-do', plan: 'Plan', habits: 'Habits', body: 'Body', meds: 'Meds', year: 'Goals', focus: 'Focus', notes: 'Notes', train: 'Train', games: 'Games', chess: 'Chess', learn: 'Learn', review: 'Review', stats: 'Stats' };
-const EXTRA = { home: 'Charts, the Forty score and what’s coming up', plan: 'The week and the month', habits: 'Today’s ticks, every habit over time, days since', body: 'Water, sleep, mood, energy and moving', year: 'Your word, goals, life wheel and projects', focus: 'One thing, with a timer', notes: 'Notes and the mind map' };
+const PAGES = { home: 'Home', today: 'Today', plan: 'Plan', habits: 'Habits', body: 'Body', meds: 'Meds', year: 'Goals', focus: 'Focus', notes: 'Notes', train: 'Train', games: 'Games', chess: 'Chess', learn: 'Learn', review: 'Review', stats: 'Stats' };
+const EXTRA = { today: 'Medicine, water, your day, and how it’s going', plan: 'The week, the month and your to-dos', habits: 'Today’s ticks, every habit over time, days since', body: 'Sleep, how you’ve felt, moving and what goes with what', year: 'Your word, goals, life wheel and projects. Off unless you want it.', focus: 'One thing, with a timer. Off unless you want it.', notes: 'Notes and the mind map' };
 // [id, name, what's in it, icon]; the groups are the headings on the left
 const GROUPS = [
   ['Look', [['look', 'Appearance', 'Theme and glass.', 'palette'], ['personal', 'Personalization', 'Colours, background, type, corners, spacing and saved setups.', 'sliders'], ['bar', 'Bar and pages', 'The order of the pages, and which ones you see.', 'panel']]],
@@ -359,7 +359,7 @@ function habitSection(save, field, toggle, number) {
       field('Always on', 'One switch for reminders, the tray icon and start with Windows. Forty then stays running all day and reminds you at your times. On by default.', master),
       field('When you close the window', CLOSE, closing),
       field('Tray icon', TRAY, toggle('trayIcon', draw)),
-      field('Open Forty on', 'The page you see first. The morning check-in still comes before it, if it’s on.', segmented({ label: 'Open Forty on', options: [['home', 'Home'], ['today', 'Today'], ['last', 'Where I left off']], value: state.settings.openOn, onChange: (v) => save({ openOn: v }) })),
+      field('Open Forty on', 'The page you see first.', segmented({ label: 'Open Forty on', options: [['today', 'Today'], ['last', 'Where I left off']], value: state.settings.openOn, onChange: (v) => save({ openOn: v }) })),
       field('Start with Windows', START, toggle('launchAtLogin', draw)),
       field('Progress on the taskbar button', 'Fills toward today’s goal; turns yellow with an orange dot when a check-in is waiting.', toggle('taskbarProgress')));
     fill(reminders,

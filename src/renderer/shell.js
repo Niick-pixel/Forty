@@ -22,7 +22,7 @@ import { openAdd } from './life/add.js';
 import { nowPanel } from './life/now.js';
 import { fit, pager, startPager } from './ui/pages.js';
 import { clearBars } from './ui/board.js';
-import { askBar } from './ui/bar-ask.js';
+import { openCheckin } from './life/checkin.js';
 import { cleanNav } from '../shared/look.js';
 
 const view = document.getElementById('view');
@@ -47,10 +47,10 @@ const last = {
   set: (s, path) => { try { localStorage.setItem('last.space', s); localStorage.setItem(`last.${s}`, resumePath(path)); } catch { /* fine */ } },
 };
 const inBar = (s, id) => state.settings.nav[s].some((n) => n.id === id && !n.off);
-/** Where a space starts: its Home, or Today when Home is switched off. */
+/** Where a space starts. */
 const start = (s) => (s === 'life' ? lifeStart() : HOME[s]);
 /** The page Forty opens with (Settings, Window). */
-const opensOn = () => { if (state.settings.openOn === 'today') return '/life/today'; if (state.settings.openOn !== 'last') return lifeStart(); let s = 'life'; try { s = localStorage.getItem('last.space') === 'gym' ? 'gym' : 'life'; } catch { /* Life */ } return last.get(s); };
+const opensOn = () => { if (state.settings.openOn !== 'last') return lifeStart(); let s = 'life'; try { s = localStorage.getItem('last.space') === 'gym' ? 'gym' : 'life'; } catch { /* Life */ } return last.get(s); };
 const go = (path) => { location.hash = `#${path}`; };
 
 // ---- the bar
@@ -111,7 +111,7 @@ function showSpace(s, navId) {
     newBtn.setAttribute('aria-label', s === 'gym' ? 'Train: start today’s training' : 'New: add something');
     applyLook();
   }
-  nowAt = navId; brand.href = `#${start(s)}`; brand.title = start(s) === HOME[s] ? 'Home' : 'Today';
+  nowAt = navId; brand.href = `#${start(s)}`; brand.title = s === 'gym' ? 'Home' : 'Today';
   dock.set(lit(navId));
   if (navId === 'settings') settingsBtn.setAttribute('aria-current', 'page'); else settingsBtn.removeAttribute('aria-current');
   tab.show(space === 'life' && navId !== 'settings' && state.settings.welcomed && inBar('life', 'focus'));
@@ -122,20 +122,19 @@ const tab = nowPanel();
 let update = null;
 let info = null;
 function showNote() {
-  askBar(spaceOf(page) === 'life' && page !== '/life/morning' && state.settings.welcomed);
-  if (info) showNotice(state.settings, update, info, !document.querySelector('.bar-ask') && Boolean(spaceOf(page)) && !isTraining(page) && state.settings.welcomed);
+  if (info) showNotice(state.settings, update, info, Boolean(spaceOf(page)) && !isTraining(page) && state.settings.welcomed);
 }
 
-// ---- the morning check-in opens by itself the first time you're in Life that day, and only then
+// ---- the check-in opens by itself over Today the first time you're in Life that day, and only then
 let greeted = '';
 async function greet(path) {
   if (!state.settings.welcomed) greeted = new Date().toDateString(); // the day of the tour, you land where you chose
-  if (!state.settings.morningCheckin || !state.settings.welcomed || !['/life/home', '/life/today'].includes(path)) return false;
-  const today = new Date().toDateString(); if (greeted === today || document.querySelector('dialog[open]') || !document.hasFocus()) return false;
-  if (await window.api.life.back().catch(() => null)) return false; // after some days away, that card comes first
-  if (!await window.api.life.morningDue().catch(() => false)) return false;
-  if (canonical(location.hash).split('?')[0] !== path) return false; // you went somewhere else meanwhile
-  greeted = today; go('/life/morning'); return true;
+  if (!state.settings.morningCheckin || !state.settings.welcomed || path !== '/life/today') return;
+  const today = new Date().toDateString(); if (greeted === today || document.querySelector('dialog[open]') || !document.hasFocus()) return;
+  if (await window.api.life.back().catch(() => null)) return; // after some days away, that card comes first
+  if (!await window.api.life.morningDue().catch(() => false)) return;
+  if (canonical(location.hash).split('?')[0] !== path || document.querySelector('dialog[open]')) return; // you went somewhere else meanwhile
+  greeted = today; openCheckin();
 }
 
 // ---- routing

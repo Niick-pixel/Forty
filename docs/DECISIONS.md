@@ -310,3 +310,13 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **The light of the day lies over the picture behind the page, never over the page**, at most 16 %. With a plain background there's nothing to light.
 - **The story counts minutes of moving, not kilometres.** Forty never knew distances, and it doesn't guess them. A page with nothing behind it is left out.
 
+## 4.1: Life with fewer tabs
+
+- **Home and Today were two pages with the same cards.** Today stayed, because it's the one you act on. Home's charts are its second page. Old links to Home and the start page setting lead to Today.
+- **How you feel is asked in one place**, the check-in. It had been a card on Today, a card on Body, a page in the morning and a dialog on Home. Every tap is still saved at once, so closing the window loses nothing.
+- **The check-in opens over Today only**, once a day, never in Gym, never over another window, and never for someone who is just back after days away.
+- **To-do is a view of Plan**, and the to-dos beside the week can be ticked there. Habits left the to-do page: they have their own.
+- **Goals and Focus are off, not gone.** A goal is worth a page only if you look at it, and a timer only if you start it. Nothing is deleted. The switch in Settings brings back the page, its cards, its reminders of the new year and the colours in Plan.
+- **An arranged Today is replaced once**, because the joined page is a different one. The old arrangement is kept, and *Put mine back* restores it.
+- **The list doesn't repeat habits and doses** while they have a card on the page. Take the habits card away and they're in the list again. Medicine always has its card.
+- Tests changed on purpose: the start page and moved links in `routes.test.mjs`; six pages, in `life-back.test.mjs` and `life-paths.test.mjs`; twelve cards and the one-time change of Today, in `life-data.test.mjs`; where *Start* on the morning reminder leads, in `life-simple.test.mjs`; and the page lists and steps of the in-app checks.

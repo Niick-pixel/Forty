@@ -1,5 +1,23 @@
 # Changelog
 
+## 4.1.0: Life with fewer tabs
+
+Ten tabs were too many, and several showed the same thing. Now there are six: Today, Plan, Habits, Body, Meds and Notes. Nothing you noted is gone.
+
+**Home and Today are one page.** Medicine, water, your day, habits and the three that matter come first. The charts, your score and what's coming up are on its second page. If you had arranged Today yourself, *Put mine back* brings your version back.
+
+**The check-in is a small window.** Once a day it asks how long you slept, how you feel, your energy and what the day has in it. A few taps and it's gone. The *Check-in* button on Today opens it again. The mood card and the morning page are gone.
+
+**To-do is part of Plan.** Beside the week your to-dos are a list you can tick, and you can drag one onto an hour. *To-do* shows all of them in four calm columns: today, this week, later, someday. Sorting and filtering are folded away until you want them.
+
+**Body doesn't ask twice.** How you feel is only noted in the check-in, and Body shows how it went. The five lines over time are one card with a switch, and what goes with what is one card too.
+
+**Nothing twice on Today.** Habits and medicine have their own cards, so your day's list no longer repeats them.
+
+**Goals and Focus are switched off.** Your goals, projects and focus times are kept. One switch in Settings, Bar and pages, brings each back.
+
+**Fixed.** A puzzle paused in the second after it ends no longer closes the round by itself.
+
 ## 4.0.0: Gym, and the finish
 
 The last of five parts. Gym gets the same care as Life, the year gets an ending, and there's a small window for your desktop.

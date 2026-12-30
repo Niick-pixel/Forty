@@ -6,8 +6,8 @@ const { weekday } = require('../../shared/recurrence.js');
 const MAX = 6;
 const name = (v) => { const s = String(v ?? '').trim().slice(0, 24); if (!s) throw new Error('Give it a name.'); return s; };
 const days = (v) => [...new Set((Array.isArray(v) ? v : []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b);
-// what's left on a calm day: how you are, a few lines, and the medicine, which is always there
-const CALM = [['hero', 6, 4], ['meds', 8, 4], ['sleep', 6, 4], ['water', 5, 10], ['checkin', 8, 5], ['line', 7, 5], ['reading', 8, 5], ['year', 7, 5]].map(([id, w, h]) => ({ id, w, h }));
+// what's left on a calm day: how you slept, a few lines, and the medicine, which is always there
+const CALM = [['meds', 8, 4], ['hero', 6, 4], ['sleep', 6, 4], ['water', 5, 10], ['line', 8, 5], ['memory', 7, 5], ['reading', 15, 5]].map(([id, w, h]) => ({ id, w, h }));
 
 class Boards {
   constructor(life) { this.life = life; }

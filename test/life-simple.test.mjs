@@ -59,7 +59,7 @@ test('morning, midday and evening: each speaks once, only when there is somethin
 
 test('the morning reminder: Start opens it, Not today is a no, and a PC that starts late still asks', (t) => {
   assert.deepEqual(nagButtons('checkin').map(([, w]) => w), ['Start', 'In 30 minutes', 'Not today']);
-  const s = open(t, T(10, 14)); const [n] = s.tick({}); assert.equal(n.title, 'Plan the rest of the day'); assert.deepEqual(s.answerNag(n.key, 'done'), { go: '#/life/morning' });
+  const s = open(t, T(10, 14)); const [n] = s.tick({}); assert.equal(n.title, 'Plan the rest of the day'); assert.deepEqual(s.answerNag(n.key, 'done'), { go: '#/life/today?ask=checkin' });
   s.answerNag(n.key, 'no'); assert.equal(s.waiting().length, 0); assert.equal(s.today().checkedIn, true);
 });
 

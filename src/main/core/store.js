@@ -33,7 +33,7 @@ const DEFAULTS = {
   dailyReminderTime: '19:00', // kept for older settings files; reminderTimes replaces it
   launchAtLogin: true, // starts minimized on the taskbar (or hidden in the tray)
   closeAction: 'minimize', // the window's X: minimize (stay on the taskbar) | tray (hide) | quit
-  persistNotice: true, // one-time note on Home explaining the above
+  persistNotice: true, // one-time note on the first page explaining the above
   trayNoticeShown: false, // "still running in the tray" shown once
   relaunchHidden: false, // set before an idle-time update so the restarted app comes back minimized
 
@@ -61,11 +61,9 @@ const DEFAULTS = {
   // Difficulty (1.1): 'adaptive' follows your ratings; the others keep levels in a band
   difficultyMode: 'adaptive', // adaptive | easy | medium | hard | expert
 
-  bar: 5, // 5: the ten pages of 3.2 were set up once
-  barBefore: null, // { nav, openOn }: the bar you had, for "My own" in the question below
-  barAsk: false, // ask once: everything, the short one, or your own
-  openOn: 'home', // home | today | last: the page Forty opens with
-  morningCheckin: true, // Life opens with the morning check-in, once a day
+  bar: 6, // 6: the six pages of 4.1 were set up once
+  openOn: 'today', // today | last: the page Forty opens with
+  morningCheckin: true, // Life shows the check-in over Today, once a day
   welcomed: false, // the short tour of 2.0 was finished or skipped
   knowsName: false, // was told once that Mind Gym is now called Forty
   lastSeenVersion: '', // for "What's new" after an update
@@ -76,7 +74,6 @@ const DEFAULTS = {
   allowFullscreen: false, // opt-in; true fullscreen can delay Focus Point breaks
 
   // Online sources (all optional; the app works fully offline)
-  homeCards: 0, // up to which version Home's new cards were offered to a page you arranged yourself
   offlineMode: false,
   providers: {
     wikipedia: true, wikidata: true, opentdb: true, triviaapi: true, lichess: true,
@@ -109,10 +106,9 @@ function sanitize(partial) {
       case 'glass': if (GLASS.includes(v)) out[k] = v; break;
       case 'look': out[k] = v; break; // merged with what's there in set()
       case 'nav': out[k] = cleanNav(v); break;
-      case 'barBefore': if (v === null) out[k] = null; else if (v && typeof v === 'object' && v.nav) out[k] = { nav: cleanNav(v.nav), openOn: ['home', 'today', 'last'].includes(v.openOn) ? v.openOn : 'home' }; break;
       case 'boards': out[k] = cleanBoards(v); break;
       case 'setups': out[k] = cleanSetups(v, THEMES); break;
-      case 'openOn': if (['home', 'today', 'last'].includes(v)) out[k] = v; break;
+      case 'openOn': if (['home', 'today', 'last'].includes(v)) out[k] = v === 'home' ? 'today' : v; break;
       case 'theme': if (THEMES.includes(v)) out[k] = v; break;
       case 'sessionMinutes': out[k] = clampInt(v, 3, 60); break;
       case 'difficultyBias': out[k] = clampInt(v, -2, 2); break;
@@ -217,14 +213,11 @@ class Store {
       if (!times || !raw.dailyReminder || (times.length === 1 && times[0] === '19:00')) delete saved.reminderTimes;
     }
     const fresh = Object.keys(raw).length === 0;
-    // 3.2: all ten pages, and a question which bar you want. 3.0 and 3.1 had cut it down; what you had before
-    // them is only known if you came straight from 2.x, so the question doesn't rely on it.
-    const widen = !fresh && (Number(raw.bar) || 0) < 5;
-    if (widen) {
-      const mine = (Number(raw.bar) || 0) >= 4 && saved.barBefore ? saved.barBefore : { nav: saved.nav || cleanNav({}), openOn: saved.openOn || 'home' };
-      Object.assign(saved, { nav: fullNav(mine.nav), openOn: mine.openOn === 'last' ? 'last' : 'home', barBefore: mine, barAsk: raw.welcomed === true });
-    }
-    this.data = { ...structuredClone(DEFAULTS), ...(fresh ? firstRun : {}), ...saved, habitDefaults: HABIT_DEFAULTS, bar: 5 };
+    // 4.1: six pages. 3.0 and 3.1 had cut the bar down by themselves, so from there all six are on; later, what
+    // you switched off stays off.
+    const widen = !fresh && (Number(raw.bar) || 0) < 6;
+    if (widen) saved.nav = (Number(raw.bar) || 0) < 5 ? fullNav(saved.nav) : cleanNav(saved.nav);
+    this.data = { ...structuredClone(DEFAULTS), ...(fresh ? firstRun : {}), ...saved, habitDefaults: HABIT_DEFAULTS, bar: 6 };
     if (migrate || widen) writeJson(this.file, this.data);
   }
 
@@ -244,7 +237,7 @@ class Store {
 
   reset() {
     const bounds = this.data.windowBounds;
-    this.data = { ...structuredClone(DEFAULTS), windowBounds: bounds, habitDefaults: HABIT_DEFAULTS, bar: 5 };
+    this.data = { ...structuredClone(DEFAULTS), windowBounds: bounds, habitDefaults: HABIT_DEFAULTS, bar: 6 };
     writeJson(this.file, this.data);
     return this.get();
   }
