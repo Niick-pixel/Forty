@@ -39,7 +39,8 @@ The kit is four things in `src/renderer/ui/`: `liquid/glass.js`, `liquid/glass.c
 - `nothing(text, action, shape)` can draw a faint outline of what will be there: line, bars, list, meters, ring, radar, heat, lines.
 
 **Pages and cards (since 3.2)**
-- Ten pages in Life. All are in the bar; a page that's switched off is still one click away under More.
+- Six pages in Life: Today, Plan, Habits, Body, Meds, Notes. Goals and Focus are `OPTIONAL` in `shared/look.js`: off until switched on in Settings. While one is off nothing may lead there (`pageOn('year')`, `pageOn('focus')` in `state.js`); Search and its address still open it.
+- One thing has one place. How you feel is asked in the check-in (`life/checkin.js`), a window over Today, never a card. To-dos are a view of Plan. Habits and doses aren't repeated in the day's list while their card is on the page.
 - Boards turn pages instead of scrolling. Give a card the smallest height it still works at (`min`), and it goes to the next page before it gets cut.
 - A card with more to say when it's bigger has `sized: { S: [w, h], L: [w, h] }` in `ui/board.js` and draws S, M or L; `group` puts it on the shelf; `href` or `open` is where a click leads.
 - Today can have several arrangements (`main/life/boards.js`). Medicine is on every one.
@@ -51,7 +52,7 @@ The kit is four things in `src/renderer/ui/`: `liquid/glass.js`, `liquid/glass.c
 **Good to know**
 - `ui/pages.js` lets a tall page flow into columns. A card that goes on in the next column gets the class `split`: Chromium draws `backdrop-filter` over the text there, so it has a denser fill and no blur.
 - Words straight on the wallpaper get a halo and a stronger colour from `#view` in `shell.css`. More than a line of text belongs in a card.
-- `npm run contrast:check` measures every text in real pixels, in all five themes: `PAGES=life/home,gym/stats THEMES=day,night SEED=full`.
+- `npm run contrast:check` measures every text in real pixels, in all five themes: `PAGES=life/today,gym/stats THEMES=day,night SEED=full`.
 
 **It's done when, in the running app**
 1. With the page hidden and `stripes()` on, the stripes visibly curl at every glass edge. Straight or only blurred stripes mean it failed.

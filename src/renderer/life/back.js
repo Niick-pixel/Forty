@@ -1,4 +1,4 @@
-// "Welcome back": after some days away, one card with one decision. On Today and on Home.
+// "Welcome back": after some days away, one card with one decision. On Today.
 import { h, fill, plural, toast } from '../ui/dom.js';
 import { sheet } from '../ui/kit.js';
 import { act, nice, undoToast } from './forms.js';

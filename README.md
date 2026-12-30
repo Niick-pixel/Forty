@@ -15,27 +15,25 @@ The two sides are kept apart: no game ever shows up in Life, and no plan or medi
 | Keys | |
 | --- | --- |
 | `Ctrl+Tab` | Switch between Life and Gym |
-| `Ctrl+1` to `Ctrl+0` | The pages in the bar, from left to right |
+| `Ctrl+1`, `Ctrl+2` and on | The pages in the bar, from left to right |
 | `Ctrl+K`, `Ctrl+Shift+K` | Search this side, search both |
 | `Ctrl+Shift+Space` | Quick capture, from anywhere in Windows |
 
 ## Life
 
-Ten pages, each just its icon until you open it. Drag them into your order, or switch off what you don't use.
+Six pages, each just its icon until you open it. Drag them into your order, or switch off what you don't use. Goals and Focus are there too, off until you switch them on in *Settings, Bar and pages*.
 
-- **Home.** Everything at a glance: the next medicine, the key numbers, water, a chart that compares two things over time, your score and what moved it, the week, goals and what's coming up. Every card opens what's behind it.
-- **Today.** The day as one checklist in the middle, with the glass of water, sleep, habits, mood, the three that matter and tomorrow around it. A red line says what runs now or how long you’re free; drag a plan to another hour. Twenty-one cards you can move, resize and hide, and different ones for the weekend or a day off.
-- **To-do.** Everything by day, list or length, with steps and weight. *I have 15 minutes* shows what fits. Next to it: lists you use again, such as packing or the weekly shop.
-- **Plan.** A day, the week by the hour, and the month. Drag to-dos in from the tray, or let *Plan it for me* suggest hours. Type a plan as you'd say it. Your calendar can be shown in it.
+- **Today.** The next medicine, the glass of water, your day as one checklist, habits and the three that matter. A red line says what runs now or how long you're free; drag a plan to another hour. One page further: a chart that compares two things over time, your score and what moved it, the week, and what's coming up. Move, resize and hide any card, and have different ones for the weekend or a day off.
+- **Plan.** A day, the week by the hour, the month, and your to-dos. In the week the to-dos stand beside the hours: tick one, or drag it onto an hour, or let *Plan it for me* suggest one. Type a plan as you'd say it. *To-do* shows them all in four columns, with steps, weight and lists you use again, such as packing or the weekly shop. Your calendar can be shown in it.
 - **Habits.** Five weeks of every habit side by side, by part of the day; ticks, numbers and limits; thirty ready-made ones; and the days since something.
-- **Body.** The glass, a clock for the night, mood with a why, moving, books, and anything else you want to count. Each has its own page where any day can be put right.
+- **Body.** A clock for the night, how you've felt, moving, every line over time in one card, what goes with what, books, and anything else you want to count. Each has its own page where any day can be put right.
 - **Meds** also shows a month of doses, and makes a sheet for the doctor.
 - **Meds.** An alarm that rings until you answer. It says plainly what a PC can't do.
-- **Goals.** Your word for the year, up to five goals as paths or numbers, the life wheel, and your projects as boards.
-- **Focus.** A quiet room where the glass is the timer, in rounds if you like, with rain or waves made by Forty itself.
+- **Goals** (off at first)**.** Your word for the year, up to five goals as paths or numbers, the life wheel, and your projects as boards.
+- **Focus** (off at first)**.** A quiet room where the glass is the timer, in rounds if you like, with rain or waves made by Forty itself.
 - **Notes.** Notes with pictures, tables, folders and templates, and the mind map.
 
-The morning check-in plans the day in a minute, or in ten seconds with *Quick*. The evening check moves what's left and picks tomorrow's three.
+The check-in is a small window, once a day: hours slept, how you feel, your energy, what the day has in it. The evening check moves what's left and picks tomorrow's three.
 
 In detail:
 

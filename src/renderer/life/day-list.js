@@ -1,5 +1,6 @@
 // The big card on Today: one checklist for the whole day. Medicine, habits, plans and to-dos stand together
 // in the order of the day, each is one tick, and a thin line shows where you are now.
+import { pageOn } from '../state.js';
 import { h, fill, toast, plural } from '../ui/dom.js';
 import { checkCircle, iconButton, nothing } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
@@ -100,20 +101,23 @@ function grab(e, el, r) {
 /** What the list shows, for "has anything changed?". Minutes count, because "in 20 min" does. */
 export const listPart = (d) => [d.date, d.plans, d.sent, d.left, d.habits, d.events, d.nags, d.top, d.pills?.today, d.pills?.open, d.routines, d.focus?.id, Math.floor(Date.now() / 60000)];
 
+/** What has a card of its own on the page isn't in the list too: hide is ['habit', 'dose']. */
+const shownHere = (hide) => (r) => !hide.includes(r.key.split(':')[0]);
+
 /** d.pills is what Meds knows about today. top: whether the three that matter are rows here too. */
-export function dayList(d, { top = true, redraw = () => {} } = {}) {
-  const rows = rowsOf(d, d.pills || { today: [], open: [] }, redraw, top); const now = new Date(); const hm = clock(now.getTime());
+export function dayList(d, { top = true, hide = [], redraw = () => {} } = {}) {
+  const rows = rowsOf(d, d.pills || { today: [], open: [] }, redraw, top).filter(shownHere(hide)); const now = new Date(); const hm = clock(now.getTime());
   const list = h('div', { class: 'items day-list' }); let marked = false; let any = false; const lap = clashes(rows, hm); const busy = Boolean(d.focus);
   for (const r of rows) {
     r.clash = lap[r.key]; if (!r.plan || r.done || busy || !r.time) continue; const from = minutes(r.time) - 5; const at = minutes(hm);
-    if (at >= from && at <= from + 5 + Math.max(60, r.min)) r.focus = async () => { await life.startFocus({ title: r.title, kind: 'plan', refId: r.plan.id, refDate: r.plan.date, plannedMin: r.min || 25 }); location.hash = '#/life/focus'; };
+    if (at >= from && at <= from + 5 + Math.max(60, r.min) && pageOn('focus')) r.focus = async () => { await life.startFocus({ title: r.title, kind: 'plan', refId: r.plan.id, refDate: r.plan.date, plannedMin: r.min || 25 }); location.hash = '#/life/focus'; };
   }
   const say = sayNow(rows, hm); const mark = () => { marked = true; return h('div', { class: 'now-mark', role: 'separator', 'aria-label': `Now, ${hm}. ${say}` }, h('span', {}, hm), say ? h('b', {}, say) : null); };
   const folds = (r) => r.done && !r.med && Date.now() - (ticked.get(r.key) || 0) > FOLD;
   fill(list, rows.length ? PARTS.map(([id, name]) => {
     const xs = rows.filter((r) => r.part === id).sort((a, b) => (a.time || '99').localeCompare(b.time || '99')); if (!xs.length) return null;
     const key = `${d.date} ${id}`; const gone = xs.filter(folds); const shut = gone.length > 1 && !openParts.has(key); const out = [];
-    if (gone.length > 1) out.push(h('button', { class: 'folded', type: 'button', 'aria-expanded': String(!shut), onclick: () => { if (shut) openParts.add(key); else openParts.delete(key); const now = dayList(d, { top, redraw }).el; list.replaceWith(now); now.querySelector(`[data-part="${id}"] .folded`)?.focus(); } }, icon('check'), h('span', {}, shut ? `${gone.length} done ${WHEN[id]}` : 'Fold what’s done')));
+    if (gone.length > 1) out.push(h('button', { class: 'folded', type: 'button', 'aria-expanded': String(!shut), onclick: () => { if (shut) openParts.add(key); else openParts.delete(key); const now = dayList(d, { top, hide, redraw }).el; list.replaceWith(now); now.querySelector(`[data-part="${id}"] .folded`)?.focus(); } }, icon('check'), h('span', {}, shut ? `${gone.length} done ${WHEN[id]}` : 'Fold what’s done')));
     for (const r of xs) { if (!marked && any && (!r.time || r.time > hm)) out.push(mark()); any ||= Boolean(r.time); if (!shut || !gone.includes(r)) out.push(row(r)); }
     return h('section', { 'aria-label': name, 'data-part': id }, h('h3', {}, name), out);
   }) : nothing('Nothing for today yet. Tap Add, or write it below.', null, 'list'));
@@ -122,5 +126,5 @@ export function dayList(d, { top = true, redraw = () => {} } = {}) {
 /** Doses of today that still want an answer, as rows. */
 export const openDoses = (d, redraw) => (d.pills?.today || []).map((x) => dose(x, d.pills.open, redraw)).filter((r) => !r.done).map(row);
 /** How much of the list is done, for its header. */
-export const listCount = (d, top) => { const xs = rowsOf(d, d.pills || { today: [], open: [] }, () => {}, top).filter((r) => !r.event); return xs.length ? (xs.every((r) => r.done) ? 'All done' : `${xs.filter((r) => r.done).length} of ${xs.length}`) : ''; };
+export const listCount = (d, top, hide = []) => { const xs = rowsOf(d, d.pills || { today: [], open: [] }, () => {}, top).filter((r) => !r.event && shownHere(hide)(r)); return xs.length ? (xs.every((r) => r.done) ? 'All done' : `${xs.filter((r) => r.done).length} of ${xs.length}`) : ''; };
 export const newTodo = () => todoSheet();

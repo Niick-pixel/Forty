@@ -28,7 +28,7 @@ const { learn, estimate, usualDay, timeLeft, dayLoad, minutesOf } = require('../
 
 const HOUR = 3600 * 1000;
 const ME = { name: '', wake: '07:00', bed: '23:00', bedLevel: 'quiet', waterLevel: 'quiet', checkIn: '08:00', midday: '13:00', closeOut: '21:00', reviewDay: 0, reviewAt: '18:00', nagEvery: 10, captureKey: 'CommandOrControl+Shift+Space', gymTick: false, windAt: null, windRoutine: null };
-const TILES = ['hero', 'meds', 'plan', 'dump', 'water', 'habits', 'list', 'sleep', 'move', 'reading', 'checkin', 'streaks', 'line', 'year', 'three', 'tomorrow', 'routine', 'soon', 'countdown', 'photo', 'words', 'count'];
+const TILES = ['hero', 'meds', 'plan', 'dump', 'water', 'habits', 'list', 'sleep', 'move', 'reading', 'streaks', 'line', 'year', 'three', 'tomorrow', 'routine', 'soon', 'countdown', 'photo', 'words', 'count', 'trend', 'score', 'dates', 'week', 'heat', 'memory', 'byhabit', 'week3', 'goals', 'projects'];
 const KEEP = 30; // days a removed habit or project can be brought back
 /** 2.0 had three sizes; since 2.2 a tile has a width (of 20) and a height in rows. */
 const OLD = { S: [5, 7], M: [7, 7], L: [10, 14] };
@@ -58,6 +58,7 @@ class LifeSpace {
     this.doctor = new Doctor(life, this.plans, { now });
     this.todos = new Todos(life, { day: this.day, plans: this.plans, now });
     this.again = new Again(life, { now });
+    this.#oneToday();
     this.calendars = null; // your real calendar, if there is one (see main.js)
     this.version = 0;
   }
@@ -109,13 +110,21 @@ class LifeSpace {
   /** The arrangement that's on today, unless it's the first one. */
   #board() { const day = this.day.today(); return this.boards.active(day, this.day.offOn(day)); }
 
-  /** Who arranged Today keeps that. The arrangement of 3.2 is offered to them once: 'new', 'trying' or null. */
-  offer() { const o = this.life.getSetting('todayOffer', null); return o?.trying ? 'trying' : Array.isArray(this.life.getSetting('today', null)) && o?.for !== 32 ? 'new' : null; }
+  /** 4.1 made one page of Home and Today. Who had arranged Today sees the new page, and theirs is a tap away. */
+  #oneToday() {
+    if ((this.life.getSetting('todayFor', 0) || 0) >= 41) return;
+    const mine = this.life.getSetting('today', null); const o = this.life.getSetting('todayOffer', null);
+    if (Array.isArray(mine)) { this.life.setSetting('todayOffer', { trying: true, was: o?.trying && 'was' in o ? o.was : mine }); this.life.setSetting('today', null); }
+    this.life.setSetting('todayFor', 41);
+  }
 
-  /** try: everything at once, yours is kept. keep, back: what you decided. no: not now. */
+  /** 'trying' until you say whether to keep the new page. */
+  offer() { return this.life.getSetting('todayOffer', null)?.trying ? 'trying' : null; }
+
+  /** keep, back: what you decided about the new page. Undo after keeping still finds yours. */
   todayAll(what) {
     const o = this.life.getSetting('todayOffer', null);
-    if (what === 'try') { this.life.setSetting('todayOffer', { trying: true, for: 32, was: this.life.getSetting('today', null) }); this.life.setSetting('today', TODAY); } else if (what === 'back' && o && 'was' in o) { this.life.setSetting('today', o.was); this.life.setSetting('todayOffer', { trying: false, for: 32 }); } else if (what === 'keep' && o) this.life.setSetting('todayOffer', { ...o, trying: false, for: 32 }); else if (what === 'no') this.life.setSetting('todayOffer', { trying: false, for: 32 }); else throw new Error('There’s nothing to put back.');
+    if (what === 'back' && o && 'was' in o) { this.life.setSetting('today', o.was); this.life.setSetting('todayOffer', { ...o, trying: false }); } else if (what === 'keep' && o) this.life.setSetting('todayOffer', { ...o, trying: false }); else throw new Error('There’s nothing to put back.');
     this.touch(); return this.layout();
   }
 
@@ -124,7 +133,6 @@ class LifeSpace {
     const seen = new Set();
     const clean = list.filter((t) => TILES.includes(t?.id) && !seen.has(t.id) && seen.add(t.id)).map(sized);
     const b = this.#board(); if (b) { this.boards.keep(b.id, clean); this.touch(); return this.layout(); }
-    if (!Array.isArray(this.life.getSetting('today', null))) this.life.setSetting('todayOffer', { trying: false, for: 32 }); // arranged from this one, so there's nothing new to show
     this.life.setSetting('today', clean);
     this.touch();
     return this.layout();
@@ -225,7 +233,7 @@ class LifeSpace {
     }
     const must = doses.filter((d) => !d.asNeeded && d.due);
     return {
-      days, today, plans, doses, me: this.me(), events: this.events(start, end), dates: this.dates.between(start, end), more: this.todos.all(), lists: this.todos.lists(), goals: this.day.year(Number(end.slice(0, 4))).goals.map((g) => ({ id: g.id, title: g.title })), loose: [...this.day.list(today).filter((x) => !x.done_at).map((x) => ({ id: x.id, text: x.text, sent_to: x.sent_to, postponed: x.postponed }))], normal: this.normalWeek().length, off: Object.fromEntries(days.filter((d) => off.has(d)).map((d) => [d, this.day.offOn(d)])), three: this.reviews.three(start), byPlan: this.projects.byPlan(),
+      days, today, plans, doses, me: this.me(), events: this.events(start, end), dates: this.dates.between(start, end), more: this.todos.all(), lists: this.todos.lists(), goals: this.day.year(Number(end.slice(0, 4))).goals.map((g) => ({ id: g.id, title: g.title })), loose: [...this.day.list(today).filter((x) => !x.done_at).map((x) => ({ id: x.id, text: x.text, sent_to: x.sent_to, postponed: x.postponed }))], normal: this.normalWeek().length, left: this.back.page(today) ? [] : this.back.left(today, 7), off: Object.fromEntries(days.filter((d) => off.has(d)).map((d) => [d, this.day.offOn(d)])), three: this.reviews.three(start), byPlan: this.projects.byPlan(),
       load: Object.fromEntries(days.filter((d) => d >= today).map((d) => { const l = this.load(d); const open = plans.filter((p) => p.on === d && !p.doneAt).map((p) => ({ title: p.title, min: p.durationMin })); return [d, dayLoad({ items: open, ...l })]; })),
       numbers: {
         plans: [plans.filter((p) => p.doneAt).length, plans.filter((p) => p.on <= today).length], habits: [did, due], sleep: of('sleep_min').length ? sum(of('sleep_min')) / of('sleep_min').length : null, move: sum(of('move_min')), water: of('water').length ? sum(of('water')) / of('water').length : null,
@@ -341,7 +349,7 @@ class LifeSpace {
       const next = r.rule_json ? this.plans.between(today, addDays(today, 40)).find((p) => p.id === r.id)?.on : null; // the next time, not the first one ever
       return { label: r.title, kind: `Plan, ${next || r.date}`, href: `#/life/plan?view=week&from=${next || r.date}` };
     });
-    add(all('SELECT text, done_at FROM list_items ORDER BY created_at DESC').filter((r) => !r.done_at && has(r.text)), (r) => ({ label: r.text, kind: 'To-do', href: '#/life/todo' }));
+    add(all('SELECT text, done_at FROM list_items ORDER BY created_at DESC').filter((r) => !r.done_at && has(r.text)), (r) => ({ label: r.text, kind: 'To-do', href: '#/life/plan?view=todo' }));
     add(all('SELECT id, name FROM habits WHERE archived_at IS NULL').filter((r) => has(r.name)), (r) => ({ label: r.name, kind: 'Habit', href: `#/life/habit/${r.id}` }));
     add(all('SELECT id, title, why FROM projects WHERE deleted_at IS NULL ORDER BY done_at IS NOT NULL, position').filter((r) => has(`${r.title} ${r.why || ''}`)), (r) => ({ label: r.title, kind: 'Project', href: `#/life/projects/${r.id}` }));
     add(all('SELECT t.title, t.project_id, p.title AS project FROM project_tasks t JOIN projects p ON p.id = t.project_id WHERE p.deleted_at IS NULL AND t.done_at IS NULL').filter((r) => has(r.title)), (r) => ({ label: r.title, kind: `Task, ${r.project}`, href: `#/life/projects/${r.project_id}` }));
@@ -600,7 +608,7 @@ class LifeSpace {
       if (p?.repeats) this.plans.remove(a, b, 'one'); else this.plans.postpone(a, b, addDays(day, 1));
       this.touch(); return { say: p?.repeats ? `Skipped today: ${it.title}` : `Moved to tomorrow: ${it.title}`, undo: this.plans.last() };
     }
-    if (kind === 'checkin') return { go: '#/life/morning' };
+    if (kind === 'checkin') return { go: '#/life/today?ask=checkin' };
     if (kind === 'midday') { this.hushNag(key); return { go: '#/life/today' }; }
     if (kind === 'routine') { this.hushNag(key); return { go: `#/life/routine/${a}?play=1` }; }
     if (kind === 'wind') { this.hushNag(key); return a ? { go: `#/life/routine/${a}?play=1` } : {}; }

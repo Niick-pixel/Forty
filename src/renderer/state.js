@@ -1,6 +1,8 @@
 // Shared renderer state (settings mirror, loaded once and kept in sync by shell.js).
-/** Where Life starts: Home, or Today when Home is switched off. */
-export const lifeStart = () => (state.settings.nav.life.some((n) => n.id === 'home' && !n.off) ? '/life/home' : '/life/today');
+/** Where Life starts. */
+export const lifeStart = () => '/life/today';
+/** Goals and Focus are off until you switch them on. While they're off, nothing else in Life points to them. */
+export const pageOn = (id) => state.settings.nav.life.some((n) => n.id === id && !n.off);
 export const state = {
   settings: null,
   cameFrom: null, // the page Settings was opened from

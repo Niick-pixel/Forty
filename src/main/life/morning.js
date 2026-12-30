@@ -1,4 +1,4 @@
-// The morning check-in: what it asks, the menu of things to do (your own included, most used first),
+// The daily check-in: what it asks, the menu of things to do (your own included, most used first),
 // and turning what you picked into plans with a time that is still free.
 const crypto = require('crypto');
 const { addDays, weekday } = require('../../shared/recurrence.js');

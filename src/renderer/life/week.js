@@ -1,7 +1,8 @@
 // The week: drag to move, drag the lower edge to resize, click empty space to create. Everything also
 // works with the keyboard: arrows pick a block up and move it, Enter drops it, Esc puts it back.
 import { h, fill, toast } from '../ui/dom.js';
-import { iconButton, sheet, segmented, pill, nothing } from '../ui/kit.js';
+import { iconButton, sheet, segmented, pill, nothing, checkCircle } from '../ui/kit.js';
+import { pageOn } from '../state.js';
 import { dot, moreOf, listOf, COLOURS } from './todo-more.js';
 import { editTodo } from './todo-form.js';
 import { daySide } from './day-side.js';
@@ -27,7 +28,7 @@ export function renderWeek(view, params, tabs = null, { one = false } = {}) {
   const at = (d) => (one ? d : weekStart(d)); const step = one ? 1 : 7; const asked = params?.get(one ? 'day' : 'from') || ''; let start = at(/^\d{4}-\d\d-\d\d$/.test(asked) ? asked : keyOf(new Date()));
   let colourBy = kept('colour', 'list'); let only = null; let tray = kept('tray', 'yes') === 'yes'; const side = one ? daySide() : null;
   /** Reads the days shown: seven, or the one. */
-  const load = async () => { const next = await life.week(weekStart(start)); if (one) { next.days = [start]; next.doses = next.doses.filter((x) => x.date === start); } return next; };
+  const load = async () => { const next = await life.week(weekStart(start)); if (!pageOn('year')) next.goals = []; if (one) { next.days = [start]; next.doses = next.doses.filter((x) => x.date === start); } return next; };
   const groupOf = (p) => (colourBy === 'goal' ? w.goals.findIndex((g) => g.id === p.goalId) : w.lists.findIndex((l) => l.id === moreOf(w, 'plan', p.id).list)); const groups = () => (colourBy === 'goal' ? w.goals.map((g, i) => ({ ...g, name: g.title, colour: COLOURS[(i * 3 + 3) % 8] })) : w.lists);
   const tone = (p) => { const g = groups()[groupOf(p)]; return `${g?.colour ? `toned own-${g.colour}` : ''} ${only && g?.id !== only ? 'dim' : ''}`; };
   let w = null; let moving = null; let focusKey = null; let gone = false; let turn = 0; let sig = '';
@@ -74,15 +75,25 @@ export function renderWeek(view, params, tabs = null, { one = false } = {}) {
     if (f) legend.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus();
   }
 
-  // --- the tray: what has no hour yet, to drag onto one
-  const trayBox = h('aside', { class: 'wk-tray', 'aria-label': 'Without a day' });
-  function paintTray() {
-    trayBox.hidden = !tray; trayBtn.setAttribute('aria-pressed', String(tray)); if (!tray) return; const top = trayBox.querySelector('.items')?.scrollTop || 0; const xs = w.loose.filter((x) => !only || colourBy === 'goal' || moreOf(w, 'item', x.id).list === only).sort((a, b) => moreOf(w, 'item', b.id).priority - moreOf(w, 'item', a.id).priority);
-    fill(trayBox, h('header', { class: 'row' }, h('h3', { class: 'grow' }, 'To plan'), xs.length ? h('span', { class: 'label' }, String(xs.length)) : null), h('div', { class: 'items' }, xs.length ? xs.map((x) => { const m = moreOf(w, 'item', x.id); const l = listOf(w, m); const p = { title: x.text, durationMin: m.minutes || 30, ref: { kind: 'item', id: x.id }, minutes: m.minutes };
-      return h('button', { class: 'tray-item', type: 'button', title: 'Drag it onto an hour, or tap it to pick a day', onclick: (e) => { if (!e.currentTarget.dataset.dragged) editTodo('item', x); }, onpointerdown: (e) => dragAny(p, e.currentTarget, e, (to) => act(async () => { const n = await life.placeTodos([{ ref: p.ref, date: to.date, time: to.time || '', minutes: p.minutes }]); undoToast(`Planned: ${nice(to.date)}${to.time ? `, ${to.time}` : ''}.`, () => life.undoTodos(n)); })()) }, dot(l?.colour), h('span', { class: 'grow' }, x.text), m.minutes ? h('span', { class: 'label' }, howLong(m.minutes)) : null); }) : nothing('Every to-do has its day.', null, 'list')));
-    trayBox.querySelector('.items').scrollTop = top;
+  // --- the to-dos beside the hours: tick one, tap its name, or drag it onto an hour
+  const trayBox = h('aside', { class: 'wk-tray', 'aria-label': 'To-dos' }); const trayList = h('div', { class: 'items' }); const trayCount = h('span', { class: 'label' });
+  const newTodo = h('input', { type: 'text', placeholder: 'Add a to-do', 'aria-label': 'Add a to-do', maxlength: 300 });
+  fill(trayBox, h('header', { class: 'row' }, h('h3', { class: 'grow' }, 'To-do'), trayCount, h('a', { class: 'small', href: '#/life/plan?view=todo' }, 'All')), trayList, h('form', { class: 'quick', onsubmit: act(async (e) => { e.preventDefault(); const t = newTodo.value.trim(); if (!t) return; newTodo.value = ''; await life.addItem(t); }) }, newTodo, iconButton('plus', 'Add it', act(() => trayBox.querySelector('form').requestSubmit()), { class: 'icon-btn' })));
+  function trayRow(x) {
+    const m = moreOf(w, x.kind, x.id); const p = { title: x.title, durationMin: x.min || m.minutes || 30 }; const ref = { kind: x.kind, id: x.id, ...(x.date && { date: x.date }) };
+    const row = h('div', { class: 'tray-item', title: 'Drag it onto an hour, or tap it to change it', onpointerdown: (e) => { if (!e.target.closest('input')) dragAny(p, row, e, (to) => act(async () => { const n = await life.placeTodos([{ ref, date: to.date, time: to.time || '', minutes: x.min || m.minutes }]); undoToast(`Planned: ${nice(to.date)}${to.time ? `, ${to.time}` : ''}.`, () => life.undoTodos(n)); })()); } },
+      checkCircle(`${x.title}, done`, false, act(async () => { if (x.kind === 'plan') await life.donePlan(x.id, x.date, true); else await life.editItem(x.id, { done: true }); undoToast('Done.', () => (x.kind === 'plan' ? life.donePlan(x.id, x.date, false) : life.editItem(x.id, { done: false }))); })),
+      h('button', { class: 'name', type: 'button', onclick: () => { if (!row.dataset.dragged) editTodo(x.kind, x.raw); } }, listOf(w, m) ? dot(listOf(w, m).colour) : null, x.title), x.min || m.minutes ? h('span', { class: 'label' }, howLong(x.min || m.minutes)) : null);
+    return row;
   }
-  const trayBtn = h('button', { class: 'btn small', type: 'button', 'aria-pressed': 'true', title: 'To-dos without a day, to drag onto an hour', onclick: () => { tray = !tray; keep('tray', tray ? 'yes' : 'no'); paintTray(); } }, icon('list'), ' To plan');
+  function paintTray() {
+    trayBox.hidden = !tray; trayBtn.setAttribute('aria-pressed', String(tray)); if (!tray) return; const top = trayList.scrollTop;
+    const heavy = (a, b) => moreOf(w, 'item', b.id).priority - moreOf(w, 'item', a.id).priority; const mine = (x) => !only || colourBy === 'goal' || moreOf(w, x.kind, x.id).list === only;
+    const items = w.loose.map((x) => ({ kind: 'item', id: x.id, title: x.text, raw: x, to: x.sent_to })).filter(mine).sort(heavy); const late = w.left.filter((x) => !x.doneAt).map((x) => ({ kind: 'plan', id: x.id, date: x.date, title: x.title, min: x.durationMin, raw: x })).filter(mine);
+    const parts = [['Still open', late], ['Today', items.filter((x) => x.to && x.to <= w.today)], ['This week', items.filter((x) => x.to > w.today)], ['Someday', items.filter((x) => !x.to)]].filter(([, xs]) => xs.length); const n = items.length + late.length;
+    trayCount.textContent = n ? String(n) : ''; fill(trayList, n ? parts.map(([name, xs]) => [h('h4', { class: 'label' }, name), xs.map(trayRow)]) : nothing(only ? 'Nothing open on this list.' : 'Every to-do has its day.', null, 'list')); trayList.scrollTop = top;
+  }
+  const trayBtn = h('button', { class: 'btn small', type: 'button', 'aria-pressed': 'true', title: 'Your to-dos, beside the hours', onclick: () => { tray = !tray; keep('tray', tray ? 'yes' : 'no'); paintTray(); } }, icon('list'), ' Side list');
 
   // --- "Plan it for me": you see it first
   const planIt = act(async () => {
@@ -224,7 +235,7 @@ export function renderWeek(view, params, tabs = null, { one = false } = {}) {
   async function draw() {
     const mine = ++turn; const next = await load();
     if (gone || mine !== turn || moving) return;
-    const s = JSON.stringify([next.days, next.today, next.plans, next.doses, next.numbers, next.events, next.dates, next.load, next.more, next.lists, next.goals, next.loose]);
+    const s = JSON.stringify([next.days, next.today, next.plans, next.doses, next.numbers, next.events, next.dates, next.load, next.more, next.lists, next.goals, next.loose, next.left]);
     if (s === sig) { nowLine(); side?.draw(start); return; }
     const kept = document.activeElement?.dataset?.key; if (kept && !focusKey) focusKey = kept;
     sig = s; w = next; paint();

@@ -58,7 +58,7 @@ export async function renderWelcome(view) {
       const LOOKS = [['checkIn', 'Morning', '08:00'], ['midday', 'Midday', '13:00'], ['closeOut', 'Evening', '21:00']]; const on = new Set(LOOKS.filter(([k]) => d.me[k]).map(([k]) => k));
       return {
         title: 'When should Forty remind you?',
-        body: [h('p', {}, 'Every morning: a few taps to plan the day. At midday: what’s left. In the evening: what moves to tomorrow. Tap to turn one on or off.'),
+        body: [h('p', {}, 'Once a day: a small window for how you slept, how you feel and what’s on. At midday: what’s left. In the evening: what moves to tomorrow. Tap to turn one on or off.'),
           choices({ label: 'Daily reminders', many: true, value: on, options: LOOKS.map(([k, name, at]) => [k, `${name}, ${d.me[k] || at}`]) }),
           h('p', { class: 'muted small' }, 'Your to-dos can have their own reminders too. The times are in Settings.')],
         save: async () => { await life.me(Object.fromEntries(LOOKS.map(([k, , at]) => [k, on.has(k) ? d.me[k] || at : '']))); d = await life.today(); },

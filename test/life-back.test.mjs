@@ -10,7 +10,7 @@ import medsModule from '../src/main/life/meds.js';
 import toastsModule from '../src/main/life/toasts.js';
 import storeModule from '../src/main/core/store.js';
 import { nagButtons } from '../src/shared/nag-words.js';
-import { shortNav, SHORT, NAV, TODAY, bestPages } from '../src/shared/look.js';
+import { NAV, OPTIONAL, TODAY, bestPages } from '../src/shared/look.js';
 import { resumePath } from '../src/shared/routes.js';
 
 const D = (d) => `2026-06-${String(d).padStart(2, '0')}`; const T = (d, h, m = 0) => new Date(2026, 5, d, h, m).getTime();
@@ -106,23 +106,23 @@ test('it stays quiet when you were only away for two days, are new, or already a
   assert.equal(space(t, T(10, 9)).today().back, null);
 });
 
-test('ten pages after the update, whatever version you come from, and your own bar comes back exactly', (t) => {
+test('six pages after the update, whatever version you come from; Goals and Focus stay on once you switch them on', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-bar-')); const file = path.join(dir, 'settings.json'); const on = (st) => st.get().nav.life.filter((n) => !n.off).map((n) => n.id);
-  const open = (x) => { fs.writeFileSync(file, JSON.stringify(x)); return new storeModule.Store(dir); };
-  const page = (ids, off = []) => ids.map((id) => ({ id })).concat(off.map((id) => ({ id, off: true })));
+  const open = (x) => { fs.writeFileSync(file, JSON.stringify(x)); return new storeModule.Store(dir); }; const six = NAV.life.filter((id) => !OPTIONAL.includes(id)); assert.equal(six.length, 6);
+  const page = (ids, off = []) => ids.map((id) => ({ id })).concat(off.map((id) => ({ id, off: true }))); const all = ['home', 'today', 'todo', 'plan', 'habits', 'body', 'year', 'focus', 'notes', 'meds'];
   const cases = {
-    2.6: { nav: { life: page(['calendar', 'home', 'today', 'week', 'focus', 'year', 'maps', 'notes', 'meds', 'me']) }, own: ['plan', 'home', 'today', 'focus', 'year', 'notes', 'meds', 'body'] },
-    2.11: { nav: { life: page(['today', 'home', 'meds', 'plan', 'focus', 'year', 'notes', 'me'], ['projects']) }, own: ['today', 'home', 'meds', 'plan', 'focus', 'year', 'notes', 'body'] },
-    '3.0': { bar: 3, nav: { life: page(['today', 'plan', 'year', 'notes'], ['home', 'todo', 'focus', 'projects', 'cards', 'meds', 'me']) }, own: ['today', 'plan', 'year', 'notes'] },
-    3.1: { bar: 4, nav: { life: page(['today', 'todo', 'plan', 'me', 'meds'], ['home', 'focus', 'projects', 'year', 'notes', 'cards']) }, barBefore: { nav: { life: page(['today', 'home', 'notes'], ['plan', 'todo', 'focus', 'projects', 'year', 'cards', 'meds', 'me']) }, openOn: 'home' }, own: ['today', 'home', 'notes'] },
+    2.6: { nav: { life: page(['calendar', 'home', 'today', 'week', 'focus', 'year', 'maps', 'notes', 'meds', 'me']) } },
+    '3.0': { bar: 3, nav: { life: page(['today', 'plan', 'year', 'notes'], ['home', 'todo', 'focus', 'projects', 'cards', 'meds', 'me']) } },
+    3.1: { bar: 4, nav: { life: page(['today', 'todo', 'plan', 'me', 'meds'], ['home', 'focus', 'projects', 'year', 'notes', 'cards']) } },
+    '4.0': { bar: 5, nav: { life: page(all) } },
   };
-  for (const [v, { own, ...had }] of Object.entries(cases)) {
-    let st = open({ welcomed: true, theme: 'day', openOn: 'today', ...had });
-    assert.deepEqual(on(st), NAV.life, v); assert.deepEqual([st.get().barAsk, st.get().openOn, st.get().theme], [true, 'home', 'day'], v);
-    const back = st.get().barBefore.nav; assert.deepEqual(back.life.filter((n) => !n.off).map((n) => n.id).filter((x) => own.includes(x)), own, v); if (Number(v) >= 2.7) assert.equal(back.life.filter((n) => !n.off && !own.includes(n.id) && !['todo', 'habits'].includes(n.id)).length, 0, v);
-    st.set({ nav: back, barAsk: false }); st = new storeModule.Store(dir); assert.deepEqual([st.get().nav, st.get().barAsk], [back, false], `${v}: asked once`);
+  for (const [v, had] of Object.entries(cases)) {
+    let st = open({ welcomed: true, theme: 'day', openOn: 'home', ...had });
+    assert.deepEqual(on(st).sort(), [...six].sort(), v); assert.deepEqual([st.get().openOn, st.get().theme], ['today', 'day'], v);
+    st.set({ nav: { ...st.get().nav, life: st.get().nav.life.map((n) => (n.id === 'year' ? { id: 'year' } : n)) } }); st = new storeModule.Store(dir); assert.ok(on(st).includes('year'), `${v}: your choice stays`);
   }
-  assert.deepEqual(shortNav({}).life.filter((n) => !n.off).map((n) => n.id), SHORT); assert.deepEqual([on(new storeModule.Store(null)), new storeModule.Store(null).get().barAsk], [NAV.life, false]);
+  const own = open({ welcomed: true, bar: 5, nav: { life: page(['meds', 'today', 'todo', 'habits'], ['home', 'plan', 'body', 'year', 'focus', 'notes']) } }); assert.deepEqual(on(own), ['meds', 'today', 'habits', 'plan'], 'your order and what you hid; To-do lives in Plan, so Plan is there');
+  assert.deepEqual(on(new storeModule.Store(null)), six);
 });
 
 test('pages without bare corners: every page of cards is full, in every window', () => {

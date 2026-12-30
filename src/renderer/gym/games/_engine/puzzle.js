@@ -33,7 +33,7 @@ export function puzzleGame(G) {
     meta: G.meta,
     start(root, ctx) {
       const d = ctx.difficulty; const p = G.make(ctx.rng, d); const time = clock();
-      let past = []; let s = G.init(p); let done = false; let paused = false; let checks = 0; let cur = 0; let from = null; let dragged = false; let marks = new Set(); let end = 0;
+      let past = []; let s = G.init(p); let done = false; let paused = false; let checks = 0; let cur = 0; let from = null; let dragged = false; let marks = new Set(); let end = 0; let send = null; let wait = 0;
       const [cols, rows] = G.size ? G.size(p) : [0, 0]; const px = Math.max(30, Math.min(G.big || 66, Math.floor((G.room || 580) / Math.max(cols, rows, 1))));
       const msg = h('div', { class: 'g-msg', 'aria-live': 'polite' }); const count = h('span', { class: 'muted small' });
       const cells = Array.from({ length: cols * rows }, (_, i) => h('button', { type: 'button', class: 'pz-cell', tabindex: '-1',
@@ -70,7 +70,7 @@ export function puzzleGame(G) {
       function finish(ok, text) {
         done = true; clearInterval(tick); draw(); say(text, ok ? 'ok' : ''); board.classList.add('done');
         const r = (G.score || scorePuzzle)({ solved: ok, d, seconds: time.ms() / 1000, moves: past.length, best: G.best?.(p), par: G.par?.(p, d), checks, p, s });
-        end = setTimeout(() => ctx.onFinish({ ...r, timeMs: time.ms(), difficulty: d }), ok ? 1100 : 2600); time.pause();
+        send = () => { send = null; ctx.onFinish({ ...r, timeMs: time.ms(), difficulty: d }); }; wait = ok ? 1100 : 2600; if (!paused) end = setTimeout(send, wait); time.pause();
       }
       const lock = () => { const left = Math.ceil(ctx.hints.lockedFor() / 1000); for (const [b, t] of [[show, 'Show solution'], [giveUp, 'Give up']]) if (b) { b.disabled = done || left > 0; b.textContent = left > 0 ? `${t} (${left}s)` : t; } };
       const tick = setInterval(lock, 250); lock();
@@ -90,9 +90,10 @@ export function puzzleGame(G) {
       const up = () => { if (from !== null && dragged) { from = null; draw(); } else if (!G.rect) from = null; };
       document.addEventListener('keydown', onKey); document.addEventListener('pointerup', up); draw(); board.focus({ preventScroll: true });
       return {
-        pause() { paused = true; time.pause(); root.style.visibility = 'hidden'; },
-        resume() { paused = false; if (!done) time.resume(); root.style.visibility = ''; },
-        destroy() { done = true; clearInterval(tick); clearTimeout(end); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerup', up); },
+        pause() { paused = true; clearTimeout(end); time.pause(); // the result waits too
+          root.style.visibility = 'hidden'; },
+        resume() { paused = false; if (!done) time.resume(); else if (send) end = setTimeout(send, wait); root.style.visibility = ''; },
+        destroy() { done = true; send = null; clearInterval(tick); clearTimeout(end); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerup', up); },
       };
     },
   };

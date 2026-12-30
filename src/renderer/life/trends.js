@@ -49,11 +49,14 @@ function twoGroups(p, X, Y) {
   return s('svg', { viewBox: `-2 0 ${W} 74`, class: 'two-groups', role: 'img', 'aria-label': `${Y.name}, one dot for each day. ${p.highs.length} days with more: ${p.high.toFixed(1)} on average. ${p.lows.length} other days: ${p.low.toFixed(1)}.` }, row(p.highs, p.high, 20, 'high', `${p.highs.length} with more`), row(p.lows, p.low, 54, 'low', `${p.lows.length} others`));
 }
 
-export function patternBody(t) {
+/** What goes with what, in words. short: only the strongest one, or nothing. */
+export function patternBody(t, short = false) {
   const own = Object.fromEntries((t.trackers || []).map((x) => [`t:${x.id}`, { name: x.name, more: x.kind === 'yes' ? x.name : `More ${x.name.toLowerCase()}`, on: (v) => (x.kind === 'yes' ? x.name.toLowerCase() : `${Math.round(v * 100) / 100}${x.unit ? ` ${x.unit}` : ''} of ${x.name.toLowerCase()}`), yes: x.kind === 'yes' }])); const all = { ...KINDS, ...own };
   const { found, waiting, pairs } = patterns(t.days, Object.keys(own)); const best = waiting.sort((a, b) => b.n - a.n)[0];
+  const said = (p) => { const X = all[p.x]; const Y = KINDS[p.y]; return h('p', {}, h('b', {}, p.r > 0 ? `${X.more} goes with ${Y.good}.` : `${X.more} goes with ${Y.good.replace(/^a better/, 'a lower').replace(/^more/, 'less')}.`), ` ${Y.name} was ${p.high.toFixed(1)} on days with ${X.on(p.at)}${X.yes ? '' : ' or more'}, and ${p.low.toFixed(1)} on the others. From ${p.n} days.`); };
+  if (short) return found.length ? said(found[0]) : null;
   return h('div', { class: `goes ${found.length ? 'many scroll-in' : ''}` },
-    found.map((p) => { const X = all[p.x]; const Y = KINDS[p.y]; return h('div', { class: 'goes-one' }, h('p', {}, h('b', {}, p.r > 0 ? `${X.more} goes with ${Y.good}.` : `${X.more} goes with ${Y.good.replace(/^a better/, 'a lower').replace(/^more/, 'less')}.`), ` ${Y.name} was ${p.high.toFixed(1)} on days with ${X.on(p.at)}${X.yes ? '' : ' or more'}, and ${p.low.toFixed(1)} on the others. From ${p.n} days.`), twoGroups(p, X, Y)); }),
+    found.map((p) => { const X = all[p.x]; const Y = KINDS[p.y]; return h('div', { class: 'goes-one' }, said(p), twoGroups(p, X, Y)); }),
     !found.length ? h('p', {}, waiting.length === pairs ? `Too early to say. A pattern needs at least ${MIN_DAYS} days where both things were noted${best.n ? `; ${all[best.x].name.toLowerCase()} and ${KINDS[best.y].name.toLowerCase()} have ${best.n}` : ''}.` : 'Nothing clear in the last year. That’s an answer too.') : null,
     h('p', { class: 'small muted', style: { margin: 0 } }, 'Two things going together doesn’t say that one leads to the other. Medicine is never part of this.'));
 }

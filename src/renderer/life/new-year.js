@@ -68,7 +68,7 @@ export async function renderNewYear(view) {
   return () => { gone = true; };
 }
 
-/** The card on Home, from 15 December to the end of January, until it's done or you say no. */
+/** The card on Today while Goals is on, from 15 December to the end of January, until it's done or you say no. */
 export function newYearCard(o) {
   if (!o) return null; let begun = false; try { begun = Boolean(localStorage.getItem(`newyear.${o.year}`)); } catch { /* fine */ }
   const when = o.days ? (o.days === 1 ? `${o.year} starts tomorrow` : `${o.year} is ${o.days} days away`) : `${o.year} is here`;

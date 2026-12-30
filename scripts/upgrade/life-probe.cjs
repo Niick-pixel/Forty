@@ -24,7 +24,7 @@ const USE = `(async () => {
   if (l.weekThree) await go('weekThree', day(-((d.getDay() + 6) % 7)), 1, { text: 'Send the offer' });
   await api.setSettings({ theme: 'day', welcomed: true, knowsName: true, morningCheckin: false, offlineMode: true }); return missed;
 })()`;
-const PAGES = ['life/home', 'life/today', 'life/todo', 'life/todo?view=again', 'life/plan?view=week', 'life/plan?view=day', 'life/plan?view=month', 'life/habits', 'life/body', 'life/meds', 'life/year', 'life/story', 'life/projects', 'life/focus', 'life/notes', 'life/map', 'life/review', 'life/review/month', 'gym/home', 'gym/five', 'gym/train', 'gym/games', 'gym/chess', 'gym/stats', 'gym/stats/milestones', 'settings'];
+const PAGES = ['life/today', 'life/plan?view=todo', 'life/plan?view=lists', 'life/plan?view=week', 'life/plan?view=day', 'life/plan?view=month', 'life/habits', 'life/body', 'life/meds', 'life/year', 'life/story', 'life/projects', 'life/focus', 'life/notes', 'life/map', 'life/review', 'life/review/month', 'gym/home', 'gym/five', 'gym/train', 'gym/games', 'gym/chess', 'gym/stats', 'gym/stats/milestones', 'settings'];
 
 app.on('browser-window-created', (_e, win) => { if (started || ['Medicine', 'Quick capture'].includes(win.getTitle())) return; started = true; win.webContents.once('did-finish-load', async () => {
   try {
