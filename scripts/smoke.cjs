@@ -47,7 +47,7 @@ async function walk(win) {
     const state = await win.webContents.executeJavaScript('({ hash: location.hash, space: document.documentElement.dataset.space, text: document.getElementById("view").innerText.length, broken: /Something went wrong|Page not found/.test(document.getElementById("view").innerText), wide: document.getElementById("view").scrollWidth > innerWidth })');
     if (state.broken || !state.text) problems.push(`${p}: empty or broken`);
     if (state.wide) problems.push(`${p}: scrolls sideways`);
-    const name = p === '/' ? 'today' : p.slice(1).replace(/\//g, '-');
+    const name = (p === '/' ? 'today' : p.slice(1).replace(/\//g, '-')).replace(/[<>:"|?*=]/g, '-'); // Windows allows none of these in a file name
     fs.writeFileSync(path.join(OUT, `${name}.png`), (await win.webContents.capturePage()).toPNG());
     // long pages: also save what is further down (SMOKE_SCROLL=how many screens)
     for (let i = 1; i <= Number(process.env.SMOKE_SCROLL || 0); i++) {

@@ -48,6 +48,6 @@ async function go(w) {
       if (worst < low) { low = worst; where = t; } if (worst < (big ? 3 : 4.5)) { bad++; console.log(`BAD ${page} ${theme}: “${t}” ${worst.toFixed(2)}`); }
     }
     console.log(`${page} ${theme}: ${texts.length} texts, lowest ${low.toFixed(2)} (“${where}”)`);
-    if (OUT) fs.writeFileSync(path.join(OUT, `${page.replaceAll('/', '-')}-${theme}.png`), (await w.webContents.capturePage()).toPNG());
+    if (OUT) fs.writeFileSync(path.join(OUT, `${page.replace(/[/?=]/g, '-')}-${theme}.png`), (await w.webContents.capturePage()).toPNG());
   }
 }
