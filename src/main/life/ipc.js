@@ -224,7 +224,7 @@ function registerLifeIpc({ ipcMain, meds, alarms, alarmWindows, helpers, health,
   const handle = (channel, fn) => ipcMain.handle(channel, (_e, ...args) => fn(...args));
   const page = () => ({
     medicines: meds.list(), today: meds.day(), unconfirmed: (alarms.state?.unconfirmed || []).filter((d) => !d.medicine_id.includes(':')).map((d) => ({ ...d, ...meds.describe(d) })),
-    open: [...(alarms.state?.ringing || []), ...(alarms.state?.snoozed || [])].map((d) => d.key),
+    open: [...(alarms.state?.bell || []), ...(alarms.state?.ringing || []), ...(alarms.state?.snoozed || [])].map((d) => d.key),
     status: alarms.status(), settings: meds.settings(), colours: COLOURS, shapes: SHAPES, isWindows,
   });
 
@@ -249,7 +249,7 @@ function registerLifeIpc({ ipcMain, meds, alarms, alarmWindows, helpers, health,
   handle('meds:pauseUntil', (t) => alarms.pauseUntil(t == null ? null : Number(t)));
   handle('meds:settings', async (patch) => {
     const p = obj(patch);
-    const next = meds.setSettings(Object.fromEntries(['maxSnoozes', 'volumeCap', 'volumeAssist', 'wake'].filter((k) => k in p).map((k) => [k, p[k]])));
+    const next = meds.setSettings(Object.fromEntries(['maxSnoozes', 'bellMin', 'volumeCap', 'volumeAssist', 'wake'].filter((k) => k in p).map((k) => [k, p[k]])));
     if ('wake' in p) await helpers.planWake(true);
     alarms.check();
     return next;
@@ -271,6 +271,7 @@ function registerLifeIpc({ ipcMain, meds, alarms, alarmWindows, helpers, health,
 
   // --- checks you can run
   handle('meds:testAlarm', () => { alarms.startTest({ key: 'test', name: 'Test alarm', strength: null, amount: 'Gentle, then louder, then harsh', instructions: null, at: Date.now(), late: false, snoozesLeft: 0 }); return true; });
+  handle('meds:hearBell', () => { alarmWindows.bell(); return true; });
   handle('meds:heardIt', (yes) => { meds.setSettings({ soundTestedAt: yes === true ? Date.now() : null }); return true; });
   handle('meds:readVolume', () => helpers.volume.get());
   handle('meds:wakeTest', async () => {

@@ -8,7 +8,7 @@ const closed = new Set(); // closed notes stay away until the next start
 const STAY = 10000;
 const room = (yes) => document.body.classList.toggle('note-room', yes);
 
-/** One note at most, the same in Life and Gym: an update that's ready, what's new, or that the app keeps running. */
+/** One note at most, the same in Life and Mind: an update that's ready, what's new, or that the app keeps running. */
 function pick(s, update, info) {
   if (update?.status === 'ready') return { id: `ready-${update.version}`, seen() {}, text: `Forty ${update.version} is ready. It installs when you quit, or now.`, act: h('button', { class: 'btn small', type: 'button', onclick: () => window.api.installUpdate().catch((err) => toast(String(err.message).replace(/^.*Error: /, ''), 6000)) }, 'Restart to update') };
   if (s.lastSeenVersion !== info.version) return { id: `new-${info.version}`, seen: () => window.api.setSettings({ lastSeenVersion: info.version }), text: s.lastSeenVersion ? `Updated to Forty ${info.version}.` : `Welcome to Forty ${info.version}.`, act: h('a', { class: 'btn small', href: '#/whats-new' }, 'See what’s new') };

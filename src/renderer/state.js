@@ -8,7 +8,7 @@ export const state = {
   cameFrom: null, // the page Settings was opened from
 };
 
-// The last thing you were doing in Gym, for "Continue where you left off". Losing it costs a click.
+// The last thing you were doing in Mind, for "Continue where you left off". Losing it costs a click.
 const KINDS = [[/^\/gym\/play\//, 'Game'], [/^\/gym\/learn\/keyword\//, 'Topic'], [/^\/gym\/chess\/./, 'Chess lesson'], [/^\/gym\/train\/playlist\//, 'Playlist']];
 export const continueAt = {
   get() { try { const x = JSON.parse(localStorage.getItem('continue')); return x && KINDS.some(([re]) => re.test(x.path)) && typeof x.label === 'string' ? x : null; } catch { return null; } },

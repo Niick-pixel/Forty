@@ -331,3 +331,17 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **The new games last two minutes or more**, can be paused, and stop fairly: ending early gives a result for what you did, never a full one.
 - **Every new game is dealt from its seed**, and what can be proved is tested: mahjong deals clear, keys can be reached, trips can be made.
 - Tests changed on purpose: the number of games (176 to 137) in `gym-browse.test.mjs` and the Life check; a photo or a drawing, in `v4.test.mjs`; two old web games lead to other games, in `online.test.js`; Set instead of Stroop, in `phase5-mix.test.mjs`; every game that opens has valid details, in `phase3.test.mjs`. The play check waits longer before it gives up.
+
+## 4.3: One page, cards in stacks
+
+- **A stack is one place on the page with several cards.** Only the one in front is drawn on the glass, so a stack costs nothing extra.
+- **What doesn't fit goes below by itself**, for this window size only. Nothing is saved until you change something under Customize, so a small window doesn't rearrange the big one.
+- **Medicine can't be stacked**, by you or by Forty: the main process takes it out again if a layout says otherwise. *Your day* is only stacked if you do it.
+- **An inner list keeps the wheel until its end**, and one push of the wheel turns one card.
+- **The bell is part of the engine, not a separate reminder.** `rang` is saved before the first sound, as always. For the minutes after it the dose is in `bell` instead of `ringing`; then the stages start from zero. Killed or asleep in between, the alarm still comes on time, because the time is worked out from `rang`.
+- **A dose that comes due while the alarm window is open joins it.** A bell under a ringing alarm would be missed.
+- **The notification names the medicine**, because its *I took it* button would be a guess without it. What Windows stores as its id is a hash.
+- **After a snooze there's no second bell.** Plans you asked to ring like an alarm still ring at once.
+- **The pushes to your phone keep their times**, 5 to 20 minutes after the dose: the first one now comes together with the alarm.
+- **Mind is only a name.** Addresses (`#/gym/…`), folders, files and settings keep theirs, so old links, backups and exports still work.
+- Tests changed on purpose: the channels of the alarm window, in `v2-alarm-app.test.js` (it also hears about the bell); the alarm check, which hears the bell first; the service tests turn the bell off, and new ones test it; in the Life check, cards are found in stacks instead of on a second page.

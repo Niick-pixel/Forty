@@ -25,8 +25,8 @@ export async function renderWelcome(view) {
       title: 'Your day and your training, side by side',
       body: [h('p', { class: 'muted' }, 'When your mind says you’re done, you’re at 40 %. Forty is for the rest.'), h('div', { class: 'two-spaces' },
         h('div', {}, h('h3', {}, icon('today'), 'Life'), h('p', {}, 'Your to-dos, habits, reminders and medicine. The medicine alarm keeps ringing until you answer it.')),
-        h('div', {}, h('h3', {}, icon('train'), 'Gym'), h('p', {}, `All ${GAMES.length} games, chess, keywords and reviews. Nothing from Gym shows up in Life.`))),
-      h('p', { class: 'safe' }, icon('check'), list ? `Mind Gym is now called Forty. Your old training data is safe in Gym: ${list}.` : 'Everything stays on this PC. No account, no tracking.'),
+        h('div', {}, h('h3', {}, icon('train'), 'Mind'), h('p', {}, `All ${GAMES.length} games, chess, keywords and reviews. Nothing from Mind shows up in Life.`))),
+      h('p', { class: 'safe' }, icon('check'), list ? `Mind Gym is now called Forty. Your old training data is safe in Mind: ${list}.` : 'Everything stays on this PC. No account, no tracking.'),
       h('p', { class: 'muted small' }, 'Switch at the top left, or with Ctrl+Tab.')],
     }),
     () => {
@@ -48,7 +48,7 @@ export async function renderWelcome(view) {
       draw().catch(said);
       return {
         title: 'Do you take any medicine?',
-        body: [h('p', {}, 'If not, go on. If you do, type it and check what was understood. At that time an alarm rings until you say you took it.'),
+        body: [h('p', {}, 'If not, go on. If you do, type it and check what was understood. At that time a soft bell rings. If you don’t answer it, an alarm follows and rings until you say you took it.'),
           h('form', { class: 'row', onsubmit: async (e) => { e.preventDefault(); try { if (await addTyped(await meds.page(), line.value)) { line.value = ''; await draw(); } } catch (err) { said(err); } } }, line, h('button', { class: 'btn', type: 'submit' }, 'Add')),
           have, h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: async () => { try { const yes = await soundTest(); heard.textContent = yes ? 'Good, you heard it.' : ''; } catch (err) { said(err); } } }, icon('bell'), 'Ring a test alarm'), heard),
           h('p', { class: 'muted small' }, 'Forty has to be running, and the PC on, for the alarm to ring. It doesn’t give medical advice.')],

@@ -1,4 +1,4 @@
-// Gym's shelf of milestones: real things you did, counted from the rounds that are already there.
+// Mind's shelf of milestones: real things you did, counted from the rounds that are already there.
 // Nothing is stored and nothing can be lost: the shelf is worked out again each time.
 import { SKILLS } from './game-contract.js';
 import { medal } from './daily-five.js';

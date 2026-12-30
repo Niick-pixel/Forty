@@ -1,4 +1,4 @@
-// Gym's Home: streak, time, accuracy, what's due, and the skills that want attention.
+// Mind's Home: streak, time, accuracy, what's due, and the skills that want attention.
 import { h, fmtMinutes, plural, pct } from '../../ui/dom.js';
 import { ring, segmented, pill, nothing, goTo } from '../../ui/kit.js';
 import { icon } from '../../ui/icons.js';
@@ -72,13 +72,13 @@ export async function renderHome(view) {
   const board = makeBoard({ id: 'gym-home', cards, first: FIRST });
   const d = await load();
   if (!d.sum.totals.games && !d.days.some((x) => x.reviews || x.practice)) { // nothing to count yet: something to do instead of eight empty cards
-    view.append(h('div', { class: 'page wide fills five-page first-home' }, pageHead('Gym', 'Five games to begin with. Pick one, or play all five.'), h('div', { class: 'five-row' }, todaysFive().map((s) => fiveCard(s, { how: true, href: `#/gym/play/${s.gameId}` }))),
+    view.append(h('div', { class: 'page wide fills five-page first-home' }, pageHead('Mind', 'Five games to begin with. Pick one, or play all five.'), h('div', { class: 'five-row' }, todaysFive().map((s) => fiveCard(s, { how: true, href: `#/gym/play/${s.gameId}` }))),
       h('div', { class: 'five-low' }, h('section', { class: 'lg-card five-sum' }, h('div', {}, h('h2', {}, 'Today’s five, in a row'), h('p', { class: 'muted' }, 'About ten minutes. The same five for everyone who plays today.')), h('div', { class: 'row' }, h('a', { class: 'btn primary big-btn', href: '#/gym/five?go=1' }, 'Play all five', icon('arrow')))),
         h('section', { class: 'lg-card five-sum' }, h('div', {}, h('h2', {}, 'Or your own way'), h('p', { class: 'muted' }, 'A session made for you, one skill at a time, or chess from the very first move. After one round this page fills with your numbers.')), h('div', { class: 'row' }, goTo(`Today’s ${d.session} minutes`, '#/gym/train'), goTo('Skill paths', '#/gym/train/paths'), goTo('Chess lessons', '#/gym/chess'), goTo(`All ${GAMES.length} games`, '#/gym/games'))))));
     return null;
   }
   Object.assign(d, { range, stamp: 0, setRange(n) { d.range = n; try { localStorage.setItem('gym.days', n); } catch { /* fine */ } board.update(d); } });
-  view.append(h('div', { class: 'page wide home' }, pageHead('Gym', d.sum.totals.games ? `${plural(d.sum.totals.games, 'round')} and ${fmtMinutes(d.sum.totals.ms)} of thinking so far.` : 'Your brain’s gym. Every number here starts with your first round.', pill('Games', () => { location.hash = '#/gym/games'; }), pill('Stats', () => { location.hash = '#/gym/stats'; }), board.button), board.el));
+  view.append(h('div', { class: 'page wide home' }, pageHead('Mind', d.sum.totals.games ? `${plural(d.sum.totals.games, 'round')} and ${fmtMinutes(d.sum.totals.ms)} of thinking so far.` : 'Your brain’s gym. Every number here starts with your first round.', pill('Games', () => { location.hash = '#/gym/games'; }), pill('Stats', () => { location.hash = '#/gym/stats'; }), board.button), board.el));
   board.update(d);
   return () => board.stop();
 }

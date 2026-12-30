@@ -4,14 +4,16 @@
 //   size(c): its own size now. sized: draw(d, keep, 'S' | 'M' | 'L') makes three drawings, and it's drawn again when the size changes.
 //   group: where it is in the shelf of all cards.
 //   w is in twentieths of the page, h in rows. whole: always full width, and as tall as it says.
-// The page never scrolls and never has a bare corner: rows stretch, cards grow into the room that's left, and
-// what doesn't fit is on the next page.
+//   under: the ids it likes to be below. must: always in the open, never in a stack. stay: only you can put it in one.
+// The page never scrolls and never has a bare corner: rows stretch, and cards grow into the room that's left.
+// There is one page. Cards can lie on top of each other: point at them and turn the wheel, and the next one slides
+// in. What doesn't fit in this window goes below another card by itself, until the window is big enough again.
 import { h, fill } from './dom.js';
 import { iconButton, segmented } from './kit.js';
 import { icon } from './icons.js';
 import { motion } from './motion.js';
 import { state } from '../state.js';
-import { COLS, moveCard, sizeCard, pageOut, bestPages } from '../../shared/look.js';
+import { COLS, moveCard, sizeCard, pageOut, bestPages, stackOf, knownCards, dropCard, stackCard, unstackCard, onePage } from '../../shared/look.js';
 import { pager } from './pages.js';
 import { floatGlass } from './liquid/use.js';
 
@@ -40,34 +42,75 @@ const stored = (id, first) => ({
 
 export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', least = ROW[0], groups = null, extra = null }) { // least: the smallest row its cards still fit in
   const own = stored(id, first); const read = load || own.load; const write = save || own.save;
-  const grid = h('div', { class: 'tiles', 'data-board': id }); const panel = h('div', { class: 'board-panel' });
-  const el = h('div', { class: 'board' }, panel, grid);
+  const say = h('p', { class: 'only-read', role: 'status' }); const grid = h('div', { class: 'tiles', 'data-board': id }); const panel = h('div', { class: 'board-panel' });
+  const el = h('div', { class: 'board' }, panel, grid, say);
   const boxes = new Map(); let data = null; let editing = false; let arrived = false; let list = [];
   const done = h('button', { class: 'btn small customize', type: 'button', 'aria-pressed': 'false', onclick: () => edit(!editing) }, icon('sliders'), h('span', {}, 'Customize'));
 
   let shelf = false; let group = ''; let find = ''; let previews = []; const calm = () => { previews.forEach((k) => k.stop?.()); previews = []; };
   let pages = []; let at = 0; let row = ROW[0]; const me = {};
-  const spanOf = (o) => { const T = cards[o.id]; const c = T.size ? { ...o, ...T.size(o) } : o; const W = grid.clientWidth; const whole = c.whole ?? T.whole; return { id: c.id, w: whole || W <= 560 ? COLS : W <= 1080 ? narrow(c.w) : c.w, h: T.whole ? T.h : c.h || T.h, min: T.min, lead: c.lead }; };
-  const spans = () => {
-    const order = [...list]; for (const c of list) { const heir = cards[c.id].heir?.(c); const i = order.findIndex((x) => x.id === heir); if (i >= 0) { const [x] = order.splice(i, 1); order.splice(order.indexOf(c), 0, x); } } // who takes its place when it isn't in it
-    const all = order.filter((c) => !box(c.id).el.hidden).map(spanOf); return [...all.filter((c) => c.lead), ...all.filter((c) => !c.lead)]; }; // a card that needs the full width goes first
+  const spanOf = (o) => { const T = cards[o.id]; const low = Math.max(0, ...stackOf(o).map((x) => cards[x].min || 0)) || undefined; const c = T.size ? { ...o, ...T.size(o) } : o; const W = grid.clientWidth; const whole = c.whole ?? T.whole; return { id: c.id, w: whole || W <= 560 ? COLS : W <= 1080 ? narrow(c.w) : c.w, h: T.whole ? T.h : c.h || T.h, min: low, lead: c.lead }; };
+  // slots: the cards as they are in this window. Each is a place on the page, with one card or a stack.
+  let slots = []; const top = new Map(); // the place → the card of it that's in front
+  const front = (c) => { const x = top.get(c.id); return stackOf(c).includes(x) ? x : c.id; }; const placeOf = (cid) => slots.find((c) => stackOf(c).includes(cid));
+  const host = (cid) => !cards[cid].must && !cards[cid].whole; const most = () => Math.max(5, Math.floor((room() + gap()) / least));
+  const room = () => el.clientHeight - (panel.childElementCount ? panel.offsetHeight + gap() : 0);
+  /** The place that suits a card best: the one it asks for, else the same kind, big enough, and with few cards in it. */
+  const best = (cid, hosts) => { const T = cards[cid]; const c = list.find((x) => x.id === cid) || T; const like = (T.under || []).map((x) => hosts.find((y) => stackOf(y).includes(x))).find(Boolean); if (like) return like.id;
+    const cost = (y) => (cards[y.id].stay ? 40 : 0) + stackOf(y).length * 3 + Math.max(0, (T.min || 5) - y.h) * 1.5 + Math.max(0, Math.min(c.w, 10) - y.w) - (T.group && T.group === cards[y.id].group ? 2 : 0); return hosts.reduce((a, b) => (cost(b) < cost(a) ? b : a)).id; };
+  const arrange = () => { slots = onePage(list, { fits: (l) => pageOut(spans(l), most()).length < 2, stay: (x) => cards[x].must || cards[x].stay || box(x).el.hidden, host, best }); };
+  const spans = (list) => {
+    const all = list.filter((c) => c.under || !box(c.id).el.hidden).map(spanOf); return [...all.filter((c) => c.lead), ...all.filter((c) => !c.lead)]; }; // a card that needs the full width goes first
   /** Puts every card on its page and in its place. The page you're on stays, if it still exists. */
   function layout(move = false) {
-    const H = el.clientHeight - (panel.childElementCount ? panel.offsetHeight + gap() : 0); if (!grid.clientWidth || H < 60) return;
+    const H = room(); if (!grid.clientWidth || H < 60) return; arrange();
     // while you arrange, a card is as big as you make it; otherwise the cards also take the room that's left
-    pages = editing ? pageOut(spans(), Math.max(5, Math.floor((H + gap()) / least))) : bestPages(spans(), H + gap(), { least, most: ROW[1] });
+    pages = editing ? pageOut(spans(slots), most()) : bestPages(spans(slots), H + gap(), { least, most: ROW[1] });
     at = Math.max(0, Math.min(at, pages.length - 1));
     const now = pages[at] || { rows: 1, cards: [] }; row = editing ? Math.min(ROW[1], (H + gap()) / now.rows) : (H + gap()) / now.rows;
     grid.style.gridTemplateRows = `repeat(${now.rows}, ${row}px)`;
-    for (const c of list) box(c.id).el.classList.add('away');
-    for (const c of now.cards) { const x = box(c.id).el; x.classList.remove('away'); x.style.gridArea = `${c.y + 1} / ${c.x + 1} / span ${c.h} / span ${c.w}`; }
+    for (const [k, r] of rows) if (!slots.some((c) => c.id === k && c.under)) { r.el.remove(); rows.delete(k); }
+    for (const c of slots) for (const x of stackOf(c)) { box(x).el.classList.add('away'); if (!c.under) box(x).el.classList.remove('stacked'); }
+    now.cards = now.cards.map((c) => { const s = slots.find((x) => x.id === c.id); return { ...c, slot: s, id: front(s) }; });
+    for (const c of now.cards) { const x = box(c.id).el; x.classList.remove('away'); dots(c.slot); x.style.gridArea = `${c.y + 1} / ${c.x + 1} / span ${c.h} / span ${c.w}`; }
     const col = (grid.clientWidth + gap()) / COLS; for (const c of now.cards) { const T = cards[c.id]; if (!T.sized) continue; const b = box(c.id); const size = sizeOf(T, c.w * col - gap(), c.h * row - gap()); if (b.size !== size) { b.size = size; paint(c.id); } }
     pager.set(me, { count: pages.length, at, go: (n) => { at = n; layout(true); } });
     requestAnimationFrame(() => { for (const c of now.cards) { for (const b of box(c.id).el.querySelectorAll('.body, .scroll-in')) if (b.scrollHeight > b.clientHeight + 1 && getComputedStyle(b).overflowY === 'auto') b.tabIndex = 0; else b.removeAttribute('tabindex'); } }); // the keyboard can scroll a list too
     if (move) motion.settle(now.cards.map((c) => box(c.id).el));
   }
-  const pageOf = (cid) => pages.findIndex((p) => p.cards.some((c) => c.id === cid));
-  const spot = (cid) => pages[pageOf(cid)]?.cards.find((c) => c.id === cid);
+  const inPlace = (cid) => (c) => (c.slot ? stackOf(c.slot).includes(cid) : c.id === cid);
+  const pageOf = (cid) => pages.findIndex((p) => p.cards.some(inPlace(cid)));
+  const spot = (cid) => pages[pageOf(cid)]?.cards.find(inPlace(cid));
+
+  // --- stacks
+  const rows = new Map(); // the dots of a place, one for each card in it
+  function dots(c) {
+    const ids = stackOf(c); const now = front(c); let r = rows.get(c.id); if (ids.length < 2) { r?.el.remove(); rows.delete(c.id); return; }
+    const sig = ids.join(); if (r?.sig !== sig) {
+      r?.el.remove(); r = { sig, el: h('div', { class: 'stack-dots', role: 'group', onkeydown: (e) => { const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (by) { e.preventDefault(); e.stopPropagation(); turn(c.id, by, true); } } },
+        ids.map((x) => h('button', { type: 'button', 'data-show': x, 'aria-label': `Show ${cards[x].name}`, title: cards[x].name, onclick: () => show(c.id, x, true) }, h('i', {})))) }; rows.set(c.id, r);
+    }
+    r.el.setAttribute('aria-label', `${ids.length} cards here. Now: ${cards[now].name}`);
+    [...r.el.children].forEach((b, i) => { const on = ids[i] === now; b.tabIndex = on ? 0 : -1; if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    const slab = box(now).el; ids.forEach((x) => box(x).el.classList.add('stacked')); if (r.el.parentElement !== slab) slab.append(r.el);
+  }
+  /** Brings one card of a stack to the front. */
+  function show(sid, cid, focus = false) {
+    const c = slots.find((x) => x.id === sid); if (!c) return; const ids = stackOf(c); const was = front(c); if (was === cid || !ids.includes(cid)) return;
+    top.set(sid, cid); const slab = box(cid).el; if (editing) draw(); else layout();
+    motion.run([slab], { translateY: [ids.indexOf(cid) > ids.indexOf(was) ? 34 : -34, 0], opacity: [0.25, 1], duration: 230 });
+    if (focus) rows.get(sid)?.el.querySelector('[aria-current]')?.focus({ preventScroll: true });
+  }
+  function turn(sid, by, focus) { const c = slots.find((x) => x.id === sid); const ids = c ? stackOf(c) : []; const to = ids[ids.indexOf(front(c)) + by]; if (to) show(sid, to, focus); return Boolean(to); }
+  // the wheel: a list inside the card scrolls first; at its end, after a short rest, the stack turns
+  let sum = 0; let still = 0;
+  grid.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.shiftKey || !e.deltaY) return; const slab = e.target.closest('.slab'); const c = slab && placeOf(slab.dataset.tile); if (!c?.under) return;
+    e.stopPropagation(); const t = performance.now(); const by = Math.sign(e.deltaY);
+    for (let x = e.target; x && x !== slab; x = x.parentElement) if (x.scrollHeight > x.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(x).overflowY) && (by > 0 ? x.scrollTop + x.clientHeight < x.scrollHeight - 1 : x.scrollTop > 0)) { still = t; sum = 0; return; }
+    if (t - still < 300) return; // one push of the wheel is one card
+    sum = by === Math.sign(sum) ? sum + e.deltaY : e.deltaY; if (Math.abs(sum) > 40) { sum = 0; still = t; turn(c.id, by); }
+  }, { passive: true });
   const tall = new ResizeObserver(() => layout()); tall.observe(el);
   const shown = new MutationObserver(() => layout()); // medicine hides itself when there's nothing to take
   const gap = () => parseFloat(getComputedStyle(grid).columnGap) || 0;
@@ -99,7 +142,7 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
 
   /** Every card there is, drawn with your own data. Drag one in, or press Add. */
   function shelfOf() {
-    calm(); const all = Object.keys(cards).filter((x) => !cards[x].must); const has = (x) => list.some((c) => c.id === x); const row_ = h('div', { class: 'shelf-row', 'data-board': id });
+    calm(); const all = Object.keys(cards).filter((x) => !cards[x].must); const has = (x) => Boolean(placeOf(x)); const row_ = h('div', { class: 'shelf-row', 'data-board': id });
     const show = () => { calm(); const mine = all.filter((x) => (!group || cards[x].group === group) && cards[x].name.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => has(a) - has(b));
       fill(row_, mine.length ? mine.map((x) => { const T = cards[x]; const keep = {}; previews.push(keep); let body; try { body = [T.draw(data, keep, 'M')].flat(Infinity).filter(Boolean); } catch { body = null; }
         return h('div', { class: `shelf-card ${has(x) ? 'on' : ''}`, 'data-card': x, onpointerdown: (e) => { if (!has(x)) bring(e, x); } }, h('div', { class: 'shelf-view', 'aria-hidden': 'true', inert: true }, h('div', { class: `${surface} slab` }, T.bare || T.quiet ? null : h('header', {}, h('h2', {}, T.icon ? icon(T.icon) : null, T.name)), h('div', { class: 'body' }, body))),
@@ -107,7 +150,7 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
     show(); const names = groups ? groups.filter((g) => all.some((x) => cards[x].group === g)) : [];
     return h('div', { class: `${surface} shelf` }, h('div', { class: 'row shelf-head' }, names.length > 1 ? segmented({ label: 'Kind of card', options: [['', 'All'], ...names.map((g) => [g, g])], value: group, onChange: (v) => { group = v; show(); } }) : null, h('input', { type: 'search', value: find, placeholder: 'Find a card', 'aria-label': 'Find a card', oninput: (e) => { find = e.target.value; show(); } })), row_);
   }
-  const add = (x) => { at = 99; put([...list, { id: x, w: cards[x].w, h: cards[x].h }], x); };
+  const add = (x) => put([...slots, { id: x, w: cards[x].w, h: cards[x].h }], x);
 
   /** From the shelf onto the page: it lands in front of the card it's dropped on. */
   function bring(e, cid) {
@@ -115,35 +158,37 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
     const move = (ev) => { if (!ghost) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 7) return; ghost = h('div', { class: 'row-ghost' }, cards[cid].name); document.body.append(ghost); } ghost.style.translate = `${ev.clientX + 12}px ${ev.clientY + 8}px`;
       const next = document.elementsFromPoint(ev.clientX, ev.clientY).map((x) => x.closest?.('.slab')).find((x) => x && grid.contains(x)) || null; if (next !== over) { over?.classList.remove('drop-here'); over = next; over?.classList.add('drop-here'); } };
     const stop = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', stop); ghost?.remove(); over?.classList.remove('drop-here'); };
-    const up = (ev) => { const inGrid = ghost && document.elementsFromPoint(ev.clientX, ev.clientY).includes(grid); const before = over?.dataset.tile; stop(); if (!inGrid) return; const i = list.findIndex((c) => c.id === before); const next = [...list]; next.splice(i < 0 ? next.length : i, 0, { id: cid, w: cards[cid].w, h: cards[cid].h }); put(next, cid); };
+    const up = (ev) => { const inGrid = ghost && document.elementsFromPoint(ev.clientX, ev.clientY).includes(grid); const before = over && placeOf(over.dataset.tile)?.id; stop(); if (!inGrid) return; const i = slots.findIndex((c) => c.id === before); const next = [...slots]; next.splice(i < 0 ? next.length : i, 0, { id: cid, w: cards[cid].w, h: cards[cid].h }); put(next, cid); };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', stop);
   }
 
-  async function put(next, follow = null) { list = next; draw(); const p = follow ? pageOf(follow) : -1; if (p >= 0 && p !== at) { at = p; layout(); } await write(next); }
+  async function put(next, follow = null) { list = next; draw(); if (follow) { const c = placeOf(follow); if (c && front(c) !== follow) { top.set(c.id, follow); draw(); } } await write(next); }
 
   const usual = (cid) => { const c = first.find((x) => x.id === cid) || cards[cid]; return { w: c.w, h: c.h }; };
   function handles(c, i) {
-    const T = cards[c.id]; const at = document.activeElement?.getAttribute('aria-label');
+    const cid = front(c); const T = cards[cid]; const at = document.activeElement?.getAttribute('aria-label'); const many = stackOf(c).length; const size = usual(cid);
+    const near = T.must || T.whole ? null : [...slots.slice(0, i).reverse(), ...slots.slice(i + 1)].find((x) => host(x.id));
     const bar = h('div', { class: 'handles' }, h('span', { class: 'grip', title: 'Drag to move' }, icon('grip')), h('b', { class: 'grow' }, T.name),
-      iconButton('left', `Move ${T.name} earlier`, () => put(moveCard(list, c.id, i - 1), c.id), { class: 'icon-btn mini' }), iconButton('right', `Move ${T.name} later`, () => put(moveCard(list, c.id, i + 1), c.id), { class: 'icon-btn mini' }),
-      T.whole || (c.w === usual(c.id).w && c.h === usual(c.id).h) ? null : iconButton('undo', `${T.name}: its usual size`, () => put(list.map((x) => (x.id === c.id ? { ...x, ...usual(c.id) } : x)), c.id), { class: 'icon-btn mini' }),
-      T.must ? null : iconButton('eyeoff', `Hide ${T.name}`, () => put(list.filter((x) => x.id !== c.id)), { class: 'icon-btn mini' }));
-    const sizer = T.whole ? null : h('button', { class: 'sizer', type: 'button', 'aria-label': `Size of ${T.name}. Drag, or use the arrow keys.`, title: 'Drag to resize', onpointerdown: (e) => resize(e, c.id),
-      onkeydown: (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); const now = list.find((x) => x.id === c.id); put(sizeCard(list, c.id, { w: now.w + d[0], h: Math.max(3, spot(c.id).h + d[1]) })); } });
+      iconButton('left', `Move ${T.name} earlier`, () => put(moveCard(slots, c.id, i - 1), cid), { class: 'icon-btn mini' }), iconButton('right', `Move ${T.name} later`, () => put(moveCard(slots, c.id, i + 1), cid), { class: 'icon-btn mini' }),
+      many > 1 ? iconButton('unstack', `Take ${T.name} out of the stack`, () => put(unstackCard(slots, cid, size), cid), { class: 'icon-btn mini' }) : near ? iconButton('stack', `Put ${T.name} under ${cards[near.id].name}`, () => put(stackCard(slots, c.id, near.id), cid), { class: 'icon-btn mini' }) : null,
+      T.whole || many > 1 || (c.w === size.w && c.h === size.h) ? null : iconButton('undo', `${T.name}: its usual size`, () => put(slots.map((x) => (x.id === c.id ? { ...x, w: size.w, h: size.h } : x)), cid), { class: 'icon-btn mini' }),
+      T.must ? null : iconButton('eyeoff', `Hide ${T.name}`, () => put(dropCard(slots, cid)), { class: 'icon-btn mini' }));
+    const sizer = T.whole ? null : h('button', { class: 'sizer', type: 'button', 'aria-label': `Size of ${T.name}. Drag, or use the arrow keys.`, title: 'Drag to resize', onpointerdown: (e) => resize(e, c.id, cid),
+      onkeydown: (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); put(sizeCard(list.some((x) => x.id === c.id) ? list : slots, c.id, { w: c.w + d[0], h: Math.max(3, spot(c.id).h + d[1]) }), cid); } });
     const back = [...bar.querySelectorAll('button'), sizer].find((b) => b && b.getAttribute('aria-label') === at);
     return { bar, sizer, back };
   }
 
-  function resize(e, cid) {
-    e.preventDefault(); e.stopPropagation();
-    const slab = box(cid).el; const r = slab.getBoundingClientRect(); const c = list.find((x) => x.id === cid); const col = (grid.clientWidth + gap()) / COLS; const start = spot(cid).h;
+  function resize(e, cid, seen) {
+    e.preventDefault(); e.stopPropagation(); if (!list.some((x) => x.id === cid)) list = slots;
+    const slab = box(seen).el; const r = slab.getBoundingClientRect(); const c = list.find((x) => x.id === cid); const col = (grid.clientWidth + gap()) / COLS; const start = spot(cid).h;
     const wide = grid.clientWidth > 1080; const tick = row;
     const move = (ev) => {
       const w = wide ? Math.round((r.width + ev.clientX - e.clientX + gap()) / col) : c.w; const hh = Math.max(3, Math.round(start + (ev.clientY - e.clientY) / tick));
       const now = list.find((x) => x.id === cid); const next = sizeCard(list, cid, { w, h: hh }); const n = next.find((x) => x.id === cid);
       if (n.w !== now.w || n.h !== now.h) { list = next; layout(); }
     };
-    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); put(list); };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); put(list, seen); }; // what had to go below another card comes back when you make this one smaller again
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   }
 
@@ -152,48 +197,46 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
     const slab = e.target.closest('.slab');
     if (!editing || !slab || e.button || e.target.closest('button')) return;
     e.preventDefault();
-    const cid = slab.dataset.tile; const r = slab.getBoundingClientRect(); const [ox, oy] = [e.clientX - r.left, e.clientY - r.top]; let last = 0;
+    const seen = slab.dataset.tile; const cid = placeOf(seen)?.id; if (!cid) return; list = slots; const r = slab.getBoundingClientRect(); const [ox, oy] = [e.clientX - r.left, e.clientY - r.top];
+    let last = 0; let onto = null; let wait = 0; let edge = null; const can = !cards[seen].must && !cards[seen].whole;
     slab.classList.add('lifted');
     const follow = (ev) => { slab.style.translate = '0 0'; const q = slab.getBoundingClientRect(); slab.style.translate = `${ev.clientX - ox - q.left}px ${ev.clientY - oy - q.top}px`; };
+    const mark = (x) => { if (x === onto) return; onto?.classList.remove('stack-here'); onto = x; onto?.classList.add('stack-here'); };
+    const swapWith = (over, ev) => {
+      last = performance.now(); const [from, to] = [cid, placeOf(over.dataset.tile)?.id].map((x) => list.findIndex((c) => c.id === x)); if (to < 0) return;
+      list = moveCard(list, cid, to); if (from < to) over.after(slab); else over.before(slab); layout(); follow(ev);
+    };
     const move = (ev) => {
-      const over = document.elementsFromPoint(ev.clientX, ev.clientY).map((x) => x.closest?.('.slab')).find((x) => x && x !== slab && grid.contains(x));
-      if (over && performance.now() - last > 140) { // not back and forth while they pass each other
-        last = performance.now();
-        const [from, to] = [cid, over.dataset.tile].map((x) => list.findIndex((c) => c.id === x));
-        list = moveCard(list, cid, to); if (from < to) over.after(slab); else over.before(slab); layout();
-      }
-      const side = ev.clientX > innerWidth - 40 ? 1 : ev.clientX < 40 ? -1 : 0; if (side && performance.now() - last > 900) { last = performance.now(); carry(cid, side); } // hold it at the edge to change page
+      const over = document.elementsFromPoint(ev.clientX, ev.clientY).map((x) => x.closest?.('.slab')).find((x) => x && x !== slab && grid.contains(x)) || null;
+      const q = over?.getBoundingClientRect(); const [x, y] = q ? [(ev.clientX - q.left) / q.width, (ev.clientY - q.top) / q.height] : [];
+      const middle = over && can && host(over.dataset.tile) && x > 0.25 && x < 0.75 && y > 0.22 && y < 0.78; mark(middle ? over : null); // on the middle of a card: under it. On its side: in its place
+      if (middle || over !== edge) { clearTimeout(wait); edge = null; }
+      if (over && !middle && !edge) { edge = over; wait = setTimeout(() => { edge = null; if (performance.now() - last > 140 && slab.isConnected) swapWith(over, ev); }, 160); } // a moment, so you can pass over its side
       follow(ev);
     };
-    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); slab.classList.remove('lifted'); slab.style.translate = ''; put(list); };
+    const up = (ev) => { if (ev.type === 'pointerup') move(ev); clearTimeout(wait); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); const to = onto && placeOf(onto.dataset.tile)?.id; mark(null); slab.classList.remove('lifted'); slab.style.translate = '';
+      if (ev.type === 'pointerup' && edge) swapWith(edge, ev); slab.style.translate = ''; if (to && ev.type === 'pointerup') { const below = cards[seen].name; put(stackCard(list, cid, to), seen); say.textContent = `${below} is in a stack with ${cards[to].name} now.`; } else put(list, seen); };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
 
-  /** Moves a card along until it's on the page before or after. */
-  function carry(cid, by) {
-    const from = pageOf(cid); let i = list.findIndex((c) => c.id === cid);
-    while (pageOf(cid) === from && list[i + by]) { i += by; list = moveCard(list, cid, i); pages = pageOut(spans(), Math.max(5, Math.floor((el.clientHeight + gap()) / least))); }
-    at = Math.max(0, pageOf(cid)); layout();
-  }
-
   function draw() {
-    if (data === null) return;
-    const order = list.map((c, i) => {
-      const T = cards[c.id]; const b = box(c.id);
-      paint(c.id);
+    if (data === null) return; if (grid.clientWidth && room() >= 60) arrange(); else slots = list;
+    const order = slots.flatMap((c, i) => stackOf(c).map((cid) => {
+      const T = cards[cid]; const b = box(cid); const ahead = front(c) === cid;
+      paint(cid);
       if (T.fact) { const now = T.fact(data) || ''; if (b.fact.textContent !== now) b.fact.textContent = now; }
-      const hs = editing ? handles(c, i) : null;
+      const hs = editing && ahead ? handles(c, i) : null;
       b.el.querySelectorAll(':scope > :is(.handles, .sizer)').forEach((x) => x.remove());
       b.el.querySelectorAll(':scope > :is(.body, header)').forEach((x) => { x.inert = editing; });
       if (hs) { b.el.prepend(hs.bar); if (hs.sizer) b.el.append(hs.sizer); hs.back?.focus({ preventScroll: true }); }
       return b.el;
-    });
+    }));
     const label = document.activeElement?.getAttribute('aria-label');
     if (order.length !== grid.childElementCount || order.some((x, i) => grid.children[i] !== x)) grid.replaceChildren(...order);
     if (label && document.activeElement === document.body) [...grid.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label') === label)?.focus({ preventScroll: true });
     grid.classList.toggle('editing', editing);
     const down = panel.querySelector('.shelf-row')?.scrollLeft || 0; const typing = document.activeElement?.matches?.('.shelf input'); if (!editing) { shelf = false; calm(); }
-    fill(panel, editing ? h('div', { class: `${surface} ask-card` }, h('div', { class: 'grow' }, h('b', {}, 'Make this page yours'), h('div', { class: 'small muted' }, 'Drag a card to move it and its corner to resize it. Hold it at the side of the window to change page. The arrows and arrow keys work too.')),
+    fill(panel, editing ? h('div', { class: `${surface} ask-card` }, h('div', { class: 'grow' }, h('b', {}, 'Make this page yours'), h('div', { class: 'small muted' }, 'Drag a card to move it, and its corner to resize it. Drop it on the middle of another card to stack them: then the wheel turns from one to the next. What doesn’t fit goes into a stack by itself.')),
       extra?.(data), h('button', { class: 'btn small', type: 'button', 'aria-expanded': String(shelf), onclick: () => { shelf = !shelf; if (!shelf) calm(); draw(); } }, icon(shelf ? 'close' : 'plus'), shelf ? 'Close the shelf' : 'All cards'),
       h('button', { class: 'btn small', type: 'button', onclick: () => put(first) }, 'Start over'), h('button', { class: 'btn small primary', type: 'button', onclick: () => edit(false) }, 'Done')) : null, editing && shelf ? shelfOf() : null);
     if (shelf) { panel.querySelector('.shelf-row').scrollLeft = down; if (typing) panel.querySelector('.shelf input').focus(); }
@@ -201,8 +244,8 @@ export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', l
     if (!arrived) { arrived = true; motion.settle(order.filter((x) => !x.classList.contains('away'))); }
   }
 
-  function edit(on) { editing = on; done.setAttribute('aria-pressed', String(on)); draw(); }
-  const clean = (l) => l.filter((c) => cards[c.id]);
+  function edit(on) { editing = on; if (on) list = slots; done.setAttribute('aria-pressed', String(on)); draw(); }
+  const clean = (l) => knownCards(l, (x) => Boolean(cards[x]));
   return {
     el, button: done, fit: () => layout(),
     update(d, layout) { const still = editing && data !== null; data = d; if (still && shelf) { const next = clean(layout || read()); if (JSON.stringify(next) === JSON.stringify(list)) return; } // the shelf stays quiet while you choose

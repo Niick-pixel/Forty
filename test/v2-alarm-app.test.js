@@ -83,7 +83,7 @@ test('a 23:50 mandatory check-in still unanswered at midnight keeps asking until
 
 test('the alarm window has no other powers, and the alarm code can’t time out a dose', () => {
   const read = (...p) => fs.readFileSync(path.join(__dirname, '..', 'src', ...p), 'utf8');
-  assert.deepEqual([...read('alarm-preload.js').matchAll(/ipcRenderer\.\w+\('([^']+)'/g)].map((m) => m[1]), ['alarm:state', 'alarm:beat', 'alarm:answer']);
+  assert.deepEqual([...read('alarm-preload.js').matchAll(/ipcRenderer\.\w+\('([^']+)'/g)].map((m) => m[1]), ['alarm:state', 'alarm:bell', 'alarm:beat', 'alarm:answer']);
   assert.match(read('renderer', 'alarm', 'index.html'), /connect-src 'none'/);
   assert.ok(!/require\('electron'\)/.test(read('main', 'core', 'alarms', 'engine.js') + read('main', 'core', 'alarms', 'service.js') + read('main', 'core', 'alarms', 'schedule.js')));
   assert.ok(!/anime|motion/.test(read('renderer', 'alarm', 'alarm.js')), 'the alarm never depends on an animation');

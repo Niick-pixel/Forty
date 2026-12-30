@@ -79,7 +79,7 @@ async function driveShell(win) {
   await press('0', ['control']);
   await expect('Ctrl+0 is the tenth, and with six pages it does nothing', 'location.hash.split("?")[0]', '#/life/meds');
   await press('Tab', ['control']);
-  await expect('Ctrl+Tab returns to the page left in Gym', 'location.hash', '#/gym/stats');
+  await expect('Ctrl+Tab returns to the page left in Mind', 'location.hash', '#/gym/stats');
   await go('#/play/stroop?d=3&seed=abc');
   await expect('old game link keeps its level and seed', 'location.hash', '#/gym/play/stroop?d=3&seed=abc');
   await go('#/life/today');
@@ -89,7 +89,7 @@ async function driveShell(win) {
   await press('Escape');
   await press('K', ['control', 'shift']);
   for (const c of 'entropy') await press(c);
-  await expect('Ctrl+Shift+K finds Gym keywords from Life', '/Entropy/.test(document.querySelector("#found").innerText)', true);
+  await expect('Ctrl+Shift+K finds Mind keywords from Life', '/Entropy/.test(document.querySelector("#found").innerText)', true);
   fs.writeFileSync(path.join(OUT, 'search.png'), (await win.webContents.capturePage()).toPNG());
   await press('Return');
   await expect('Enter opens the result', '/^#\\/gym\\/learn\\/keyword\\//.test(location.hash)', true);
@@ -101,7 +101,7 @@ async function driveShell(win) {
   await go('#/gym/games');
   win.webContents.send('reminder:fire', reminder);
   await wait(300);
-  await expect('a training reminder shows a note in Gym', 'document.querySelectorAll(".toast").length', 1);
+  await expect('a training reminder shows a note in Mind', 'document.querySelectorAll(".toast").length', 1);
   await expect('life.db is open and today is backed up', 'window.api.dataStatus().then((d) => d.lifeOpen && !d.issues.length)', true);
   await go('#/dev/glass');
   await expect('never more than six glass surfaces on screen', '(() => { const n = [...document.querySelectorAll(".lg")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && getComputedStyle(e).backdropFilter !== "none" && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }).length; return n > 0 && n <= 6; })()', true);

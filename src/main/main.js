@@ -279,7 +279,7 @@ const doseTime = (d) => { const t = new Date(d.at); const today = localDateKey(d
 
 async function confirmQuit() {
   const s = store.get();
-  const open = [...(alarms?.state?.ringing || []), ...(alarms?.state?.snoozed || [])];
+  const open = [...(alarms?.state?.bell || []), ...(alarms?.state?.ringing || []), ...(alarms?.state?.snoozed || [])];
   const next = alarms?.status().next;
   if (open.length || next) {
     const lines = [
@@ -389,7 +389,7 @@ function maybeInstallUpdate() {
   setTimeout(() => { installingUpdate = false; store.set({ relaunchHidden: false }); }, 60 * 1000);
 }
 
-/** Levels 1 to 3 of the annoyance dial. Shown by Windows, never inside Gym. */
+/** Levels 1 to 3 of the annoyance dial. Shown by Windows, never inside Mind. */
 function tickLife() {
   if (!space || alarms?.view().doses.length) return; // the medicine alarm comes first
   const s = store.get();
@@ -442,6 +442,9 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
       direct: isWindows, open: openAt,
       make: (opts) => (Notification.isSupported() ? new Notification(opts) : null),
       keys: () => space.nagKeys(),
+      doses: () => (alarms?.state?.bell || []).map((d) => d.key),
+      take: (key) => { const r = alarms.taken(key); if (r.ask) { openAt('#/life/meds'); return { say: 'You logged this one a short time ago. Answer it in Forty.' }; } return r.already ? { gone: true } : { say: `Taken at ${new Date().toTimeString().slice(0, 5)}`, event: r.event }; },
+      untake: (event) => { try { return alarms.undo(event); } catch { return false; } },
       answer: (key, what) => { const r = space.answerNag(key, what); alarms?.check(); return r; },
       takeBack: (n) => { try { const done = space.plans.undo(n); space.touch(); alarms?.check(); return Boolean(done); } catch { return false; } },
     });
@@ -493,6 +496,12 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
         }).catch(() => {}); // no speaker, or PowerShell is blocked: the alarm still shows
       }
     },
+    bell: (doses) => {
+      alarmWindows.bell();
+      if (toasts) toasts.dose(doses, meds.settings().bellMin);
+      else notify({ title: `Time for your ${doses[0].local.slice(11)}`, body: doses.map((d) => d.name).join(', '), silent: true }, () => openAt('#/life/meds'));
+    },
+    bellOver: (keys) => toasts?.keepDoses(keys),
     beep: () => shell.beep(),
     keepAwake: (on) => {
       if (on && blocker === null) blocker = powerSaveBlocker.start('prevent-display-sleep');

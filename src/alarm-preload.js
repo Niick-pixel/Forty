@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('alarm', {
   onState: (fn) => ipcRenderer.on('alarm:state', (_e, v) => fn(v)),
+  onBell: (fn) => ipcRenderer.on('alarm:bell', () => fn()),
   beat: (v) => ipcRenderer.send('alarm:beat', v),
   answer: (what, ...args) => ipcRenderer.invoke('alarm:answer', what, ...args),
 });

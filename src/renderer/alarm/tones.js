@@ -23,6 +23,18 @@ function beep(f, at, len, gain, type = 'sine') {
   o.connect(g).connect(out);
   o.start(t); o.stop(t + len + 0.02);
 }
+const BELL = [[1, 0.5, 3.4], [2, 0.22, 2.6], [2.76, 0.14, 1.6], [5.4, 0.05, 0.7]]; // what a small bell is made of: how high, how loud, how long
+/** The calm start: three soft strokes, about eight seconds, and it stops by itself. */
+export function bell() {
+  const own = new AudioContext(); const soft = new GainNode(own, { gain: 0.42 }); soft.connect(own.destination);
+  const now = own.currentTime + 0.05;
+  [[0, 587.33], [2.2, 783.99], [4.4, 587.33]].forEach(([at, f]) => BELL.forEach(([k, gain, len]) => {
+    const o = new OscillatorNode(own, { frequency: f * k }); const g = new GainNode(own, { gain: 0 }); const t = now + at;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(soft); o.start(t); o.stop(t + len + 0.05);
+  }));
+  setTimeout(() => own.close().catch(() => {}), 8500);
+}
 const gentle = (gain) => [523.25, 659.25, 783.99].forEach((f, i) => beep(f, i * 0.28, 0.5, gain));
 // two high tones that cut through; a siren; a hammer; a stutter
 const HARSH = [

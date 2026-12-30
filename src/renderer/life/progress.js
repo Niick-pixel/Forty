@@ -1,4 +1,4 @@
-// The second page of Today: how it's going. Until 4.0 these cards were a page of their own, Home.
+// The cards below the first ones on Today: how it's going. Until 4.0 these cards were a page of their own, Home.
 import { pageOn } from '../state.js';
 import { h, plural } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';

@@ -1,8 +1,8 @@
 {
   "name": "mind-gym",
   "productName": "Forty",
-  "version": "4.2.0",
-  "description": "Life and Gym: your day, a medicine alarm that waits for an answer, and brain training. Offline-first, private, no telemetry.",
+  "version": "4.3.0",
+  "description": "Life and Mind: your day, a medicine alarm that waits for an answer, and brain training. Offline-first, private, no telemetry.",
   "main": "src/main/main.js",
   "author": "Nicolas",
   "license": "MIT",

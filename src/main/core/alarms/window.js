@@ -12,6 +12,7 @@ function createAlarmWindows({ BrowserWindow, screen, appUrl, iconPath, isQuittin
   let ready = false;
   let state = null;
   let wanted = false;
+  let chime = false; // a bell that came before the page was ready
 
   const alive = (w) => Boolean(w && !w.isDestroyed());
   const send = (w, v) => { if (alive(w)) w.webContents.send('alarm:state', v); };
@@ -43,7 +44,7 @@ function createAlarmWindows({ BrowserWindow, screen, appUrl, iconPath, isQuittin
     ready = false;
     main = make(false);
     main.webContents.on('render-process-gone', () => { ready = false; });
-    main.webContents.on('did-finish-load', () => { ready = true; send(main, wanted ? state : null); });
+    main.webContents.on('did-finish-load', () => { ready = true; send(main, wanted ? state : null); if (chime) api.bell(); });
     main.on('closed', () => { ready = false; });
   }
 
@@ -82,6 +83,13 @@ function createAlarmWindows({ BrowserWindow, screen, appUrl, iconPath, isQuittin
       if (ready) send(main, v);
       for (const w of extra.values()) send(w, v);
       everyScreen(v.stage >= 2);
+    },
+    /** The short bell. The window stays hidden; it only makes the sound. False: it can't right now, but it will. */
+    bell() {
+      prepare();
+      chime = !ready;
+      if (ready) main.webContents.send('alarm:bell');
+      return ready;
     },
     hide() {
       wanted = false; state = null;

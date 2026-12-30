@@ -104,6 +104,7 @@ export async function renderStats(el) {
       columnChart(forecast, { width: 460, name: 'Cards due', labelEvery: 2, ariaLabel: 'Review cards due per day, next 14 days', empty: 'Nothing scheduled yet: cards get a date after their first review.' })], undefined, cardsYet ? null : nothing('Cards come from keywords you explore and videos you watch.', goTo('Pick a keyword', '#/gym/learn/keywords'), 'bars')),
     videos: card('Videos', 10, 8, () => [h('p', {}, `${plural(extra.watched, 'video')} watched, ${extra.recalled} with your own recall summary. ${extra.queued ? `${extra.queued} waiting in your list.` : ''}`), h('a', { class: 'btn small', href: '#/learned' }, 'Things I’ve learned →')], undefined, extra.watched || extra.queued ? null : nothing('No videos watched yet.', goTo('Watch', '#/gym/learn/watch'), 'list')),
   };
+  for (const [id, to] of Object.entries({ ratings: 'activity', bests: 'activity', keywords: 'activity', due: 'activity', played: 'radar', videos: 'radar' })) if (cards[id]) cards[id].under = [to];
   const board = makeBoard({ id: 'gym-stats', cards, first: Object.entries(cards).map(([id, c]) => ({ id, w: c.w, h: c.h })) });
   el.append(h('div', { class: 'page wide' }, pageHead('Stats', 'Everything stays on this computer.', pill('Export JSON', () => exp('json')), pill('Export CSV', () => exp('csv')), board.button), board.el));
   board.update({});

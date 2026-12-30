@@ -1,4 +1,4 @@
-// The window around both spaces: the Life | Gym switch, navigation, search and routing.
+// The window around both spaces: the Life | Mind switch, navigation, search and routing.
 import { h, clear, fill, toast } from './ui/dom.js';
 import { state, lifeStart, continueAt } from './state.js';
 import { canonical, spaceOf, isTraining, resumePath, HOME } from '../shared/routes.js';
@@ -59,7 +59,7 @@ const sw = glassTabs({ label: 'Space', cls: 'space-switch', onPick: (s) => { if 
 const dock = glassTabs({ label: 'Pages', cls: 'dock', onMove: moveTab, onPick: (id) => (id === 'more' ? openMore() : go(spaces[space].nav.find((p) => p.id === id).href.slice(1))) });
 const settingsBtn = iconButton('settings', 'Settings', () => go('/settings'));
 
-// Life: anything on your mind, in one line. Gym: today's training.
+// Life: anything on your mind, in one line. Mind: today's training.
 const newBtn = h('button', { class: 'btn primary small new', type: 'button', onclick: () => (space === 'gym' ? go('/gym/train/mix?go=1') : openAdd()) }, icon('plus'), h('span', {}, 'New'));
 
 /** A tab dragged to another place in the bar. Pages that are off keep theirs. */
@@ -74,7 +74,7 @@ function fillDock() {
   if (more().length) items.push({ value: 'more', label: 'More', title: `More: ${more().map((n) => n.label).join(', ')}`, icon: icon('more') });
   dock.fill(items);
 }
-/** Gym's pages that aren't in the bar. In Life a page you switched off is off: Settings and Search know where it is. */
+/** Mind's pages that aren't in the bar. In Life a page you switched off is off: Settings and Search know where it is. */
 const more = () => (space === 'life' ? [] : state.settings.nav[space].filter((n) => n.off).map((n) => spaces[space].nav.find((p) => p.id === n.id)).filter(Boolean));
 /** Which part of the bar a page lights up. */
 const lit = (id) => (!id || id === 'settings' || inBar(space, id) ? id : more().some((n) => n.id === id) ? 'more' : id);
@@ -94,7 +94,7 @@ async function openMore() {
 function buildBar() {
   const tools = h('div', { class: 'tools' }, iconButton('search', 'Search (Ctrl+K)', () => openSearch()), settingsBtn);
   const bar = document.querySelector('.bar');
-  sw.fill([{ value: 'life', label: 'Life' }, { value: 'gym', label: 'Gym' }]);
+  sw.fill([{ value: 'life', label: 'Life' }, { value: 'gym', label: 'Mind' }]);
   bar.append(brand, h('span', { class: 'bar-left' }, sw.el), dock.el, h('span', { class: 'bar-right' }, newBtn, tools));
   bar.addEventListener('dblclick', (e) => { if (!e.target.closest('.lg, .lg-switch')) window.api.toggleMaximize(); });
   floatGlass(tools); newBtn.classList.add('lg-tint'); floatGlass(newBtn);
@@ -185,7 +185,7 @@ async function openSearch(both = false) {
   if (searching) return;
   searching = true;
   const where = both ? ['life', 'gym'] : [space];
-  const hint = both ? 'Search Life and Gym' : space === 'gym' ? 'Search games and keywords' : 'Search Life';
+  const hint = both ? 'Search Life and Mind' : space === 'gym' ? 'Search games and keywords' : 'Search Life';
   const href = await sheet((close) => {
     const input = h('input', { type: 'text', placeholder: hint, 'aria-label': hint, 'aria-controls': 'found', autofocus: true, autocomplete: 'off', spellcheck: 'false' });
     const list = h('ul', { id: 'found', role: 'listbox', 'aria-label': 'Results' });
@@ -228,7 +228,7 @@ function keys(e) {
   if (e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(e.shiftKey); }
 }
 
-/** A training reminder: Gym's sound, and in Gym a note. Life never shows training. */
+/** A training reminder: Mind's sound, and in Mind a note. Life never shows training. */
 function onReminder(r) {
   playSound(r.sound, r.volume);
   if (isTraining(page)) toast(`It’s ${r.time}: check-in time. What you’re doing now counts.`, 5000);
@@ -267,7 +267,7 @@ async function main() {
   window.api.onUpdater((u) => { const was = update?.status; update = u; if (u.status !== was) showNote(); });
   window.api.onNavigate((hash) => { location.hash = hash; });
   window.api.onReminder(onReminder);
-  window.api.onNag((n) => playSound(n.sound, n.volume)); // only the sound: Life's things never show in Gym
+  window.api.onNag((n) => playSound(n.sound, n.volume)); // only the sound: Life's things never show in Mind
   document.addEventListener('keydown', keys);
   startPager();
   window.addEventListener('hashchange', route);

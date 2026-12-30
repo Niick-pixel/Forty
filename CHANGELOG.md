@@ -1,5 +1,19 @@
 # Changelog
 
+## 4.3.0: One page, cards in stacks
+
+**Today is one page.** Your score, the last 20 weeks, what's coming up and the other charts are now underneath the cards in front. Point at a card with dots at its edge and turn the mouse wheel: the next one slides in. Clicking a dot does the same, and so do the arrow keys once a dot is selected.
+
+- *Water* has the Forty score and On this day below it. *Date* has Coming up and This week. *Habits* has the last 20 weeks and Over time.
+- If a card has a long list, the wheel scrolls the list first. At its end, the stack turns.
+- *Customize*: drop a card on the middle of another one to stack them, or take one out with its button. An arrangement you made yourself stays as it is.
+- Body, Habits, the month, Goals, and Mind's home and stats work the same way. In a small window, what doesn't fit goes below another card by itself. No page of cards has a second page any more.
+- Medicine is never in a stack.
+
+**Medicine starts calm.** When a dose is due, a soft bell rings for about eight seconds and a Windows notification names it, with an *I took it* button. Nothing covers your screen. Only if you haven't answered after five minutes does the alarm window open, and from then on it's the same as before: it gets louder and it ends only when you answer. You can hear the bell and choose 2, 5, 10 or 15 minutes, or none, under *Meds, Will it ring?*
+
+**Gym is now called Mind.** Only the name changed: games, results, streaks and settings are where they were.
+
 ## 4.2.0: Games worth your time
 
 The whole list was read again, game by game. 53 are out, 14 new ones are in, and each one shows you what it is before you open it.

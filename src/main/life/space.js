@@ -23,7 +23,7 @@ const { decide, waterBehind } = require('./nags');
 const { parseLine, parseDump } = require('./capture');
 const { at: momentOf } = require('../core/alarms/schedule');
 const { addDays, keyOf, isDate, cleanRule, occursOn, weekday, weekStart } = require('../../shared/recurrence.js');
-const { TODAY } = require('../../shared/look.js');
+const { TODAY, knownCards } = require('../../shared/look.js');
 const { learn, estimate, usualDay, timeLeft, dayLoad, minutesOf } = require('../../shared/realistic.js');
 
 const HOUR = 3600 * 1000;
@@ -102,9 +102,8 @@ class LifeSpace {
 
   layout() {
     const saved = this.#board()?.cards || this.life.getSetting('today', null);
-    const list = (Array.isArray(saved) ? saved : TODAY).filter((t) => TILES.includes(t.id));
-    if (!list.some((t) => t.id === 'meds')) list.splice(1, 0, { id: 'meds', w: 20, h: 0 }); // never hidden; empty without medicine
-    return list.map(sized);
+    const list = (Array.isArray(saved) ? saved : TODAY).filter((t) => t?.id);
+    return this.#tidy(list);
   }
 
   /** The arrangement that's on today, unless it's the first one. */
@@ -128,10 +127,17 @@ class LifeSpace {
     this.touch(); return this.layout();
   }
 
+  /** Every card once, and medicine always in the open: never hidden, never in a stack. Without medicine it's empty. */
+  #tidy(list) {
+    const seen = new Set(['meds']); const open = list.find((t) => t.id === 'meds');
+    const clean = knownCards(list.map((t) => ({ ...t, ...sized(t), under: Array.isArray(t.under) ? t.under : [] })).filter((t) => t.id !== 'meds' || t.under.length).map((t) => (t.id === 'meds' ? { ...t, w: 6, h: 7 } : t)), (id) => TILES.includes(id) && !seen.has(id) && seen.add(id));
+    const at = open ? list.slice(0, list.indexOf(open)).filter((t) => clean.some((c) => c.id === t.id)).length : 1;
+    clean.splice(at, 0, open ? sized(open) : { id: 'meds', w: 20, h: 0 }); return clean;
+  }
+
   setLayout(list) {
     if (!Array.isArray(list)) throw new Error('Unexpected layout.');
-    const seen = new Set();
-    const clean = list.filter((t) => TILES.includes(t?.id) && !seen.has(t.id) && seen.add(t.id)).map(sized);
+    const clean = this.#tidy(list.filter((t) => t?.id));
     const b = this.#board(); if (b) { this.boards.keep(b.id, clean); this.touch(); return this.layout(); }
     this.life.setSetting('today', clean);
     this.touch();
@@ -420,7 +426,7 @@ class LifeSpace {
 
   editHabit(id, x) { this.day.editHabit(id, x); this.#arm(`habit:${id}`); this.touch(); }
 
-  /** "Trained N minutes" from Gym, for habits you linked to it. Off unless you turn it on. */
+  /** "Trained N minutes" from Mind, for habits you linked to it. Off unless you turn it on. */
   trained(minutes) { if (this.me().gymTick && this.day.trained(minutes)) this.touch(); }
 
   /** The day the evening check closes: until 04:00 that's still yesterday, so "tomorrow" is the day that has just begun. */

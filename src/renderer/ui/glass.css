@@ -1,6 +1,6 @@
 /* The controls, and the wallpaper. The surfaces are in ui/liquid/ (rules in CLAUDE.md). */
 
-/* the wallpaper: one picture for light themes, one for dark. Gym has the same one, mirrored */
+/* the wallpaper: one picture for light themes, one for dark. Mind has the same one, mirrored */
 #wallpaper { position: fixed; inset: 0; z-index: -1; background: url("wallpaper/wallpaper-dark.jpg") center / cover; }
 [data-theme="light"] #wallpaper { background-image: url("wallpaper/wallpaper-light.jpg"); }
 html[data-space="gym"] #wallpaper { scale: -1 1; }
