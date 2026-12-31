@@ -3,6 +3,7 @@
 // to read files outside the folders listed here.
 const fs = require('fs');
 const path = require('path');
+const { Readable } = require('stream');
 
 const SCHEME = 'app';
 const CACHE_SCHEME = 'mg-cache'; // cached images: mg-cache://img/<sha1>
@@ -32,11 +33,24 @@ const TYPES = {
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
   '.txt': 'text/plain; charset=utf-8',
+  '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.flac': 'audio/flac', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.webm': 'audio/webm',
 };
 
 /** Adds a folder outside the app (e.g. downloaded engines in userData). Checked before '/'. */
 function addMount(prefix, dir) {
   MOUNTS.splice(MOUNTS.length - 1, 0, [prefix, path.resolve(dir)]);
+}
+
+// Single files outside the app that you chose yourself (your own music). find(name) gives the file, or null.
+const FILES = new Map();
+const addFiles = (prefix, find) => { FILES.set(prefix, find); };
+
+/** A long file, in pieces: a player asks for the part it needs, and nothing has to fit in memory. */
+async function serveFile(file, range) {
+  const { size } = await fs.promises.stat(file); const m = /^bytes=(\d+)-(\d*)$/.exec(range || ''); const from = m ? Number(m[1]) : 0; const to = Math.min(size - 1, m && m[2] ? Number(m[2]) : size - 1);
+  if (from >= size || from > to) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } });
+  const headers = { 'content-type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'x-content-type-options': 'nosniff', 'accept-ranges': 'bytes', 'content-length': String(to - from + 1), ...(m && { 'content-range': `bytes ${from}-${to}/${size}` }) };
+  return new Response(Readable.toWeb(fs.createReadStream(file, { start: from, end: to })), { status: m ? 206 : 200, headers });
 }
 
 /** Maps a URL path to a file inside one of the mounts, or null. Exported for tests. */
@@ -59,7 +73,7 @@ function resolvePath(urlPath) {
 
 function registerSchemes(protocol) {
   protocol.registerSchemesAsPrivileged([
-    { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
+    { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
     { scheme: CACHE_SCHEME, privileges: { standard: true, secure: true } },
   ]);
 }
@@ -67,6 +81,8 @@ function registerSchemes(protocol) {
 function handleProtocol(protocol) {
   protocol.handle(SCHEME, async (request) => {
     const url = new URL(request.url);
+    const own = url.host === HOST && [...FILES].find(([p]) => url.pathname.startsWith(p));
+    if (own) { const f = own[1](url.pathname.slice(own[0].length)); try { if (f) return await serveFile(f, request.headers.get('range')); } catch { /* moved or deleted */ } return new Response('Not found', { status: 404 }); }
     const file = url.host === HOST ? resolvePath(url.pathname) : null;
     if (!file) return new Response('Not found', { status: 404 });
     try {
@@ -92,4 +108,4 @@ function handleCacheProtocol(protocol, cache) {
 
 const appUrl = (p = '/index.html') => `${SCHEME}://${HOST}${p}`;
 
-module.exports = { registerSchemes, handleProtocol, handleCacheProtocol, resolvePath, addMount, appUrl, SCHEME, CACHE_SCHEME, HOST, ROOT };
+module.exports = { registerSchemes, handleProtocol, handleCacheProtocol, resolvePath, addMount, addFiles, serveFile, appUrl, SCHEME, CACHE_SCHEME, HOST, ROOT };

@@ -6,7 +6,7 @@
 
 A Windows app with three sides. **Life** runs the day: plans, habits, notes, and a medicine alarm that keeps ringing until you answer it. **Work** keeps track of job applications. **Mind** keeps my own thinking sharp: quick games, chess, and a big bank of topics to be curious about.
 
-Forty is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purpose): same themes, same kind of installer and updates, and it's built to stay out of Focus Point's way (see [Plays well with Focus Point](#plays-well-with-focus-point)).
+Forty is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purpose): and since 6.1 everything Focus Point did is part of Forty (see [Breaks and standing](#breaks-and-standing)).
 
 > What changed: [`CHANGELOG.md`](CHANGELOG.md). Why it's built this way: [`docs/DECISIONS.md`](docs/DECISIONS.md). What to try on a real PC: [`docs/WINDOWS_CHECKLIST.md`](docs/WINDOWS_CHECKLIST.md).
 
@@ -118,7 +118,7 @@ Forty reminds you. It doesn't give medical advice and never works out or changes
 - **Named difficulty.** Adaptive (default) or Easy / Medium / Hard / Expert, which keep levels in that band and still adjust inside it. Every game's intro shows the level's name and one-click presets.
 - **Adaptive levels.** Each skill (logic, math, language, memory, attention, spatial, strategy, knowledge, deep thinking) has its own rating. New rounds aim for about 75 % success, the "hard but doable" zone. You can bias it easier or harder.
 - **Thinking timer.** Hints and "show solution" stay locked for the first N seconds, so you try first.
-- **Auto-pause.** If the window loses focus (a Focus Point break, a notification, Alt+Tab), the round pauses. Paused time never counts.
+- **Auto-pause.** If the window loses focus (a break, a notification, Alt+Tab), the round pauses. Paused time never counts.
 - **Keyword bank: 1,541 topics across 33 domains**, from entropy to the Maya numerals, from Costa Rica's abolished army to the Voynich manuscript.
   - Fuzzy search with aliases and typos, plus domain filters.
   - Random picks: fully random, within a domain, **outside my comfort zone** (favours domains you've explored least), and **rabbit hole** (follow the related-topics graph).
@@ -155,14 +155,19 @@ Forty is about thinking without AI, so AI is strictly opt-in and never does the 
 
 What is sent, and only when you press one of those buttons: the topic, its Wikipedia summary and the text you wrote for that exercise. Nothing else, and nothing in the background. Requests go from the main process to `api.anthropic.com` only, and are capped at 60 a day. The model is Claude Opus 5.5 (`claude-opus-5-5`, chosen from Anthropic's docs in September 2026) with structured JSON output. If Claude declines a request, Anthropic's server-side fallback retries it on another model. Without a key, or offline, everything else works exactly the same.
 
-## Plays well with Focus Point
+## Breaks and standing
 
-Focus Point holds its breaks while a fullscreen game or video is in front. Forty is screen time, not rest, so it makes sure it never looks fullscreen:
+Behind the round cup at the bottom left, above the themes. In a small window it's in the bar. It has no page of its own.
 
-- It opens in a normal window.
-- A maximized window normally stops at the taskbar, which is fine. With an auto-hidden taskbar, or on a monitor without one, a maximized window would cover the whole screen and Focus Point would wait. In that case Forty maximizes to one pixel short of the screen (Settings → *Keep Focus Point breaks working when maximized*, on by default).
-- True fullscreen (F11) is off unless you turn it on, and Settings warns that it delays Focus Point breaks.
-- Since 1.2, reminders, the tray icon and start-with-Windows are **on by default** (Forty is meant to be a daily habit, and reminders only work while it runs); one *Always on* switch turns them all off. A minimized window never looks fullscreen to Focus Point. Mandatory check-ins bring the window forward, which can interrupt a Focus Point break, so they stay a separate opt-in with a warning; quiet hours apply to every reminder.
+- **Breaks** every 20 to 90 minutes, over all your monitors: breathe with the ring, follow a dot with your eyes, or nothing at all. A longer one every few breaks. Skip, move or *Strict*, where Alt+Tab and the Windows key rest too. Holding Esc for five seconds always gets you out.
+- **Standing**, with a guided routine on the whole screen, or a small window in the corner with one move every few minutes. *Smart order* keeps a break and a stand apart and learns which you'd rather do. The guide explains the pelvic floor; it's for wellness, not medical advice.
+- **Sounds** Forty mixes itself: rain, ocean, wind, fire, a dream, and your own music.
+- **What it waits for:** a focus session, a round in Mind (15 minutes at most), a fullscreen game or film, and your quiet times. The rest between two focus rounds counts as a break.
+- **A medicine always comes first.** While a dose waits for an answer no break starts, and one that's on the screen closes at once, also a strict one.
+- **From Focus Point:** Forty takes over its settings, days, music and what it learned the first time it starts, and changes nothing in its folder. While Focus Point is still open, Forty's breaks stand still, so you never get two. Then uninstall it.
+- Breaks are off until you start them, unless you used Focus Point. What you set belongs to this PC and isn't shared with your other computers; it's in the backups.
+
+A maximized window normally stops at the taskbar. With an auto-hidden taskbar it would cover the whole screen and look like a fullscreen game to other programs, so Forty stays one pixel short of it (*Settings → This PC*). Fullscreen (F11) is off unless you turn it on.
 
 ## Online sources
 

@@ -1,4 +1,4 @@
-// Keeps Forty from looking "fullscreen" to Focus Point.
+// Keeps Forty from looking "fullscreen" to other programs. Written for Focus Point, whose breaks are part of Forty since 6.1.
 //
 // Focus Point holds its breaks while the foreground window covers the whole monitor. A normal
 // maximized window stops at the taskbar, so it's fine. But with an auto-hidden taskbar (or on a
