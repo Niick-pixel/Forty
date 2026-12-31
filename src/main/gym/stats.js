@@ -81,7 +81,7 @@ class Stats {
   recordThemes(themes, clean) {
     const day = this.#day(this.dateKey(this.now())); day.themes ||= {}; day.themesClean ||= {};
     for (const t of new Set(themes)) { day.themes[t] = (day.themes[t] || 0) + 1; if (clean) day.themesClean[t] = (day.themesClean[t] || 0) + 1; }
-    this.save();
+    writeJson(this.file, this.data);
   }
 
   /** { theme: { n, clean } }, all time. */

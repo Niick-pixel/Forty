@@ -11,7 +11,7 @@ export function start(root, ctx) {
   let destroyed = false;
   const scores = [];
   const stage = ctx.stage; const sound = (...a) => stage?.sound(...a);
-  const card = h('div', { class: 'ch-card' }, h('p', { class: 'muted' }, 'Gathering events…'));
+  const card = h('div', { class: 'chr-card' }, h('p', { class: 'muted' }, 'Gathering events…'));
   root.append(card);
 
   window.api.onThisDay({ seed: ctx.seed }).catch(() => null).then((otd) => {

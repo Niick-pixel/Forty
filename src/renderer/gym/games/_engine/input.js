@@ -5,6 +5,7 @@
 import { h, fill } from '../../../ui/dom.js';
 import { clock, clamp01 } from './common.js';
 import { keypad, NUMBERS } from './pad.js';
+import { cantStart } from './off.js';
 import { still } from '../../stage/pieces.js';
 
 export function inputGame({ meta, makeItems, load, attempts = 1, hintFor, render, keys }) {
@@ -28,7 +29,7 @@ export function inputGame({ meta, makeItems, load, attempts = 1, hintFor, render
         if (destroyed) return;
         items = makeItems(ctx.rng, ctx.difficulty, data);
         show();
-      })().catch((err) => fill(card, h('p', { class: 'g-msg bad' }, `Couldn't start: ${err.message}`)));
+      })().catch((err) => fill(card, cantStart(err)));
 
       function show() {
         const it = items[i];

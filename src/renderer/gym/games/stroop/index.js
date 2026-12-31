@@ -28,7 +28,7 @@ export function start(root, ctx) {
       type: 'button',
       onclick: () => answer(idx),
     },
-    spatial ? null : h('span', { class: 'swatch', style: { background: opt.css } }),
+    spatial ? null : h('span', { class: 'stroop-ink', style: { background: opt.css } }),
     spatial ? `${arrow(opt.key)} ${opt.name}` : `${opt.key} ${opt.name}`)));
   root.append(h('div', { class: 'g-center' }, stage, keys, msg, progress,
     h('p', { class: 'muted small' }, spatial

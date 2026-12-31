@@ -188,7 +188,7 @@ export const game = trialsGame({
     const colors = { fill: parseColor(css.getPropertyValue('--accent') || '#b6a6ff'), edge: 'rgba(0,0,0,0.55)' };
     const a = h('canvas', { width: 480, height: 480, class: 'mr-canvas', 'aria-label': 'Figure A' });
     const b = h('canvas', { width: 480, height: 480, class: 'mr-canvas', 'aria-label': 'Figure B' });
-    stage.append(h('div', { class: 'mr-pair' }, a, b));
+    stage.append(h('div', { class: 'rot-pair' }, a, b));
     drawFigure(a, t.shape, t.left, colors);
     drawFigure(b, t.other, t.right, colors);
   },

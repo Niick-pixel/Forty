@@ -5,6 +5,7 @@
 import { h, fill } from '../../../ui/dom.js';
 import { clock, clamp01 } from './common.js';
 import { icon } from '../../../ui/icons.js';
+import { cantStart } from './off.js';
 import { still } from '../../stage/pieces.js';
 
 export function quizGame({ meta, makeQuestions, load, secondsPerQuestion, render, renderOption, after }) {
@@ -33,7 +34,7 @@ export function quizGame({ meta, makeQuestions, load, secondsPerQuestion, render
         if (!qs.length) throw new Error('No questions available');
         show();
       })().catch((err) => {
-        fill(card, h('p', { class: 'g-msg bad' }, `Couldn't start: ${err.message}`));
+        fill(card, cantStart(err));
       });
 
       function show() {

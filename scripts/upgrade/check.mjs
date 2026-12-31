@@ -40,7 +40,9 @@ try {
   assert.equal(path.basename(folder), 'Mind Gym');
   assert.ok(before.cards.length && before.user.length && before.watch.length && before.summary.today.games > 5, '1.3.0 was really used');
   if (before.secrets.available) assert.equal(before.secrets.keys.nasa.set, true);
-  for (const k of Object.keys(before)) { assert.deepEqual(after[k], before[k], k); console.log(`same  ${k}`); }
+  // everything the old version said must be said again, with the same value; the new version may say more
+  const kept = (now, was) => (Array.isArray(was) ? (Array.isArray(now) && now.length === was.length ? now.map((x, i) => kept(x, was[i])) : now) : was && typeof was === 'object' && now && typeof now === 'object' ? Object.fromEntries(Object.keys(was).filter((q) => q in now).map((q) => [q, kept(now[q], was[q])])) : now);
+  for (const k of Object.keys(before)) { assert.deepEqual(kept(after[k], before[k]), before[k], k); console.log(`same  ${k}`); }
   const backup = fs.readdirSync(path.join(folder, 'backups')).find((b) => b.endsWith('_first'));
   for (const [f, bytes] of Object.entries(original)) assert.ok(bytes.equals(fs.readFileSync(path.join(folder, 'backups', backup, f))), `${f} saved byte for byte before 2.0 touched it`);
   console.log(`upgrade: 1.3.0 → this version, ${files.length} files, encrypted key ${before.secrets.available ? 'still opens' : 'NOT TESTED (no encryption here)'}`);

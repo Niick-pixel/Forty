@@ -42,7 +42,7 @@
 .stroop-stage.spatial .pos-3 { bottom: 16px; left: 50%; transform: translateX(-50%); }
 .stroop-keys { display: flex; gap: 10px; }
 .stroop-keys .btn { min-width: 92px; }
-.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+.stroop-ink { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
 
 /* n-back */
 .nback-grid { display: grid; grid-template-columns: repeat(3, 92px); gap: 8px; }
@@ -116,7 +116,6 @@
 .sim-mark { position: absolute; top: -2px; bottom: -2px; width: 3px; background: var(--warn); }
 
 /* word games */
-.tiles { display: flex; gap: 6px; }
 .tile { width: 44px; height: 50px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; border-radius: 8px; background: var(--accent); color: var(--accent-ink); }
 .cg { display: flex; flex-wrap: wrap; gap: 14px 18px; }
 .cg-word { display: inline-flex; gap: 3px; }
@@ -223,18 +222,6 @@ g.wrong .wm-land, g.wrong .wm-dot { fill: var(--cb-vermillion); }
 .trail-node.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 25%, transparent); }
 /* Simon */
 /* Set */
-.set-grid { display: grid; grid-template-columns: repeat(4, 150px); gap: 10px; }
-.set-grid.n9 { grid-template-columns: repeat(3, 150px); }
-.set-card { position: relative; height: 96px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
-.set-card.picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
-.set-card.empty { visibility: hidden; }
-.set-key { position: absolute; top: 4px; left: 8px; font-size: 11px; color: var(--muted); }
-.set-sym { width: 56px; height: 22px; overflow: visible; }
-.set-sym path { stroke: currentColor; stroke-width: 1.8; }
-.set-sym.c0 { color: var(--chart-1); } .set-sym.c1 { color: var(--chart-2); } .set-sym.c2 { color: var(--text); }
-.set-sym.f0 path { fill: currentColor; }
-.set-sym.f1 path { fill: currentColor; fill-opacity: 0.3; }
-.set-sym.f2 path { fill: none; }
 /* Remote associates */
 .riddle.rat { font-size: 26px; letter-spacing: 0.02em; }
 
@@ -343,7 +330,7 @@ g.wrong .wm-land, g.wrong .wm-dot { fill: var(--cb-vermillion); }
 .qu { display: flex; gap: 36px; align-items: center; } .qu-b { display: grid; grid-template-columns: repeat(4, 92px); grid-auto-rows: 92px; gap: 8px; } .qu-c { border: 2px solid var(--line); border-radius: 50%; background: var(--surface); padding: 0; cursor: pointer; display: grid; place-items: center; } .qu-c:not(:disabled):hover, .qu-c.sel { border-color: var(--accent); } .qu-c.last { border-color: #e69f00; } .qu-side { display: grid; gap: 8px; justify-items: center; width: 270px; } .qu-hand { height: 74px; width: 84px; display: grid; place-items: center; border: 2px solid var(--accent); border-radius: 14px; } .qu-left { display: grid; grid-template-columns: repeat(4, 60px); gap: 6px; } .qu-left button { height: 66px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: none; cursor: pointer; } .qu-left button:not(:disabled):hover { border-color: var(--accent); } .qu-left button:disabled { opacity: 0.6; cursor: default; }
 .fh-b { display: grid; grid-template-columns: repeat(8, var(--cell, 62px)); grid-auto-rows: var(--cell, 62px); border: 4px solid #6b4a2c; border-radius: 8px; } .fh-l { background: #e8d3ad; } .fh-d { border: 0; padding: 0; background: #a5713f; display: grid; place-items: center; } .fh-d:not(:disabled) { cursor: pointer; } .fh-d.sel { box-shadow: inset 0 0 0 4px #fff; } .fh-d.can { background: #7fb069; } .fh-d.last { box-shadow: inset 0 0 0 3px #ffd84d; } .fh-d i { width: 80%; height: 80%; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 32px; } .fh-d .dog { background: #dce8f2; } .fh-d .fox { background: #3a2417; }
 /* 2.4: knowledge */
-.land { fill: color-mix(in srgb, var(--accent) 55%, var(--surface)); stroke: var(--text); stroke-linejoin: round; } .sky { fill: #0a1024; } .star { fill: #fdf6dc; } .sky-l { stroke: #7f9ddb; stroke-width: 0.55; fill: none; } .sky-l.later { opacity: 0; } .quiz-card:has(.right) .sky-l.later { opacity: 1; } .hs-pick { font-size: 19px; font-weight: 650; }
+.land { fill: color-mix(in srgb, var(--accent) 55%, var(--surface)); stroke: var(--text); stroke-linejoin: round; } .con-sky { fill: #0a1024; } .star { fill: #fdf6dc; } .sky-l { stroke: #7f9ddb; stroke-width: 0.55; fill: none; } .sky-l.later { opacity: 0; } .quiz-card:has(.right) .sky-l.later { opacity: 1; } .hs-pick { font-size: 19px; font-weight: 650; }
 
 /* 4.2: games on a canvas, and tables made of buttons */
 .g-center.arc, .g-center.tb { gap: 10px; padding: 4px 0; }
