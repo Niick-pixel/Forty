@@ -2,7 +2,7 @@ import { meta, N, EXIT_ROW, generate, fromPack, isSolved, scoreRound } from './l
 import { h } from '../../../ui/dom.js';
 import { clock, loadPack, waits } from '../_engine/common.js';
 import { svg } from '../_engine/draw.js';
-import { places, showHud, tool } from '../../stage/stage.js';
+import { places, showHud, tool, waiting } from '../../stage/stage.js';
 import { layer, refuse, still } from '../../stage/pieces.js';
 
 export { meta };
@@ -22,8 +22,8 @@ function vehicle(i, len, wide) {
 }
 
 export function start(root, ctx) {
-  const time = clock(); const wait = waits(); let destroyed = false; let handlers = null; const at = places(root, ctx, 'rh-root'); const { s: stage, sound, msg, note } = at; msg.textContent = 'Setting up the traffic…';
-  loadPack('rush-hour').then((pack) => fromPack(ctx.rng, ctx.difficulty, pack)).catch(() => null).then((p) => { if (destroyed) return; handlers = play(p || generate(ctx.rng, ctx.difficulty)); });
+  const time = clock(); const wait = waits(); let destroyed = false; let handlers = null; const at = places(root, ctx, 'rh-root'); const { s: stage, sound, msg, note } = at; msg.textContent = 'Setting up the traffic…'; const ready = waiting(at);
+  loadPack('rush-hour').then((pack) => fromPack(ctx.rng, ctx.difficulty, pack)).catch(() => null).then((p) => { if (destroyed) return; ready(); handlers = play(p || generate(ctx.rng, ctx.difficulty)); });
 
   function play({ vehicles, start: st0, optimal }) {
     let st = st0.slice(); let moves = 0; let lastMoved = -1; let selected = 0; let done = false; const past = []; msg.textContent = ''; note.textContent = 'Drag the cars. The red one has to reach the gate.';

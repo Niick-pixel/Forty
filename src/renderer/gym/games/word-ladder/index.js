@@ -1,15 +1,15 @@
 import { meta, genLadder, buildGraph, shortestPath, oneLetterApart, wordLength, scoreRound } from './logic.js';
 import { h, fill } from '../../../ui/dom.js';
 import { loadPack, clock } from '../_engine/common.js';
-import { places, showHud, tool } from '../../stage/stage.js';
+import { places, showHud, tool, waiting } from '../../stage/stage.js';
 import { still, refuse } from '../../stage/pieces.js';
 
 export { meta };
 const graphCache = {}; const validCache = {}; const fullGraphCache = {}; const KEYS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 
 export function start(root, ctx) {
-  let gone = false; let api = null; let paused = false; const at = places(root, ctx, 'wl-game'); at.msg.textContent = 'Loading words…';
-  loadPack('words-en').then((pack) => { if (gone) return; at.msg.textContent = ''; api = run(at, ctx, pack); if (paused) api.pause(); }).catch((err) => { at.msg.textContent = `Could not load the word list: ${err.message}`; });
+  let gone = false; let api = null; let paused = false; const at = places(root, ctx, 'wl-game'); at.msg.textContent = 'Loading words…'; const ready = waiting(at);
+  loadPack('words-en').then((pack) => { if (gone) return; ready(); at.msg.textContent = ''; api = run(at, ctx, pack); if (paused) api.pause(); }).catch((err) => { ready(); at.msg.textContent = `Could not load the word list: ${err.message}`; });
   return { pause() { paused = true; root.style.visibility = 'hidden'; api?.pause(); }, resume() { paused = false; root.style.visibility = ''; api?.resume(); }, destroy() { gone = true; api?.destroy(); } };
 }
 

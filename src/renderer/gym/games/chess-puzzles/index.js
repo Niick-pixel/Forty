@@ -13,6 +13,7 @@ export function start(root, ctx) {
   const time = clock(); const results = []; let destroyed = false; let board = null; let timers = []; const at = places(root, ctx, 'cp-chess'); const { s: stage, msg: status, sound } = at; const later = (fn, ms) => timers.push(setTimeout(fn, ms));
   const make = (name, label, fn) => (stage ? tool(name, label, fn) : h('button', { class: 'btn small', type: 'button', onclick: fn }, label)); const word = (b, t) => { (b.querySelector('span') || b).textContent = t; }; status.textContent = 'Loading puzzles…';
 
+  board = chessBoard({ legalFrom: () => [], onMove() {} }); board.lock(true); fill(at.board, board.el); stage?.grid(8, 8, { cap: 140, frame: 14 }); // the board stands there while the puzzles load
   loadPack('lichess-puzzles').then((pack) => {
     if (destroyed) return; const puzzles = pickPuzzles(ctx.rng, ctx.difficulty, pack); let i = 0;
     const next = () => (i < puzzles.length ? play(puzzles[i++], i, puzzles.length, next) : finish()); next();
@@ -34,7 +35,7 @@ export function start(root, ctx) {
     };
     render();
     board.lock(true);
-    later(() => { render(chess.move(parseUci(pz.moves[k++]))); board.lock(false); status.textContent = 'Your move.'; }, 700);
+    later(() => { if (revealed) return; render(chess.move(parseUci(pz.moves[k++]))); board.lock(false); status.textContent = 'Your move.'; }, 700); // the solution plays the reply itself
 
     function tryMove(from, to, promotion) {
       if (over) return;
@@ -57,11 +58,11 @@ export function start(root, ctx) {
       status.className = 'g-msg ok';
       if (k >= pz.moves.length) return solved();
       board.lock(true);
-      later(() => { render(chess.move(parseUci(pz.moves[k++]))); board.lock(false); status.textContent = 'Keep going: your move.'; status.className = 'g-msg'; }, 500);
+      later(() => { if (revealed) return; render(chess.move(parseUci(pz.moves[k++]))); board.lock(false); status.textContent = 'Keep going: your move.'; status.className = 'g-msg'; }, 500);
     }
 
     function reveal() {
-      if (over || ctx.hints.lockedFor() > 0) return;
+      if (over || revealed || ctx.hints.lockedFor() > 0) return;
       revealed = true;
       board.lock(true);
       const stepOut = () => {

@@ -97,5 +97,7 @@ export function places(root, ctx, cls = '') {
   const p = Object.fromEntries(['note', 'hud', 'board', 'extra', 'tools', 'msg', 'side'].map((k) => [k, h('div', { class: { note: 'pz-note', hud: 'arc-hud', extra: 'row pz-extra', tools: 'row pz-tools', msg: 'g-msg' }[k] || k, 'aria-live': k === 'msg' ? 'polite' : null })]));
   root.append(h('div', { class: `g-center ${cls}` }, p.hud, p.note, p.board, p.extra, p.tools, p.msg, p.side)); return { s: null, ...p, sound() {}, native: false };
 }
+/** Words in the empty room while a list or a pack loads; they only show if it takes a moment. Call what it returns when it's there. */
+export function waiting(at) { const el = h('p', { class: 'stg-wait' }, 'Loading…'); at.board.append(el); return () => el.remove(); }
 /** Sets the numbers in the strip, and counts the ones that changed up. */
 export function showHud(el, list) { const old = [...el.children].map((x) => x.lastChild.textContent); fill(el, list.map(([a, b]) => h('span', {}, h('small', {}, a), h('b', {}, String(b))))); if (!still()) [...el.children].forEach((x, i) => { if (old[i] !== undefined && old[i] !== x.lastChild.textContent) x.lastChild.animate([{ scale: '1' }, { scale: '1.22' }, { scale: '1' }], { duration: 260, easing: 'ease-out' }); }); }
