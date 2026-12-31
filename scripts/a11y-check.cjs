@@ -16,7 +16,8 @@ async function go(w) {
   const ok = (what, x) => { console.log(x ? 'ok ' : 'BAD', what); if (!x) bad++; };
   const click = (t) => js(`(() => { const b = [...document.querySelectorAll('#view button, dialog button')].find((x) => x.textContent.trim() === ${JSON.stringify(t)}); b?.click(); return Boolean(b); })()`);
   await wait(1000); await js(`${axe}; 0`);
-  const scan = async (name) => {
+  const scan = async (name) => { await js('Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect && Number.isFinite(a.effect.getComputedTiming().endTime)).map((a) => a.finished.catch(() => 0))), new Promise((r) => setTimeout(r, 1500))]).then(() => 1)'); // a card that is still coming in has pale text
+   
     const found = await js(`axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] }).then((r) => r.violations.map((v) => ({ id: v.id, n: v.nodes.length, where: v.nodes.slice(0, 3).map((x) => x.target.join(' ') + (x.any[0]?.data?.contrastRatio ? ' ' + x.any[0].data.contrastRatio + ' ' + x.any[0].data.fgColor + '/' + x.any[0].data.bgColor : '')) })))`);
     if (!found.length) return; bad += found.length; for (const v of found) console.log(`BAD ${THEME} ${name}: ${v.id} ×${v.n}  ${v.where.join(' | ')}`);
   };

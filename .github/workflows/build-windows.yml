@@ -72,6 +72,9 @@ jobs:
       - name: Nothing scrolls
         run: npm run fit:check
         timeout-minutes: 15
+      - name: Pills, corners, and nothing cut off
+        run: npm run shape:check
+        timeout-minutes: 12
       - name: Every game, played with random clicks
         run: npm run play:check
         timeout-minutes: 12

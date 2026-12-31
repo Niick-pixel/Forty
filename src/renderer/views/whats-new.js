@@ -52,6 +52,10 @@ export function renderBody(lines) {
 
 /** The big ones of a version: a small moving picture, a sentence, and where to try it. A version without them is only its text. */
 const FEATURES = {
+  '6.2.0': [
+    ['Breather', 'Breaks and standing have a name, run smoothly, and do everything Focus Point did. Behind the round cup.', null, () => h('div', { class: 'wn-cup' }, icon('coffee'))],
+    ['Skill paths with their games', 'Every path shows the games of your level, and all ten levels on its own page.', '#/gym/train/paths', () => h('div', { class: 'wn-games' }, ['mastermind', 'kakuro', 'word-groups', 'simon', 'tangram', 'backgammon'].map((id) => h('i', { style: { backgroundImage: `url("gym/covers/${id}-light.webp")` } })))],
+  ],
   '6.1.0': [
     ['Focus Point lives here now', 'Breaks, standing, sounds and quiet times, behind the round cup at the bottom left, above the themes.', null, () => h('div', { class: 'wn-cup' }, icon('coffee'))],
     ['A medicine still comes first', 'A break closes at once when a dose is due, also in strict mode, and comes back later.', '#/life/meds', () => h('div', { class: 'wn-cup' }, icon('pill'))],

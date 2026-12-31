@@ -100,4 +100,12 @@ Do this only after A went well, once the new version is released.
 | 44 | Leave Forty open and untouched for a minute, look at Task Manager | The wallpaper stands still; under 1 % processor. While you use it, under 3 % |
 | 45 | Play a board game, change the sound with the bell at the top right | The pieces sound, softly, and *Off* is silent |
 
+## H. New in 6.2
+
+| # | Do this | The goal |
+| --- | --- | --- |
+| 46 | Open the round cup, *Breather*, and take a break now on your 2K monitors | The ring and the lights move smoothly on every monitor |
+| 47 | Press the tabs one after the other, then Life, Work and Mind | Each page slides in, nothing flashes, nothing waits |
+| 48 | Move the mouse over the cards and buttons in Mind and Medicine | Nothing is cut off and no grey box shows behind them |
+
 Tell me the number and what happened for anything that doesn't match, and I'll fix it.

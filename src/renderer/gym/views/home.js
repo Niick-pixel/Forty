@@ -84,7 +84,7 @@ function firstTime() {
   return h('div', { class: 'page wide fills hm-first' }, pageHead('Mind', 'Your first round is one tap away'),
     h('div', { class: 'hm-f1' }, h('section', { class: 'lg-card hm-hero' }, h('h2', {}, 'Your first five'), h('p', { class: 'muted' }, 'Five short games, one try each. They show where you stand.'), h('div', { class: 'hm-covers' }, five.map((s) => { const { meta } = byId(s.gameId); return h('a', { class: 'hm-one', href: `#/gym/play/${meta.id}` }, gameCover(meta, true), h('strong', {}, meta.name), h('span', { class: 'small muted' }, meta.howTo[0])); })), h('a', { class: 'btn primary big-btn', href: '#/gym/five?go=1' }, 'Play the first', icon('arrow'))),
       h('section', { class: 'lg-card hm-tell' }, h('h2', {}, 'What happens here'), tell.map(([ic, t, x]) => h('div', {}, h('span', { class: 'hm-ic' }, icon(ic)), h('div', {}, h('strong', {}, t), h('p', { class: 'muted' }, x)))), h('a', { class: 'btn small', href: '#/gym/chess' }, 'Or learn chess, from the first move'))),
-    h('section', { class: 'lg-card hm-nine' }, h('h2', {}, 'Or start with a skill'), h('div', { class: 'tr-path-row' }, nine.map(({ k, g }) => h('a', { class: 'tr-path', href: `#/gym/play/${g.id}`, title: g.blurb }, gameCover(g, true), h('strong', {}, SKILL_LABELS[k]), h('span', { class: 'label' }, g.name))))));
+    h('section', { class: 'lg-card hm-nine' }, h('h2', {}, 'Or start with a skill'), h('div', { class: 'tr-path-row' }, nine.map(({ k, g }) => h('a', { class: 'tr-path', href: `#/gym/play/${g.id}`, title: g.blurb }, gameCover(g, true), h('strong', {}, SKILL_LABELS[k]), h('span', { class: 'label' }, g.name), h('span', { class: 'small muted hm-why' }, g.blurb))))));
 }
 
 export async function renderHome(view) {
