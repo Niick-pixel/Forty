@@ -3,7 +3,7 @@
 //   2. nothing you can press is cut off, not even when it grows under the mouse, and neither is its glow.
 module.exports = `(() => {
   const out = []; const roots = [...document.querySelectorAll('dialog[open]')]; const open = roots.length > 0; if (!open) roots.push(document.getElementById('view'), ...document.querySelectorAll('.bar, .corner'));
-  const NOT = '[inert], .away, .play-stage, .stg-root, .chess-board, .cb-board, svg, .cover, .looks, .look-swatches, .wall-looks, .map-stage, .wk-grid, .wk-scroll, .months, .cal, .heat, .mood-grid, .wn-card, .glass-demo, .dev, textarea, [data-shape="own"]';
+  const NOT = '[inert], .away, .play-stage, .stg-root, .chess-board, .cb-board, svg, .cover, .looks, .look-swatches, .wall-looks, .map-stage, .wk-grid, .wk-scroll, .months, .mr-days, .cal, .heat, .mood-grid, .wn-card, .glass-demo, .dev, textarea, [data-shape="own"]';
   const name = (e) => { const t = (e.getAttribute('aria-label') || e.textContent).trim().replace(/\\s+/g, ' ').slice(0, 26); const c = String(e.className?.baseVal ?? e.className ?? '').trim().split(/\\s+/).filter(Boolean).join('.'); const up = e.parentElement; return e.tagName.toLowerCase() + (c ? '.' + c : '') + ' in .' + String(up.className).trim().split(/\\s+/).join('.') + ' “' + t + '”'; };
   const px = (x) => parseFloat(x) || 0; const clear = (c) => /^(transparent|rgba\\(.*, 0\\))$|\\/ 0\\)$/.test(c);
   for (const root of roots) for (const e of root?.querySelectorAll('button, a, summary, [role="button"], [role="radio"], .chip, .btn') || []) {

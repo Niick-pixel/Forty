@@ -126,7 +126,7 @@ dialog.rest-sheet[open] { grid-template-rows: auto auto auto auto minmax(0, 1fr)
 .project-new.first > .btn { align-self: center; min-width: 220px; }
 .rs-zones { padding-right: 5px; }
 #view .goal-page.fills .months { margin-left: -24px; padding-left: 24px; }
-.focus-clock { padding-bottom: 8px; } .soon > li { padding-bottom: 5px; }
+.focus-clock { padding-bottom: 14px; } .soon > li { padding-bottom: 4px; } .soon-it { padding-block: 1px; line-height: 1.4; }
 .rs-zone { grid-template-columns: minmax(64px, 1fr) auto auto auto; gap: 6px; }
 @media (max-height: 1120px) { .tr-bars { gap: 3px; grid-auto-rows: minmax(18px, 56px); } .tr-what h3 { margin-bottom: 4px; } }
 @media (max-height: 1120px) { .tr-side > .tr-times { padding: 8px 14px; gap: 4px 10px; } .tr-side { gap: 10px; } }
