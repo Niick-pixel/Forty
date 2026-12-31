@@ -1,5 +1,8 @@
 // Every game in the catalog. Metadata (and small pure logic) loads up front; each game's UI
 // module loads only when you open it, so the app starts fast.
+import { meta as lanternValley } from './lantern-valley/logic.js';
+import { meta as clockmaker } from './clockmaker/logic.js';
+import { meta as nightMail } from './night-mail/logic.js';
 import { meta as mentalMath } from './mental-math/logic.js';
 import { meta as stroop } from './stroop/logic.js';
 import { meta as nback } from './nback/logic.js';
@@ -173,6 +176,10 @@ const G = (meta, load) => ({ meta, load });
 
 /** Every game there ever was, the put-away ones too: old rounds, playlists and seed codes still need them. */
 export const ALL = [
+  // new in 6.0
+  G(lanternValley, () => import('./lantern-valley/index.js')),
+  G(clockmaker, () => import('./clockmaker/index.js')),
+  G(nightMail, () => import('./night-mail/index.js')),
   // the long ones: moving, building, exploring
   G(fallingBlocks, () => import('./falling-blocks/index.js')),
   G(brickWall, () => import('./brick-wall/index.js')),

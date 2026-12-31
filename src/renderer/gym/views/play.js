@@ -25,6 +25,10 @@ function soundButton() {
   draw(); return b;
 }
 
+/** A long game that was left in the middle, one for each game, on this computer. The rules and the seed make it whole again. */
+const PLACE = (id) => `place.${id}`; const placeOf = (id) => { try { const x = JSON.parse(localStorage.getItem(PLACE(id))); return x?.s && x.seed ? x : null; } catch { return null; } };
+const setPlace = (id, x) => { try { if (x) localStorage.setItem(PLACE(id), JSON.stringify(x)); else localStorage.removeItem(PLACE(id)); } catch { /* no room: the game just can't be gone on with */ } };
+
 /**
  * @param {HTMLElement} el
  * @param {{ gameId: string, seed?: string, difficulty?: number, autostart?: boolean,
@@ -66,10 +70,10 @@ async function mountOne(el, opts) {
     const name = h('strong', {}); const bar = opts.once ? h('p', { class: 'label' }, `Level ${difficulty}, ${levelName(difficulty).toLowerCase()}. The same for everyone today.`) : h('div', { class: 'stg-level' }, h('div', { class: 'row' }, h('span', { class: 'label' }, 'Level'), name),
       h('div', { class: 'lv-bar', role: 'radiogroup', 'aria-label': 'Level' }, Array.from({ length: high - low + 1 }, (_, i) => h('button', { type: 'button', role: 'radio', onclick: () => { set(low + i); say('bead', { note: i }); }, onkeydown: (e) => { const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!by) return; e.preventDefault(); set(difficulty + by); bar.querySelector('[aria-checked="true"]').focus(); } }, String(low + i)))));
     const set = (d) => { difficulty = Math.min(high, Math.max(low, d)); label(); if (opts.once) return; name.textContent = `${levelName(difficulty)}`; bar.querySelectorAll('[role=radio]').forEach((b, i) => { b.setAttribute('aria-checked', String(low + i === difficulty)); b.tabIndex = low + i === difficulty ? 0 : -1; b.classList.toggle('in', low + i <= difficulty); b.setAttribute('aria-label', `${low + i}`); }); };
-    const start = h('button', { class: 'btn primary big stg-go', type: 'button', onclick: play }, icon('play'), 'Start', h('kbd', {}, 'Enter')); const pic = gameCover(meta, true); const frame = h('div', { class: 'stg-cover' }, pic);
+    const left = opts.once || opts.onDone ? null : placeOf(meta.id); const start = h('button', { class: 'btn primary big stg-go', type: 'button', onclick: () => play(left) }, icon('play'), left ? 'Go on where you left' : 'Start', h('kbd', {}, 'Enter')); const anew = left ? h('button', { class: 'btn', type: 'button', onclick: () => { setPlace(meta.id, null); play(); } }, 'Start a new one') : null; const pic = gameCover(meta, true); const frame = h('div', { class: 'stg-cover' }, pic);
     stage.board.append(frame); const f = facts();
     const ways = family ? choices({ label: 'Way to play', options: Object.entries(family.modes), value: meta.id, onChange: (id) => { if (id !== meta.id) { say('tap'); opts.swap(id); } } }) : null;
-    fill(stage.side, ways, h('p', { class: 'stg-goal' }, meta.blurb), f.length ? h('dl', { class: 'stg-facts' }, f.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))) : null, past.last.length >= 3 ? rounds(past.last.slice(-10)) : null, bar, start, rules(!past.rounds),
+    fill(stage.side, ways, h('p', { class: 'stg-goal' }, meta.blurb), f.length ? h('dl', { class: 'stg-facts' }, f.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))) : null, past.last.length >= 3 ? rounds(past.last.slice(-10)) : null, bar, start, anew, rules(!past.rounds),
       h('div', { class: 'stg-foot' }, pill('Puzzle code', seedSheet, { ic: 'copy' }), opts.once || opts.onDone || !canGo(meta.id) ? null : pill('Put away', async () => { if (await putAway(meta.id, true)) location.hash = '#/gym/games'; }, { ic: 'eyeoff', title: 'Out of the list, mixes and check-ins. Its rounds stay, and Games, Put away has it.' })));
     set(difficulty); start.focus({ preventScroll: true });
     if (!still()) { if (from && !made && !opts.swapped) { const r = frame.getBoundingClientRect(); frame.animate([{ transform: `translate(${from.left + from.width / 2 - r.left - r.width / 2}px, ${from.top + from.height / 2 - r.top - r.height / 2}px) scale(${Math.max(0.1, Math.min(1, from.width / r.width))})`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: SOFT }); } [...stage.side.children].forEach((x, i) => x.animate([{ opacity: 0, translate: '18px 0' }, { opacity: 1, translate: '0 0' }], { duration: 300, delay: 40 + i * 35, easing: SOFT, fill: 'backwards' })); }
@@ -77,12 +81,13 @@ async function mountOne(el, opts) {
   }
 
   // ---- play
-  function play() {
+  function play(left = null) {
+    left = left?.s ? left : null; if (left) { seed = left.seed; difficulty = left.d; }
     stage.clear(); phase = 'playing'; stage.el.dataset.phase = 'playing'; pauseBtn.hidden = false; label(); const board = h('div', { class: 'stg-root' }); stage.board.append(board);
     const f = facts(); fill(stage.side, h('p', { class: 'stg-goal' }, meta.blurb), f.length ? h('dl', { class: 'stg-facts' }, f.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))) : null, rules(true));
     const lockUntil = performance.now() + state.settings.thinkingTimerSec * 1000; let pausedAt = 0; let pausedTotal = 0;
     const ctx = {
-      gameId: meta.id, difficulty, seed, rng: makeRng(`${meta.id}:${difficulty}:${seed}`), settings: { ...state.settings }, stage, past,
+      gameId: meta.id, difficulty, seed, rng: makeRng(`${meta.id}:${difficulty}:${seed}`), settings: { ...state.settings }, stage, past, kept: left, keep: opts.once || opts.onDone ? null : (x) => setPlace(meta.id, { ...x, seed, d: difficulty }),
       hints: { lockedFor: () => Math.max(0, lockUntil + pausedTotal + (pausedAt ? performance.now() - pausedAt : 0) - performance.now()) }, // paused time doesn't count toward thinking time
       onFinish: (r) => results(r),
     };
@@ -110,6 +115,7 @@ async function mountOne(el, opts) {
 
   // ---- how it went: beside the finished board, never over it
   async function results(raw) {
+    setPlace(meta.id, null);
     phase = 'results'; pauseBtn.hidden = true; const game = instance; instance = null; let saved;
     try { saved = await window.api.recordResult({ ...raw, seed }, meta); } catch (err) { toast(`Could not save the result: ${err.message}`); }
     game?.destroy(); await opts.onResult?.(saved?.result || raw); if (phase !== 'results') return;
@@ -132,7 +138,7 @@ async function mountOne(el, opts) {
     if (document.querySelector('dialog[open]')) return; const onButton = ['BUTTON', 'A', 'INPUT', 'SUMMARY'].includes(document.activeElement?.tagName);
     if (e.key === 'Escape' && (phase === 'playing' || phase === 'paused')) { e.preventDefault(); togglePause(); }
     else if (e.key === ' ' && phase === 'paused' && !onButton) { e.preventDefault(); togglePause(false); }
-    else if (e.key === 'Enter' && phase === 'intro' && (!onButton || document.activeElement.getAttribute('role') === 'radio')) { e.preventDefault(); play(); }
+    else if (e.key === 'Enter' && phase === 'intro' && (!onButton || document.activeElement.getAttribute('role') === 'radio')) { e.preventDefault(); play(opts.once || opts.onDone ? null : placeOf(meta.id)); }
   };
   // Pause when the app window loses focus (a Focus Point break, Alt+Tab…). This comes from the
   // main process, because focus moving into an embedded puzzle frame also blurs the page.

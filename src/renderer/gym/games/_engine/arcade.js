@@ -8,6 +8,7 @@
 //   over(s) → null | { text, ok, accuracy, performance, score? }     giveUp?(s) → the same, when you stop early
 //   sounds?(s, before) → [name or [name, options], …]   what is heard after a step; before is what `heard(s)` gave last time
 //   side?(s) → nodes for the right rail   tools?: [[icon, label, key]] like buttons, in the left rail   s.v is free for what is only looks
+//   wheel?(s, by): the mouse wheel, one step   sideKey?(s) → string: the rail is drawn again when it changes   freeze?(s) → plain data, thaw?(data, rng) → s: a long game that can be left and gone on with
 //   wide: true   the picture gets the whole width; the numbers and buttons stay in the strip
 //   buttons?: [[label, key]]   the same keys as buttons, for the mouse   label(s) → what a screen reader hears
 import { h, fill } from '../../../ui/dom.js';
@@ -28,23 +29,23 @@ export function text(g, t, x, y, size, fill_, align = 'center') { g.font = `600 
 
 export function arcadeGame(G) {
   return { meta: G.meta, start(root, ctx) {
-    const d = ctx.difficulty; const s = G.make(ctx.rng, d); const time = clock(); const wait = waits(); const held = new Set(); let paused = false; let done = false; let frame = 0; let last = 0; let owed = 0;
+    const d = ctx.difficulty; const kept = G.thaw ? ctx.kept : null; const s = kept ? G.thaw(kept.s, ctx.rng) : G.make(ctx.rng, d); const before = kept?.ms || 0; const time = clock(); const wait = waits(); const held = new Set(); let paused = false; let done = false; let frame = 0; let last = 0; let owed = 0;
     const canvas = h('canvas', { class: 'arc-pic', tabindex: '0', role: 'img', style: { aspectRatio: `${G.W} / ${G.H}`, '--arc': String(G.W / G.H) } }); const g = canvas.getContext('2d'); const C = colours(); text.font = getComputedStyle(document.body).fontFamily;
     const at = places(root, ctx, 'arc'); const { s: stage, msg, hud, sound } = at; at.board.append(canvas); s.say = sound; s.fx = null;
     const keys = (G.buttons || []).map(([label, key]) => h('button', { type: 'button', class: stage ? 'stg-tool' : 'btn small', tabindex: '-1', onpointerdown: (e) => { e.preventDefault(); held.add(key); press(key); }, onpointerup: () => held.delete(key), onpointerleave: () => held.delete(key) }, label));
     const giveUp = () => { if (!done && !paused) finish(G.giveUp?.(s) || { text: 'Not this time.', ok: false, accuracy: 0, performance: 0 }); }; const quit = stage ? tool('flag', 'Give up', giveUp) : h('button', { type: 'button', class: 'btn small', onclick: giveUp }, 'Give up'); at.tools.append(...(G.tools || []).map(([ic, label, key]) => (stage ? tool(ic, label, () => press(key), { tabindex: '-1' }) : h('button', { type: 'button', class: 'btn small', onclick: () => press(key) }, label))), ...keys, quit); s.v = {};
     if (stage) { stage.own({ ratio: G.W / G.H }); canvas.classList.add('fit'); }
-    let said = null; let shown = '';
+    let said = null; let shown = ''; let beside = null; const redo = () => { canvas.focus({ preventScroll: true }); after(); }; const keep = () => { if (G.freeze && !done && !G.over(s)) ctx.keep?.({ s: G.freeze(s), ms: before + time.ms() }); };
     function draw() {
       const w = Math.round((canvas.clientWidth || G.W) * Math.min(2, devicePixelRatio || 1)); if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round((w * G.H) / G.W); }
       g.setTransform(canvas.width / G.W, 0, 0, canvas.width / G.W, 0, 0); g.clearRect(0, 0, G.W, G.H); g.lineJoin = 'round'; g.lineCap = 'round'; G.draw(g, s, C);
-      const now = G.hud(s); const k = JSON.stringify(now); if (k !== shown) { shown = k; showHud(hud, now); if (stage && G.side) fill(at.side, G.side(s, C)); }
+      const now = G.hud(s); const k = JSON.stringify(now); if (k !== shown) { shown = k; showHud(hud, now); if (G.side && !G.sideKey) fill(at.side, G.side(s, C, redo)); } if (G.sideKey && G.side) { const q = G.sideKey(s); if (q !== beside) { beside = q; fill(at.side, G.side(s, C, redo)); } }
       const t = G.say?.(s) || ''; if (t !== said) { said = t; if (!done) msg.textContent = t; } canvas.setAttribute('aria-label', G.label?.(s) || G.meta.name);
     }
     function after() { if (done) return; draw(); const o = G.over(s); if (o) finish(o); }
     function finish(o) {
       done = true; cancelAnimationFrame(frame); time.pause(); held.clear(); draw(); quit.disabled = true; msg.textContent = o.text; msg.className = `g-msg ${o.ok ? 'ok' : ''}`; stage?.celebrate(Boolean(o.ok), { colors: G.colors }); const performance = clamp01(o.performance);
-      wait.after(2200, () => ctx.onFinish({ score: Math.round(o.score ?? performance * 500 * (1 + d / 5)), accuracy: clamp01(o.accuracy ?? performance), performance, timeMs: time.ms(), difficulty: d }));
+      wait.after(2200, () => ctx.onFinish({ score: Math.round(o.score ?? performance * 500 * (1 + d / 5)), accuracy: clamp01(o.accuracy ?? performance), performance, timeMs: before + time.ms(), difficulty: d }));
     }
     function press(name) { if (done || paused) return false; const used = G.key?.(s, name); after(); return used; }
     const STEP = 1 / 60;
@@ -60,13 +61,14 @@ export function arcadeGame(G) {
     const mouse = (kind) => (e) => { if (done || paused || !G.point) return; if (kind === 'down') { if (e.button) return; canvas.focus({ preventScroll: true }); } const used = G.point(s, ...spot(e), kind); if (kind !== 'move' || (used && !G.tick)) after(); };
     const move = mouse('move'); const up = mouse('up'); const small = () => { if (!done && !paused) draw(); }; const sizes = new ResizeObserver(small); sizes.observe(canvas);
     canvas.addEventListener('pointerdown', mouse('down')); canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); mouse('alt')(e); });
+    if (G.wheel) { let sum = 0; canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (done || paused) return; sum += e.deltaY; if (Math.abs(sum) < 40) return; G.wheel(s, Math.sign(sum)); sum = 0; after(); }, { passive: false }); }
     document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('keydown', onKey); document.addEventListener('keyup', onUp); const blur = () => held.clear(); window.addEventListener('blur', blur);
     draw(); canvas.focus({ preventScroll: true }); go();
     return {
       state: s,
-      pause() { if (paused) return; paused = true; cancelAnimationFrame(frame); time.pause(); wait.pause(); held.clear(); root.style.visibility = 'hidden'; },
+      pause() { if (paused) return; paused = true; keep(); cancelAnimationFrame(frame); time.pause(); wait.pause(); held.clear(); root.style.visibility = 'hidden'; },
       resume() { if (!paused) return; paused = false; root.style.visibility = ''; wait.resume(); if (!done) { time.resume(); canvas.focus({ preventScroll: true }); go(); } },
-      destroy() { done = true; cancelAnimationFrame(frame); wait.clear(); sizes.disconnect(); document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onUp); window.removeEventListener('blur', blur); },
+      destroy() { keep(); done = true; cancelAnimationFrame(frame); wait.clear(); sizes.disconnect(); document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onUp); window.removeEventListener('blur', blur); },
     };
   } };
 }
