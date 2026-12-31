@@ -36,7 +36,7 @@ export function createStage({ label = '', before = null } = {}) {
   }
   /** A long picture on a tall screen would be a narrow band between the rails. There the rails go under it, and it gets the whole width. */
   function lay() {
-    const ratio = plan?.cols ? null : plan?.ratio; let low = false;
+    const ratio = plan?.cols ? null : plan?.ratio; let low = Boolean(plan?.low);
     if ((ratio || plan?.cols) && !el.classList.contains('wide')) { const W = body.clientWidth; const H = body.clientHeight; const css = getComputedStyle(body); const gap = parseFloat(css.columnGap) || 0; const rail = parseFloat(getComputedStyle(probe).width) || 210; const foot = parseFloat(getComputedStyle(probe).height) || 110; const size = (w, hh) => (ratio ? Math.min(w, hh * ratio) : cellFor({ w, h: hh - (plan.under || 0) }, plan.cols, plan.rows, plan)); low = size(W, H - foot - gap) > size(W - 2 * (rail + gap), H) * 1.18; }
     el.classList.toggle('low', low);
   }
@@ -64,6 +64,7 @@ export function createStage({ label = '', before = null } = {}) {
     /** This game sizes itself (a canvas, a frame): it only wants to know the room. */
     own(o = {}) { unscale(); plan = { own: true, voiced: true, ...o }; el.classList.add('own'); later(); return api; },
     /** It may be enlarged this much and no more: for text. */
+    low(z = 2.6) { plan = { ...plan, low: true, most: z }; was = ''; later(); return api; }, // the rails always lie underneath
     most(z) { plan = { ...plan, most: z }; later(); return api; },
     wide() { el.classList.add('wide'); was = ''; later(); return api; },
     size: () => ({ w: room.clientWidth, h: room.clientHeight }),
