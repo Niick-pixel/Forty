@@ -60,7 +60,7 @@ function heatmap(y, info, heat, today, mode) {
 }
 
 export async function renderYear(view, params) {
-  const thisYear = new Date().getFullYear(); const y = Number(params?.get('y')) || thisYear; const page = h('div', { class: 'life year' }); let gone = false; let sig = '';
+  const thisYear = new Date().getFullYear(); const y = Number(params?.get('y')) || thisYear; const page = h('div', { class: 'life year' }); let gone = false; let sig = ''; let had = null; // had: was there a wheel this month before you touched it
   view.append(page);
   const goalCard = (d, g) => {
     const path = d.paths[g.id]; const num = path?.number; const share = g.done_at ? 1 : num ? numberShare(num) : path?.share || 0; const main = d.mainGoalId === g.id;
@@ -78,10 +78,10 @@ export async function renderYear(view, params) {
   }
   const IDEAS = ['Read more books', 'Get stronger', 'Save some money', 'See friends more', 'Learn something new', 'Finish what I started']; let mode = 'done'; try { mode = MODES[localStorage.getItem('year.mode')] ? localStorage.getItem('year.mode') : 'done'; } catch { /* no storage: the usual */ }
   const cards = {
-    wheel: { name: 'Life wheel', w: 8, h: 10, quiet: true, part: (d) => [d.month, Object.keys(d.wheels)], draw(d) { // it keeps itself up to date while you drag
-      const { month } = d; const others = Object.keys(d.wheels).filter((m) => m !== month).reverse(); const prev = others.find((m) => m < month);
+    wheel: { name: 'Life wheel', w: 8, h: 10, quiet: true, part: (d) => [d.month, Object.keys(d.wheels).filter((m) => m !== d.month), had ?? d.month in d.wheels], draw(d) { // it keeps itself up to date while you drag. Your own first change this month must not draw it again: the next key would start from the older number
+      const { month } = d; const already = month in d.wheels; const others = Object.keys(d.wheels).filter((m) => m !== month).reverse(); const prev = others.find((m) => m < month);
       const state = h('span', { class: 'label', role: 'status' }, d.wheels[month] ? monthName(month, { month: 'long' }) : prev ? `Dashed: ${monthName(prev, { month: 'long' })}` : 'Not set yet');
-      const wheel = wheelPair({ scores: d.wheels[month], before: d.wheels[prev], onSave: act(async (v) => { await life.wheel(month, v); d.wheels[month] = v; state.textContent = 'Saved'; }) });
+      const wheel = wheelPair({ scores: d.wheels[month], before: d.wheels[prev], onSave: act(async (v) => { had ??= already; await life.wheel(month, v); d.wheels[month] = v; state.textContent = 'Saved'; }) });
       return h('div', { class: 'wheel-card' }, state, wheel.el, wheel.sum);
     } },
     goals: { name: 'Goals', w: 12, h: 10, part: (d) => [d.goals, d.mainGoalId, d.paths], draw(d) {

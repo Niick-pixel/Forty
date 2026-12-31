@@ -30,6 +30,8 @@
 
 **The first project** starts from a card that shows its tasks.
 
+**The life wheel keeps every press.** The first time you set it each month, a quick second change could jump back.
+
 ## 6.1.0: Focus Point is part of Forty
 
 **A round cup at the bottom left, above the themes.** Its ring fills up until your next break. Behind it is everything Focus Point did: how often, how long, what's on the screen, standing with its moves, the sounds, the quiet times and your week. It isn't a section and has no page.
