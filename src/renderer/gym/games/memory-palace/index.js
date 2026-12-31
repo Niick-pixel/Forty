@@ -1,7 +1,7 @@
 import { meta, genRound, parSecondsPerWord, checkRecall } from './logic.js';
 import { NOUNS } from '../_data/nouns.js';
 import { h, fill } from '../../../ui/dom.js';
-import { clock, matches, clamp01 } from '../_engine/common.js';
+import { clock, waits, matches, clamp01 } from '../_engine/common.js';
 import { places, showHud, tool } from '../../stage/stage.js';
 import { still } from '../../stage/pieces.js';
 
@@ -10,7 +10,7 @@ const cap = (t) => t[0].toUpperCase() + t.slice(1); const spot = (l) => cap(l.re
 
 /** A walk with numbered stops. First you leave a thing at every stop; then you walk again and pick what stood there. */
 export function start(root, ctx) {
-  const { pairs } = genRound(ctx.rng, ctx.difficulty); const time = clock(); const at = places(root, ctx, 'mp-game'); const { sound } = at; at.s?.low(2.4); let studyMs = 0; let phase = 'study'; let now = 0; let end = 0; const said = pairs.map(() => '');
+  const { pairs } = genRound(ctx.rng, ctx.difficulty); const time = clock(); const wait = waits(); const at = places(root, ctx, 'mp-game'); const { sound } = at; at.s?.low(2.4); let studyMs = 0; let phase = 'study'; let now = 0; const said = pairs.map(() => '');
   const route = h('ol', { class: 'mp-route', style: { '--n': Math.ceil(pairs.length / 2) } }); const shelf = h('div', { class: 'mp-shelf', role: 'group', 'aria-label': 'Things' }); at.board.append(h('div', { class: 'mp' }, route, shelf));
   const others = ctx.rng.shuffle(NOUNS.filter((n) => !pairs.some((p) => p.word === n))).slice(0, Math.min(8, 2 + ctx.difficulty)); const bag = ctx.rng.shuffle([...pairs.map((p) => p.word), ...others]);
   const ready = tool('check', 'I have them all', recall); at.tools.append(ready); const hud = (list) => showHud(at.hud, list);
@@ -21,9 +21,9 @@ export function start(root, ctx) {
     hud([['Stops', `${said.filter(Boolean).length} of ${pairs.length}`]]); if (next < 0 && !at.tools.children.length) at.tools.append(tool('check', 'Check', grade)); }
   function grade() {
     if (phase !== 'recall') return; phase = 'done'; time.pause(); const ok = checkRecall(pairs, said, matches); draw(ok); at.tools.replaceChildren(); const right = ok.filter(Boolean).length; const accuracy = right / pairs.length; const speed = clamp01((pairs.length * parSecondsPerWord(ctx.difficulty) * 1000) / Math.max(1, studyMs)); const performance = clamp01(accuracy * (0.8 + 0.2 * speed)); at.msg.textContent = `${right} of ${pairs.length} in the right place, after ${Math.round(studyMs / 1000)} s of looking.`; at.msg.className = `g-msg ${accuracy >= 0.8 ? 'ok' : ''}`; at.s?.celebrate(accuracy >= 0.6);
-    end = setTimeout(() => ctx.onFinish({ score: Math.round(right * 50 * (1 + ctx.difficulty / 10) * (0.8 + 0.2 * speed)), accuracy, performance, timeMs: time.ms(), difficulty: ctx.difficulty }), 3200);
+    wait.after(3200, () => ctx.onFinish({ score: Math.round(right * 50 * (1 + ctx.difficulty / 10) * (0.8 + 0.2 * speed)), accuracy, performance, timeMs: time.ms(), difficulty: ctx.difficulty }));
   }
   at.note.textContent = `Leave these ${pairs.length} things along your walk.`; at.msg.textContent = 'Make every picture big, odd or loud: a strange one stays.'; hud([['Things', pairs.length]]); draw();
   const onKey = (e) => { if (e.key === 'Enter' && phase === 'study' && !e.target.closest?.('button, dialog')) { e.preventDefault(); recall(); } }; document.addEventListener('keydown', onKey);
-  return { pause() { time.pause(); root.style.visibility = 'hidden'; }, resume() { if (phase !== 'done') time.resume(); root.style.visibility = ''; }, destroy() { phase = 'done'; clearTimeout(end); document.removeEventListener('keydown', onKey); } };
+  return { pause() { time.pause(); wait.pause(); root.style.visibility = 'hidden'; }, resume() { if (phase !== 'done') time.resume(); wait.resume(); root.style.visibility = ''; }, destroy() { phase = 'done'; wait.clear(); document.removeEventListener('keydown', onKey); } };
 }

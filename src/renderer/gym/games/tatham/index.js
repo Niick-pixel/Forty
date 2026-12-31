@@ -1,7 +1,7 @@
 import { TATHAM, LADDERS, presetForLevel, safeSeed, scoreRound } from './logic.js';
 import { h } from '../../../ui/dom.js';
 import { clock } from '../_engine/common.js';
-import { tool } from '../../stage/stage.js';
+import { tool, waiting } from '../../stage/stage.js';
 
 let presetsPromise = null;
 const loadPresets = () => (presetsPromise ||= fetch(new URL('../../../assets/tatham/presets.json', import.meta.url))
@@ -17,9 +17,11 @@ export function start(root, ctx) {
   const { stage } = ctx; const act = (what) => () => { send({ type: 'do', what }); stage?.sound('paper'); }; const solve = stage && tool('key', 'Show solution', act('solve'));
   if (stage) { stage.own(); stage.msg.append(status); stage.tools.append(tool('undo', 'Undo', act('undo')), tool('right', 'Redo', act('redo')), tool('refresh', 'Start over', act('restart')), solve); } else root.append(status);
 
+  const ready = waiting({ board: root });
   const onMessage = (e) => {
     if (e.origin !== location.origin || e.source !== frame?.contentWindow || e.data?.source !== 'mg-tatham') return;
     const { type } = e.data;
+    if (type === 'ready' || type === 'missing') ready();
     if (type === 'ready') {
       status.textContent = stage ? '' : `${entry.meta.name} · from Simon Tatham's Portable Puzzle Collection (MIT licence)`;
       frame.contentWindow.focus();
@@ -45,6 +47,7 @@ export function start(root, ctx) {
   loadPresets().then((all) => {
     const presets = all?.[entry.puzzle];
     if (!presets) {
+      ready();
       status.textContent = 'The Tatham puzzles have not been built into this copy of Forty yet (run the “Build Tatham puzzles” workflow).';
       return;
     }

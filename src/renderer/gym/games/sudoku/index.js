@@ -2,7 +2,7 @@ import { meta, generate, candidates, nextStep, applyStep, scoreRound, TECHNIQUES
 import { h, fill } from '../../../ui/dom.js';
 import { clock, waits } from '../_engine/common.js';
 import { hand } from '../_engine/hand.js';
-import { places, showHud, tool } from '../../stage/stage.js';
+import { places, showHud, tool, waiting } from '../../stage/stage.js';
 import { refuse, still } from '../../stage/pieces.js';
 
 export { meta };
@@ -14,10 +14,10 @@ const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 /** With cages this is Killer Sudoku: the same paper, notes and hints. */
 export function start(root, ctx, make = generate) {
   const d = ctx.difficulty; const time = clock(); const wait = waits(); let destroyed = false; let paused = false; let cleanup = () => {}; const at = places(root, ctx, 'sd-root'); const { s: stage, sound, msg } = at;
-  msg.textContent = 'Making a puzzle with exactly one solution…';
+  msg.textContent = 'Making a puzzle with exactly one solution…'; const ready = waiting(at);
 
   // generating a hard puzzle can take a moment: let the message paint first
-  setTimeout(() => { if (destroyed) return; const p = make(ctx.rng, d); cleanup = play(p); }, 30);
+  setTimeout(() => { if (destroyed) return; const p = make(ctx.rng, d); ready(); cleanup = play(p); }, 30);
 
   function play({ puzzle, solution, tier, cages, own }) {
     const grid = puzzle.slice(); const notes = new Array(81).fill(0); const given = puzzle.map(Boolean); const elims = new Set(); // "cell:digit" removed by hints, so hint steps build on each other

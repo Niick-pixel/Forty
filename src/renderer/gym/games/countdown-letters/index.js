@@ -2,7 +2,7 @@ import { meta, makeRound, secondsFor } from './logic.js';
 import { loadDictionary } from '../_engine/words.js';
 import { h, fill } from '../../../ui/dom.js';
 import { clock } from '../_engine/common.js';
-import { places, showHud, tool } from '../../stage/stage.js';
+import { places, showHud, tool, waiting } from '../../stage/stage.js';
 import { pieces, layer, refuse } from '../../stage/pieces.js';
 
 export { meta };
@@ -26,6 +26,6 @@ export function start(root, ctx) {
   }
   function next() { round++; if (round < ROUNDS) { play(); return; } round = ROUNDS - 1; time.pause(); const performance = total / ROUNDS; stage?.celebrate(performance >= 0.6); fill(out); end = setTimeout(() => ctx.onFinish({ score: Math.round(performance * 300 * (1 + ctx.difficulty / 10)), accuracy: performance, performance, timeMs: time.ms(), difficulty: ctx.difficulty }), 900); }
   const onKey = (e) => { if (!open || paused || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, dialog')) return; const k = e.key.toLowerCase(); if (/^[a-z]$/.test(k)) { e.preventDefault(); const i = r.letters.findIndex((c, j) => c === k && !r.word.includes(j)); if (i < 0) { sound('no', { gain: 0.5 }); return; } r.word.push(i); sound('stone', { note: r.word.length, gain: 0.8 }); draw(); } else if (e.key === 'Backspace') { e.preventDefault(); r.word.pop(); draw(); } else if (e.key === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); send(); } };
-  document.addEventListener('keydown', onKey); say('Loading the dictionary…'); loadDictionary().then((x) => { if (gone) return; dict = x; play(); }).catch((e) => say(e.message, 'bad'));
+  document.addEventListener('keydown', onKey); say('Loading the dictionary…'); const ready = waiting({ board: out }); loadDictionary().then((x) => { if (gone) return; ready(); dict = x; play(); }).catch((e) => { ready(); say(e.message, 'bad'); });
   return { pause() { paused = true; time.pause(); root.style.visibility = 'hidden'; }, resume() { paused = false; time.resume(); root.style.visibility = ''; }, destroy() { gone = true; open = false; cancelAnimationFrame(raf); clearTimeout(end); document.removeEventListener('keydown', onKey); } };
 }
