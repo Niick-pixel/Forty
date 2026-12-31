@@ -1,6 +1,7 @@
 import { TATHAM, LADDERS, presetForLevel, safeSeed, scoreRound } from './logic.js';
 import { h } from '../../../ui/dom.js';
 import { clock } from '../_engine/common.js';
+import { tool } from '../../stage/stage.js';
 
 let presetsPromise = null;
 const loadPresets = () => (presetsPromise ||= fetch(new URL('../../../assets/tatham/presets.json', import.meta.url))
@@ -13,13 +14,14 @@ export function start(root, ctx) {
   let finished = false;
   let lockTick = 0;
   const status = h('p', { class: 'muted small tatham-status' }, 'Generating the puzzle…');
-  root.append(status);
+  const { stage } = ctx; const act = (what) => () => { send({ type: 'do', what }); stage?.sound('paper'); }; const solve = stage && tool('key', 'Show solution', act('solve'));
+  if (stage) { stage.own(); stage.msg.append(status); stage.tools.append(tool('undo', 'Undo', act('undo')), tool('right', 'Redo', act('redo')), tool('refresh', 'Start over', act('restart')), solve); } else root.append(status);
 
   const onMessage = (e) => {
     if (e.origin !== location.origin || e.source !== frame?.contentWindow || e.data?.source !== 'mg-tatham') return;
     const { type } = e.data;
     if (type === 'ready') {
-      status.textContent = `${entry.meta.name} · from Simon Tatham's Portable Puzzle Collection (MIT licence)`;
+      status.textContent = stage ? '' : `${entry.meta.name} · from Simon Tatham's Portable Puzzle Collection (MIT licence)`;
       frame.contentWindow.focus();
     }
     if (type === 'missing') {
@@ -30,7 +32,7 @@ export function start(root, ctx) {
       clearInterval(lockTick);
       time.pause();
       const outcome = type;
-      status.textContent = outcome === 'solved' ? 'Solved!' : outcome === 'lost' ? 'Boom. That one was a mine.' : 'Solution shown.';
+      stage?.celebrate(outcome === 'solved'); status.textContent = outcome === 'solved' ? 'Solved!' : outcome === 'lost' ? 'Boom. That one was a mine.' : 'Solution shown.';
       // leave the finished grid visible for a moment before the results appear
       setTimeout(() => ctx.onFinish({ ...scoreRound({ outcome, timeMs: time.ms(), difficulty: ctx.difficulty }), timeMs: time.ms(), difficulty: ctx.difficulty }), outcome === 'solved' ? 1200 : 1800);
     }
@@ -49,7 +51,7 @@ export function start(root, ctx) {
     status.textContent = `Generating: ${preset.name}…`;
     const url = new URL('../../tatham/host.html', import.meta.url);
     url.searchParams.set('p', entry.puzzle);
-    url.searchParams.set('t', document.documentElement.dataset.theme || 'night');
+    url.searchParams.set('t', document.documentElement.dataset.theme || 'night'); if (stage) url.searchParams.set('s', '1');
     url.hash = `${preset.params}#${safeSeed(ctx.seed)}`;
     frame = h('iframe', { class: 'tatham-frame', src: url.href, title: entry.meta.name });
     root.append(frame);
@@ -57,7 +59,7 @@ export function start(root, ctx) {
     // Thinking timer: "Show solution" stays locked for the first N seconds.
     const updateLock = () => {
       const left = Math.ceil(ctx.hints.lockedFor() / 1000);
-      send({ type: 'lock-solve', locked: left > 0, seconds: left });
+      send({ type: 'lock-solve', locked: left > 0, seconds: left }); if (solve) { solve.disabled = left > 0; solve.querySelector('span').textContent = left > 0 ? `Show solution (${left}s)` : 'Show solution'; }
       if (left <= 0) clearInterval(lockTick);
     };
     lockTick = setInterval(updateLock, 500);

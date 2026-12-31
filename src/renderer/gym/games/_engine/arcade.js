@@ -6,9 +6,13 @@
 //   point?(s, x, y, kind)  the mouse: 'move' 'down' 'up' 'alt'
 //   draw(g, s, C)          C: the theme's colours   hud(s) → [[name, value], …]   say?(s) → text under the picture
 //   over(s) → null | { text, ok, accuracy, performance, score? }     giveUp?(s) → the same, when you stop early
+//   sounds?(s, before) → [name or [name, options], …]   what is heard after a step; before is what `heard(s)` gave last time
+//   wide: true   the picture gets the whole width; the numbers and buttons stay in the strip
 //   buttons?: [[label, key]]   the same keys as buttons, for the mouse   label(s) → what a screen reader hears
 import { h, fill } from '../../../ui/dom.js';
 import { clock, waits, clamp01 } from './common.js';
+import { places, showHud, tool } from '../../stage/stage.js';
+import { still } from '../../stage/pieces.js';
 
 const NAMES = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ' ': 'fire', Enter: 'enter' };
 export const PALETTE = ['#4aa8e8', '#f0a020', '#2fb58a', '#d977b0', '#e8623a', '#8a7bf0', '#e6cf3a', '#58c9c9'];
@@ -25,19 +29,20 @@ export function arcadeGame(G) {
   return { meta: G.meta, start(root, ctx) {
     const d = ctx.difficulty; const s = G.make(ctx.rng, d); const time = clock(); const wait = waits(); const held = new Set(); let paused = false; let done = false; let frame = 0; let last = 0; let owed = 0;
     const canvas = h('canvas', { class: 'arc-pic', tabindex: '0', role: 'img', style: { aspectRatio: `${G.W} / ${G.H}`, '--arc': String(G.W / G.H) } }); const g = canvas.getContext('2d'); const C = colours(); text.font = getComputedStyle(document.body).fontFamily;
-    const hud = h('div', { class: 'arc-hud' }); const msg = h('div', { class: 'g-msg', 'aria-live': 'polite' }); const keys = h('div', { class: 'row arc-keys' }, (G.buttons || []).map(([label, key]) => h('button', { type: 'button', class: 'btn small', tabindex: '-1', onpointerdown: (e) => { e.preventDefault(); held.add(key); press(key); }, onpointerup: () => held.delete(key), onpointerleave: () => held.delete(key) }, label)));
-    const quit = h('button', { type: 'button', class: 'btn small', onclick: () => { if (!done && !paused) finish(G.giveUp?.(s) || { text: 'Not this time.', ok: false, accuracy: 0, performance: 0 }); } }, 'Give up');
-    root.append(h('div', { class: 'g-center arc' }, hud, canvas, msg, h('div', { class: 'row pz-tools' }, keys, quit)));
+    const at = places(root, ctx, 'arc'); const { s: stage, msg, hud, sound } = at; at.board.append(canvas); s.say = sound; s.fx = null;
+    const keys = (G.buttons || []).map(([label, key]) => h('button', { type: 'button', class: stage ? 'stg-tool' : 'btn small', tabindex: '-1', onpointerdown: (e) => { e.preventDefault(); held.add(key); press(key); }, onpointerup: () => held.delete(key), onpointerleave: () => held.delete(key) }, label));
+    const giveUp = () => { if (!done && !paused) finish(G.giveUp?.(s) || { text: 'Not this time.', ok: false, accuracy: 0, performance: 0 }); }; const quit = stage ? tool('flag', 'Give up', giveUp) : h('button', { type: 'button', class: 'btn small', onclick: giveUp }, 'Give up'); at.tools.append(...keys, quit);
+    if (stage) { stage.own(); canvas.classList.add('fit'); }
     let said = null; let shown = '';
     function draw() {
       const w = Math.round((canvas.clientWidth || G.W) * Math.min(2, devicePixelRatio || 1)); if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round((w * G.H) / G.W); }
       g.setTransform(canvas.width / G.W, 0, 0, canvas.width / G.W, 0, 0); g.clearRect(0, 0, G.W, G.H); g.lineJoin = 'round'; g.lineCap = 'round'; G.draw(g, s, C);
-      const now = G.hud(s); const k = JSON.stringify(now); if (k !== shown) { shown = k; fill(hud, now.map(([a, b]) => h('span', {}, h('small', {}, a), h('b', {}, String(b))))); }
+      const now = G.hud(s); const k = JSON.stringify(now); if (k !== shown) { shown = k; showHud(hud, now); }
       const t = G.say?.(s) || ''; if (t !== said) { said = t; if (!done) msg.textContent = t; } canvas.setAttribute('aria-label', G.label?.(s) || G.meta.name);
     }
     function after() { if (done) return; draw(); const o = G.over(s); if (o) finish(o); }
     function finish(o) {
-      done = true; cancelAnimationFrame(frame); time.pause(); held.clear(); draw(); quit.disabled = true; msg.textContent = o.text; msg.className = `g-msg ${o.ok ? 'ok' : ''}`; const performance = clamp01(o.performance);
+      done = true; cancelAnimationFrame(frame); time.pause(); held.clear(); draw(); quit.disabled = true; msg.textContent = o.text; msg.className = `g-msg ${o.ok ? 'ok' : ''}`; stage?.celebrate(Boolean(o.ok), { colors: G.colors }); const performance = clamp01(o.performance);
       wait.after(2200, () => ctx.onFinish({ score: Math.round(o.score ?? performance * 500 * (1 + d / 5)), accuracy: clamp01(o.accuracy ?? performance), performance, timeMs: time.ms(), difficulty: d }));
     }
     function press(name) { if (done || paused) return false; const used = G.key?.(s, name); after(); return used; }

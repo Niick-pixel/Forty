@@ -59,6 +59,13 @@ class Stats {
     return { newBest, at };
   }
 
+  /** What a game's own page needs: the last rounds, the best before them and the usual time of a good one. */
+  ofGame(id, n = 12) {
+    const all = this.history().filter((r) => r.gameId === id); const good = all.filter((r) => r.performance >= 0.6).map((r) => r.timeMs).sort((a, b) => a - b);
+    const last = all.slice(-n).map((r) => ({ at: r.at, score: r.score, performance: r.performance, accuracy: r.accuracy, timeMs: r.timeMs, difficulty: r.difficulty }));
+    return { rounds: all.length, wins: good.length, last, best: this.data.bests[id] || null, usualMs: good.length >= 3 ? good[Math.floor(good.length / 2)] : null };
+  }
+
   /** A spaced-repetition review counts as training time too (it's recall without help). */
   recordReview(elapsedMs) {
     const at = this.now();

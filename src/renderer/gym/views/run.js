@@ -79,7 +79,7 @@ export function runQueue(page, q) {
   return () => { gone = true; cleanup(); };
 }
 
-const run = (view, q) => { const page = h('div', { class: 'page run' }); view.append(page); return runQueue(page, q); };
+const run = (view, q) => { const page = h('div', { class: 'page run wide fills' }); view.append(page); return runQueue(page, q); };
 /** The session Start was pressed for. Opened any other way there's nothing to play, so Train shows. */
 export function renderSession(view) { const q = taken(); if (!q?.steps.length) { location.replace('#/gym/train'); return null; } return run(view, q); }
 export async function renderMixNow(view) { return run(view, { ...(await todaysMix()), steps: (await todaysMix()).steps.slice() }); }

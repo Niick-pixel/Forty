@@ -86,6 +86,7 @@ contextBridge.exposeInMainWorld('api', {
   // adaptivity
   mixContext: call('mix:context'),
   streak: call('stats:streak'),
+  gameRounds: call('stats:game'),
   statsDays: call('stats:days'),
   statsExtra: call('stats:extra'),
   gymHome: call('stats:home'),

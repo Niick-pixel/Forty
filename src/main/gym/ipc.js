@@ -176,6 +176,7 @@ function registerGymIpc({
     const s = store.get();
     return { now, recent, ratings: ratings.all(), reviewsDue: srs.stats().dueNow, hasCards: learning.cardCount() > 0, recentDomains, offline: s.offlineMode, minutes: s.sessionMinutes };
   });
+  handle('stats:game', (id) => stats.ofGame(str(id, 40)));
   handle('stats:days', (n) => stats.recentDays(num(n, 7, 365, 30)));
   handle('stats:extra', () => ({ gameCounts: stats.gameCounts(), watched: media.list().filter((v) => v.watchedAt).length, recalled: media.list().filter((v) => v.recall?.main).length, queued: media.list().filter((v) => !v.watchedAt).length }));
   handle('stats:home', () => ({ // the last rounds and a year of days, for Mind's Home, score and calendar

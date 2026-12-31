@@ -60,7 +60,8 @@ const DEFAULTS = {
   wallPicture: 0, // when you picked your own picture; the file is wallpaper.jpg next to this one
   dayLight: false, // the background gets brighter in the morning and warmer in the evening
   uiSounds: false, // soft sounds for a tick and a glass of water
-  gameSounds: true, // tones in games like Simon
+  gameSounds: true, // the older switch: false keeps every game silent
+  gameSound: 'soft', // off | soft | full: how loud the games are
 
   // Difficulty (1.1): 'adaptive' follows your ratings; the others keep levels in a band
   difficultyMode: 'adaptive', // adaptive | easy | medium | hard | expert

@@ -49,10 +49,6 @@
 .academy-head { margin-top: 26px; }
 @media (max-width: 1000px) { .train .start { padding: 24px; } }
 
-/* The game shell, in Tint. The board stays hidden while it's paused; before the start there's none to hide. */
-.play-stage { border-radius: 22px; }
-.play-overlay { border-radius: inherit; background: var(--solid); }
-.play-overlay:only-child { background: none; }
 .games-page .page-head { align-items: center; margin-bottom: 10px; } .games-page .page-head h1 { margin: 0; } .games-page .game-filter { margin: 0 0 0 auto; flex: 1; justify-content: flex-end; }
 .game-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; } .game-tabs .n { color: var(--muted); font-size: 0.86em; } .game-tabs [aria-pressed="true"] .n { color: inherit; }
 .shelf .cover { height: auto; flex: 1; min-height: 56px; margin-bottom: 2px; } .shelf .game-card > a { gap: 2px; padding-bottom: 10px; } .shelf .game-card .label { margin: 0; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .shelf .kw-term { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

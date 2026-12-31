@@ -175,7 +175,6 @@
 .session .lg-card.hero { padding: 34px 40px; } .session .lg-card.hero > p { font-size: 18px; line-height: 1.6; } .session .lg-card.hero > h2 { font-size: 30px; } .session textarea { min-height: 150px; font-size: 18px; } .session .options .btn { min-height: 56px; font-size: 17px; }
 @media (max-height: 860px) { .session .lg-card.hero { padding: 18px 24px; } .session textarea { min-height: 96px; } .session .lg-card.hero > p { font-size: 16px; } }
 
-.play-head .seed { border: 0; border-radius: 99px; padding: 7px 14px; background: var(--solid); color: var(--text); cursor: pointer; }
 .st-none + .ms { flex: none; } .st-body:has(> .st-none) .ms-near { min-height: 150px; }
 @media (max-height: 860px) { .tr-skills { --min: 32px !important; } .tr-skills button { padding-block: 2px; } .st-body:has(> .st-none) .ms-near { min-height: 84px; } }
 

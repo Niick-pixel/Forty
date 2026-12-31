@@ -367,6 +367,9 @@ export const canGo = (id) => { const g = byId(id); return GAMES.includes(g) && !
 
 export const byId = (id) => ALL.find((g) => g.meta.id === id) || null;
 
+/** Another game for the same first skill, any of them. */
+export const sameSkill = (id) => { const s = byId(id)?.meta.skills[0]; const list = GAMES.filter((g) => g.meta.skills[0] === s && g.meta.id !== id && g.meta.offline !== false); return list.length ? list[Math.floor(Math.random() * list.length)].meta : null; };
+
 export function searchGames(query) {
   const q = query.trim().toLowerCase();
   if (!q) return [];
