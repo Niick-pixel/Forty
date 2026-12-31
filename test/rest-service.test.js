@@ -14,13 +14,13 @@ function setup({ settings = {}, old = null, saved = null } = {}) {
   let now = new Date(2026, 8, 21, 9, 0, 0).getTime(); const w = { log: [], up: new Set() }; const x = { medicine: false, focus: null, idle: 0, full: false, saved };
   const windows = {
     openBreak: (pageOf) => { w.log.push('break'); w.up.add('break'); w.page = pageOf(true); }, breakWaits: () => w.log.push('waits'), closeBreak: () => { w.up.delete('break'); },
-    openStand: (pageOf) => { w.page = pageOf(true); w.log.push(`stand:${w.page.mode}`); w.up.add('stand'); }, closeStand: () => { w.up.delete('stand'); }, openDock: (pageOf) => { w.dockPage = pageOf(true); w.up.add('dock'); }, closeDock: () => { w.up.delete('dock'); },
+    openStand: (pageOf) => { w.page = pageOf(true); w.log.push(`stand:${w.page.mode}`); w.up.add('stand'); }, closeStand: () => { w.up.delete('stand'); }, openDock: (pageOf) => { w.dockPage = pageOf(true); w.up.add('dock'); }, closeDock: () => { w.up.delete('dock'); }, openNote: (d) => { w.log.push(`note:${d.kind}`); w.note = d; }, closeNote: () => { w.note = null; },
     standState: () => {}, clear: () => { w.log.push('clear'); w.up.delete('break'); w.up.delete('stand'); },
   };
   const keys = { on: false, start() { keys.on = true; }, stop() { keys.on = false; } };
-  const rest = new Rest({ load: () => x.saved ?? { settings: { enabled: true, idleResetMinutes: 0, warningSeconds: 0, smartOrder: false, ...settings } }, save: (v) => { x.saved = JSON.parse(JSON.stringify(v)); }, windows, keys, now: () => now, medicine: () => x.medicine, focus: () => x.focus, isFullscreen: () => x.full, idleSeconds: () => x.idle, old, note: (t) => w.log.push(t) });
-  const go = (min) => { const end = now + min * MIN; while (now < end) { now += 1000; rest.tick(); } };
-  return { rest, w, x, keys, go };
+  const rest = new Rest({ load: () => x.saved ?? { settings: { enabled: true, idleResetMinutes: 0, warningSeconds: 0, smartOrder: false, ...settings } }, save: (v) => { x.saved = JSON.parse(JSON.stringify(v)); }, windows, keys, now: () => now, medicine: () => x.medicine, focus: () => x.focus, isFullscreen: () => x.full, idleSeconds: () => x.idle, old, pauseMedia: () => { x.hushed = (x.hushed || 0) + 1; } });
+  const clock = () => now; const go = (min) => { const end = now + min * MIN; while (now < end) { now += 1000; rest.tick(); } };
+  return { rest, w, x, keys, go, clock };
 }
 
 test('off until you start it, then a break comes and goes', () => {
@@ -115,3 +115,34 @@ test('no Focus Point, or a broken one: off, with the usual settings', () => {
 });
 
 test('no day is ever thrown away', () => { const h = new History({ now: () => new Date(2026, 8, 21).getTime(), days: { '2025-10-01': day({ completed: 1 }), '2021-01-01': day({ completed: 1 }) } }); assert.equal(Object.keys(h.get()).length, 2); });
+
+test('back to the standard settings: what you wrote or added yourself stays', () => {
+  const { rest } = setup({ settings: { workMinutes: 90, strictMode: true } }); const zone = { label: 'Class', days: [1], start: '09:00', end: '10:00', enabled: false }; rest.set({ zones: [zone], tips: ['Look far away'] });
+  rest.act('reset'); const { settings, on } = rest.view(); assert.ok(on); assert.equal(settings.workMinutes, DEFAULTS.workMinutes); assert.equal(settings.strictMode, DEFAULTS.strictMode); assert.equal(settings.zones[0].label, 'Class'); assert.equal(settings.zones[0].enabled, false); assert.deepEqual(settings.tips, ['Look far away']);
+});
+
+test('a card says it a minute before, also for standing, and leaves when the break is here', () => {
+  const { rest, w, go, clock } = setup({ settings: { warningSeconds: 60 } }); go(43); assert.ok(!w.note); go(1); assert.equal(w.note.kind, 'break'); assert.equal(w.note.at, clock() + MIN); assert.equal(w.note.later, 5); go(1); assert.ok(w.up.has('break') && !w.note);
+  const s = setup({ settings: { warningSeconds: 60, standEnabled: true, standEveryMinutes: 30 } }); s.go(29); assert.equal(s.w.note.kind, 'stand'); assert.equal(s.w.note.later, 0); s.go(1); assert.ok(s.w.up.has('stand') && !s.w.note); assert.ok(rest);
+});
+
+test('the card: later moves the break and says it again, and hiding it changes nothing', () => {
+  const { rest, w, go } = setup({ settings: { warningSeconds: 60, snoozeMinutes: 5 } }); go(44.5); rest.act('later'); assert.ok(!w.note); go(3.5); assert.ok(!w.note); go(0.5); assert.ok(w.note); rest.act('hideNote'); assert.ok(!w.note); assert.equal(w.up.size, 0); go(1); assert.ok(w.up.has('break'));
+  rest.act('skip'); go(1); const at = rest.view().timer.endsAt; rest.act('later'); assert.equal(rest.view().timer.endsAt, at, 'only from the card');
+  const s = setup({ settings: { warningSeconds: 60, strictMode: true } }); s.go(44.5); assert.equal(s.w.note.later, 0); s.rest.act('later'); s.go(0.5); assert.ok(s.w.up.has('break'), 'strict means no moving it here either');
+});
+
+test('the card leaves when the break doesn’t come: a medicine, a pause, breaks off', () => {
+  for (const stop of [(s) => { s.x.medicine = true; s.go(1 / 60); }, (s) => s.rest.act('pause', 15), (s) => s.rest.set({ enabled: false }), (s) => s.rest.act('restart'), (s) => s.rest.stop()]) { const s = setup({ settings: { warningSeconds: 60 } }); s.go(44.5); assert.ok(s.w.note); stop(s); assert.ok(!s.w.note); }
+});
+
+test('videos and music pause once, when a break or a stand covers the screen, and only if you want it', async () => {
+  const tick = () => new Promise((r) => setImmediate(r)); const a = setup(); a.go(44); await tick(); assert.equal(a.x.hushed, undefined); a.go(5); await tick(); assert.equal(a.x.hushed, 1);
+  const b = setup({ settings: { standEnabled: true, standEveryMinutes: 30 } }); b.go(30); b.rest.act('up', 'mini'); b.go(5); await tick(); assert.equal(b.x.hushed, 1);
+  const c = setup({ settings: { pauseMedia: false } }); c.go(46); await tick(); assert.equal(c.x.hushed, undefined);
+});
+
+test('half a minute was the old standard: it becomes a minute once, and what you choose after that stays', () => {
+  const old = setup({ saved: { version: 1, settings: { enabled: true, warningSeconds: 30 } } }); assert.equal(old.rest.view().settings.warningSeconds, 60); old.rest.set({ warningSeconds: 30 }); assert.equal(setup({ saved: old.x.saved }).rest.view().settings.warningSeconds, 30);
+  for (const n of [0, 120]) assert.equal(setup({ saved: { version: 1, settings: { warningSeconds: n } } }).rest.view().settings.warningSeconds, n);
+});

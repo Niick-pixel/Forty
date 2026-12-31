@@ -6,7 +6,7 @@
 
 A Windows app with three sides. **Life** runs the day: plans, habits, notes, and a medicine alarm that keeps ringing until you answer it. **Work** keeps track of job applications. **Mind** keeps my own thinking sharp: quick games, chess, and a big bank of topics to be curious about.
 
-Forty is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purpose): and since 6.1 everything Focus Point did is part of Forty (see [Breaks and standing](#breaks-and-standing)).
+Forty is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purpose): and since 6.1 everything Focus Point did is part of Forty (see [Breaks and standing](#breather-breaks-and-standing)).
 
 > What changed: [`CHANGELOG.md`](CHANGELOG.md). Why it's built this way: [`docs/DECISIONS.md`](docs/DECISIONS.md). What to try on a real PC: [`docs/WINDOWS_CHECKLIST.md`](docs/WINDOWS_CHECKLIST.md).
 
@@ -155,14 +155,15 @@ Forty is about thinking without AI, so AI is strictly opt-in and never does the 
 
 What is sent, and only when you press one of those buttons: the topic, its Wikipedia summary and the text you wrote for that exercise. Nothing else, and nothing in the background. Requests go from the main process to `api.anthropic.com` only, and are capped at 60 a day. The model is Claude Opus 5.5 (`claude-opus-5-5`, chosen from Anthropic's docs in September 2026) with structured JSON output. If Claude declines a request, Anthropic's server-side fallback retries it on another model. Without a key, or offline, everything else works exactly the same.
 
-## Breaks and standing
+## Breather: breaks and standing
 
-Behind the round cup at the bottom left, above the themes. In a small window it's in the bar. It has no page of its own.
+*Breather* is behind the round cup at the bottom left, above the themes. In a small window it's in the bar. It has no page of its own.
 
 - **Breaks** every 20 to 90 minutes, over all your monitors: breathe with the ring, follow a dot with your eyes, or nothing at all. A longer one every few breaks. Skip, move or *Strict*, where Alt+Tab and the Windows key rest too. Holding Esc for five seconds always gets you out.
 - **Standing**, with a guided routine on the whole screen, or a small window in the corner with one move every few minutes. *Smart order* keeps a break and a stand apart and learns which you'd rather do. The guide explains the pelvic floor; it's for wellness, not medical advice.
 - **Sounds** Forty mixes itself: rain, ocean, wind, fire, a dream, and your own music.
-- **What it waits for:** a focus session, a round in Mind (15 minutes at most), a fullscreen game or film, and your quiet times. The rest between two focus rounds counts as a break.
+- **A minute before**, a card counts down in the corner: rest now, or in five minutes. When the break starts, videos and music that Windows knows about pause by themselves, and nothing you had stopped is started.
+- **What it waits for:** a focus session, a round in Mind (15 minutes at most), a fullscreen game or film, and your quiet times, which you can switch off one by one. The rest between two focus rounds counts as a break.
 - **A medicine always comes first.** While a dose waits for an answer no break starts, and one that's on the screen closes at once, also a strict one.
 - **From Focus Point:** Forty takes over its settings, days, music and what it learned the first time it starts, and changes nothing in its folder. While Focus Point is still open, Forty's breaks stand still, so you never get two. Then uninstall it.
 - Breaks are off until you start them, unless you used Focus Point. What you set belongs to this PC and isn't shared with your other computers; it's in the backups.
@@ -230,6 +231,7 @@ Other scripts:
 | `npm run toast:check` | Press the buttons on a reminder and check what they do (on Windows, through Windows itself) |
 | `npm run a11y:check`, `perf:check` | Accessibility on every page; startup time and idle use |
 | `npm run play:check` | Plays every game with random clicks and keys and looks for errors |
+| `npm run shape:check` | Opens every page and finds buttons that aren't pills, and anything that's cut off, glow and shadow included |
 | `npm run fit:check` | Opens every page and game at several window sizes and checks that nothing scrolls or is cut off |
 | `npm run upgrade:check` | Uses the released 1.3.0, then opens the same data with this version |
 | `npm run upgrade:life` | Uses Life in 2.6, 2.11, 3.0 and 3.1, then checks every row is still there in this version |

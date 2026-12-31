@@ -3,15 +3,35 @@
 //                                          onMove(value, before): an item was dragged in front of another (null: to the end)
 //   floatGlass(el, options)        a bar, a button, a panel or a dialog; returns the kit's handle
 import { h, fill } from '../dom.js';
-import { glass, light, adapt, glassSwitch } from './glass.js';
+import { glass, light, glassSwitch } from './glass.js';
 
 export const SHEET = { depth: 46, bezel: 38, blur: 18 };
 
-/** Dialogs and panels are nearly solid in the theme's own colour, so they take its tone. adapt() can't be
-    taken back, and they open again and again: each one would stay in memory. */
+/* Small glass is dark or light to suit what's behind it. The kit's adapt() listens to the window once per bar and can't be taken
+   back, so every page ever opened stayed in memory with its toolbar. Here one listener serves them all and holds none of them. */
+const bars = new Set(); let asked = 0;
+const themeTone = () => (getComputedStyle(document.documentElement).colorScheme === 'light' ? 'light' : 'dark');
+const lightOf = (c) => { const n = /^rgba?\(/.test(c) ? c.match(/[\d.]+/g).map(Number) : null; return n && (n[3] ?? 1) > .5 ? (.299 * n[0] + .587 * n[1] + .114 * n[2]) / 255 : null; };
+function toneUnder(el) {
+  const b = el.getBoundingClientRect(); if (!b.width) return null;
+  for (const n of document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2)) {
+    if (el.contains(n) || n.closest('.lg')) continue; const marked = n.closest('[data-tone]'); if (marked) return marked.dataset.tone;
+    const l = lightOf(getComputedStyle(n).backgroundColor); if (l !== null) return l > .55 ? 'light' : 'dark';
+  }
+  return null;
+}
+function look() {
+  asked = 0; const all = [];
+  for (const ref of bars) { const el = ref.deref(); if (!el || (ref.seen && !el.isConnected)) { bars.delete(ref); continue; } if (el.isConnected) { ref.seen = true; all.push([el, toneUnder(el)]); } }
+  for (const [el, tone] of all) if (tone && el.dataset.on !== tone) el.dataset.on = tone; // first read them all, then write
+}
+const ask = () => { asked ||= requestAnimationFrame(look); };
+function adapt(el) { el.dataset.on = themeTone(); bars.add(new WeakRef(el)); ask(); }
+
+/** Dialogs and panels are nearly solid in the theme's own colour, so they take its tone. */
 export function floatGlass(el, options) {
   const g = glass(el, options);
-  if (el.classList.contains('lg-sheet')) el.dataset.on = getComputedStyle(document.documentElement).colorScheme === 'light' ? 'light' : 'dark';
+  if (el.classList.contains('lg-sheet')) el.dataset.on = themeTone();
   else if (el.classList.contains('lg-tint')) el.dataset.on = 'dark'; // it has a strong colour of its own: the edge for pale glass made its ring look jagged
   else adapt(el);
   return g;
@@ -75,9 +95,10 @@ export function glassTabs({ label, cls = '', onPick, onMove = null }) {
 
 /** The kit knows light and dark; Forty has five themes. Its cards read this from body, its bars from the wallpaper. */
 export function setTone() {
-  const tone = getComputedStyle(document.documentElement).colorScheme === 'light' ? 'light' : 'dark';
+  const tone = themeTone();
   document.body.dataset.theme = tone; document.getElementById('wallpaper').dataset.tone = tone;
-  dispatchEvent(new Event('resize')); // the bars decide again whether they sit on light or dark
+  for (const ref of bars) { const el = ref.deref(); if (el) el.dataset.on = tone; } ask(); // the bars decide again whether they sit on light or dark
+  dispatchEvent(new Event('resize'));
 }
 
-export function startGlass() { light(); setTone(); }
+export function startGlass() { light(); addEventListener('resize', ask); setTone(); }

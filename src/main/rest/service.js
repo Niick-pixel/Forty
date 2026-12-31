@@ -18,16 +18,18 @@ const level = (stands) => (stands >= 25 ? 3 : stands >= 10 ? 2 : 1); // same ste
 
 class Rest {
   /**
-   * @param {{ load, save, windows, keys, now?, unitMs?, idleSeconds?, isFullscreen?, medicine?, focus?, old?, note?, changed?, theme? }} deps
+   * @param {{ load, save, windows, keys, now?, unitMs?, idleSeconds?, isFullscreen?, medicine?, focus?, old?, pauseMedia?, changed?, theme? }} deps
    *   windows  opens and closes the screens (windows.js)         keys  holds the shortcuts back in strict mode (keyblock.js)
    *   medicine is a dose waiting for an answer?                  focus { on, rest } of the running focus session
+   *   pauseMedia  pauses videos and music, on Windows
    *   old      Focus Point's own folder (bring.js), or null
    */
   constructor(deps) {
-    this.d = { now: Date.now, unitMs: 60000, idleSeconds: () => 0, isFullscreen: () => false, medicine: () => false, focus: () => null, old: null, note: () => {}, changed: () => {}, theme: () => 'night', ...deps };
+    this.d = { now: Date.now, unitMs: 60000, idleSeconds: () => 0, isFullscreen: () => false, medicine: () => false, focus: () => null, old: null, pauseMedia: () => {}, changed: () => {}, theme: () => 'night', ...deps };
     const saved = this.d.load() || {};
-    this.settings = { ...DEFAULTS, ...clean(saved.settings) }; this.learned = saved.learned || null; this.brought = saved.brought || null;
-    this.playing = false; this.other = false; this.looked = 0; this.turn = 0; this.routine = null; this.wasFocusRest = false; this.savedAt = this.d.now(); this.told = '';
+    this.settings = { ...DEFAULTS, ...clean(saved.settings) }; if (saved.version === 1 && this.settings.warningSeconds === 30) this.settings.warningSeconds = 60; // 6.2: half a minute was the old standard, and too short to stop a video
+    this.learned = saved.learned || null; this.brought = saved.brought || null;
+    this.playing = false; this.other = false; this.looked = 0; this.turn = 0; this.routine = null; this.wasFocusRest = false; this.noted = null; this.savedAt = this.d.now(); this.told = '';
     this.#bring();
 
     const { now, unitMs } = this.d; const get = () => this.settings;
@@ -64,24 +66,41 @@ class Rest {
   // ---- what you see
 
   #screens() {
-    const { windows, keys, note } = this.d; const { timer, stand } = this; let was = timer.phase; let last = '';
-    timer.on('state', (st) => { if ((was === 'away' || was === 'paused') && st.phase === 'working') stand.restartSitting(); was = st.phase; this.#tell(); }); // you weren't sitting all that time
-    timer.on('warning', ({ secondsLeft }) => note(`Break in ${secondsLeft} seconds`, 'Finish your sentence. Time to rest your eyes soon.'));
-    timer.on('break-start', (info) => { this.#nextActivity(); if (this.settings.strictMode) keys.start(); windows.openBreak((primary) => this.#breakPage(info, primary)); });
+    const { windows, keys } = this.d; const { timer, stand } = this; let was = timer.phase; let last = '';
+    timer.on('state', (st) => { if ((was === 'away' || was === 'paused') && st.phase === 'working') stand.restartSitting(); was = st.phase; this.#checkNote(); this.#tell(); }); // you weren't sitting all that time
+    timer.on('warning', () => this.#note('break', timer.endsAt));
+    timer.on('break-start', (info) => { this.#hush(); this.#nextActivity(); if (this.settings.strictMode) keys.start(); windows.openBreak((primary) => this.#breakPage(info, primary)); });
     timer.on('break-waiting', () => { keys.stop(); windows.breakWaits(); });
     timer.on('break-end', ({ completed }) => { if (!(completed && this.settings.confirmEnd)) { keys.stop(); windows.closeBreak(); } });
     timer.on('break-closed', () => { keys.stop(); windows.closeBreak(); });
 
-    stand.on('state', () => { const st = stand.state(); const key = `${st.phase}${st.standingEndsAt}`; if (key !== last) { last = key; windows.standState(st); } this.#tell(); });
-    stand.on('warning', ({ secondsLeft }) => note(`Stand up in ${secondsLeft} seconds`, 'Get ready to raise your desk.'));
+    stand.on('state', () => { const st = stand.state(); const key = `${st.phase}${st.standingEndsAt}`; if (key !== last) { last = key; windows.standState(st); } this.#checkNote(); this.#tell(); });
+    stand.on('warning', () => this.#note('stand', stand.dueAt));
     const page = (mode) => (primary) => this.#standPage(mode, primary);
-    stand.on('raise', () => windows.openStand(page('raise')));
+    stand.on('raise', () => { this.#hush(); windows.openStand(page('raise')); });
     stand.on('exercise', ({ routine }) => { this.routine = routine; windows.closeDock(); windows.openStand(page('exercise')); });
     stand.on('standing', () => { this.routine = null; windows.closeStand(); windows.openDock(page('standing')); });
     stand.on('lower', () => { windows.closeDock(); windows.openStand(page('lower')); });
     stand.on('closed', () => { this.routine = null; windows.closeStand(); windows.closeDock(); });
     stand.on('stood', ({ ms }) => { this.history.stood(ms); this.#tell(true); });
   }
+
+  /** The card in the corner, a minute before. It goes when what it announces does: moved, paused, held back, or here. */
+  #note(kind, at) {
+    const s = this.settings; const may = kind === 'break' && s.allowSnooze && !s.strictMode; this.noted = { kind, at };
+    this.d.windows.openNote({ kind, at, total: Math.max(1000, at - this.d.now()), long: kind === 'break' && Boolean(this.timer.state().nextIsLong), later: may ? s.snoozeMinutes : 0, pauses: s.pauseMedia && process.platform === 'win32', theme: this.d.theme() });
+  }
+
+  #checkNote() {
+    const n = this.noted; if (!n) return; const near = (at) => Math.abs(at - n.at) < 2000; const { timer, stand } = this;
+    if (!this.d.medicine() && (n.kind === 'break' ? timer.phase === 'working' && near(timer.endsAt) : stand.phase === 'sitting' && near(stand.dueAt) && !stand.held)) return;
+    this.#hideNote();
+  }
+
+  #hideNote() { if (this.noted) { this.noted = null; this.d.windows.closeNote(); } }
+
+  /** Something covers the screen now: a video behind it would play on without you. */
+  #hush() { this.#hideNote(); if (this.settings.pauseMedia) Promise.resolve().then(() => this.d.pauseMedia()).catch((err) => console.warn('pausing videos:', err.message)); }
 
   #nextActivity() { const a = this.settings.breakActivity; this.activity = a === 'alternate' ? (this.turn++ % 2 ? 'eyes' : 'breathe') : a; const tips = this.settings.showTips ? this.settings.tips : []; this.tip = tips.length ? tips[Math.floor(Math.random() * tips.length)] : ''; }
 
@@ -112,7 +131,7 @@ class Rest {
 
   /** A dose waits for an answer: everything of ours leaves the screen now, without a fade. */
   medicine() {
-    if (!this.d.medicine() || !this.onScreen()) return;
+    if (!this.d.medicine()) return; this.#hideNote(); if (!this.onScreen()) return;
     this.d.keys.stop(); this.d.windows.clear(); this.timer.interrupt('medicine'); this.stand.interrupt();
   }
 
@@ -151,7 +170,8 @@ class Rest {
     const { timer, stand } = this; const minutes = Number.isFinite(arg) && arg > 0 ? Math.min(600, arg) : null;
     const free = () => { if (this.d.medicine()) throw new Error('A medicine waits for your answer first.'); };
     const all = {
-      breakNow: () => { free(); if (!stand.isActive()) timer.breakNow(); }, pause: () => timer.pause(minutes), resume: () => timer.resume(), restart: () => { if (timer.phase === 'working') timer.startWork(); },
+      breakNow: () => { free(); if (!stand.isActive()) timer.breakNow(); }, pause: () => timer.pause(minutes), resume: () => timer.resume(), later: () => { if (this.noted?.kind === 'break' && this.settings.allowSnooze && !this.settings.strictMode) timer.later(); }, hideNote: () => this.#hideNote(), restart: () => { if (timer.phase === 'working') timer.startWork(); },
+      reset: () => { const { enabled, zones, tips, customFiles, standGuideSeen } = this.settings; this.#change({ ...DEFAULTS, enabled, zones, tips, customFiles, standGuideSeen }); }, // what you wrote or added yourself stays
       skip: () => timer.skipBreak(), snooze: () => timer.snooze(), back: () => timer.confirmBack(),
       standNow: () => { free(); if (this.running && this.settings.standEnabled && !this.onScreen()) stand.standNow(); }, up: () => stand.up(arg === 'mini' ? 'mini' : 'full'), mode: () => stand.setMode('mini'), exercisesDone: () => stand.exercisesDone(),
       notNow: () => stand.notNow(), standSkip: () => stand.skip(), sitNow: () => stand.sitNow(), more: () => stand.moreTime(5), down: () => stand.down(),
@@ -182,7 +202,7 @@ class Rest {
 
   clearDays() { this.history.clear(); this.#tell(true); }
 
-  save() { this.savedAt = this.d.now(); this.d.save({ version: 1, settings: this.settings, learned: this.learned, brought: this.brought, days: this.history?.get() || {} }); }
+  save() { this.savedAt = this.d.now(); this.d.save({ version: 2, settings: this.settings, learned: this.learned, brought: this.brought, days: this.history?.get() || {} }); }
 
   view() {
     const { customFiles, ...s } = this.settings;
@@ -196,7 +216,7 @@ class Rest {
     if (!always && now === this.told) return; this.told = now; this.d.changed(this.view());
   }
 
-  stop() { this.d.keys.stop(); this.d.windows.clear(); this.save(); }
+  stop() { this.#hideNote(); this.d.keys.stop(); this.d.windows.clear(); this.save(); }
 }
 
 module.exports = { Rest };

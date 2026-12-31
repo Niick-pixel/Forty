@@ -215,7 +215,7 @@
 /* Mind and Work have their own accent; everything else about the theme stays. */
 html[data-space="gym"] { --accent: var(--gym-accent); --accent-ink: var(--gym-ink); }
 html[data-space="work"] { --accent: var(--work-accent); --accent-ink: var(--work-ink); }
-html:is([data-space="gym"], [data-space="work"]) .board { --chart-1: var(--accent); }
+html:is([data-space="gym"], [data-space="work"]) :is(#view, dialog) { --chart-1: var(--accent); }
 
 :root {
   --font-text: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;

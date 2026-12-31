@@ -7,20 +7,20 @@ const { createKeyBlocker } = require('./keyblock');
 const { FocusPoint } = require('./bring');
 const { MUSIC } = require('./settings');
 
-/** @param {{ electron, dir, file, medicine, focus, theme, themeBg, isQuitting, notify, changed, bring, unitMs }} deps */
-function startRest({ electron: { BrowserWindow, screen, ipcMain, powerMonitor, dialog, app, shell }, readJson, writeJson, file, appUrl, addFiles, icon, medicine, focus, theme, themeBg, isQuitting, notify, changed, bring, unitMs }) {
+/** @param {{ electron, dir, file, medicine, focus, theme, themeBg, isQuitting, pauseMedia, changed, bring, unitMs }} deps */
+function startRest({ electron: { BrowserWindow, screen, ipcMain, powerMonitor, dialog, app, shell }, readJson, writeJson, file, appUrl, addFiles, icon, medicine, focus, theme, themeBg, isQuitting, pauseMedia, changed, bring, unitMs }) {
   const windows = createRestWindows({ BrowserWindow, screen, appUrl, icon, themeBg, isQuitting, medicine });
   const rest = new Rest({
     load: () => readJson(file, null), save: (v) => writeJson(file, v), windows, keys: createKeyBlocker(), isFullscreen: createDetector(), idleSeconds: () => powerMonitor.getSystemIdleTime(),
     medicine, focus, theme, unitMs, old: bring ? new FocusPoint(['Focus Point', 'focus-point'].map((n) => path.join(app.getPath('appData'), n))) : null,
-    note: (title, body) => notify({ title, body, silent: true }), changed,
+    pauseMedia, changed,
   });
   addFiles('/rest-music/', (name) => rest.music(name));
   const clock = setInterval(() => { try { rest.tick(); } catch (err) { console.error('rest:', err); } }, 1000);
   for (const e of ['lock-screen', 'suspend']) powerMonitor.on(e, () => rest.timer.goAway());
   for (const e of ['unlock-screen', 'resume']) powerMonitor.on(e, () => rest.timer.comeBack());
 
-  const FROM_PAGE = new Set(['breakNow', 'standNow', 'pause', 'resume', 'restart']);
+  const FROM_PAGE = new Set(['breakNow', 'standNow', 'pause', 'resume', 'restart', 'reset']);
   ipcMain.handle('rest:get', () => rest.view());
   ipcMain.handle('rest:set', (_e, patch) => rest.set(patch));
   ipcMain.handle('rest:do', (_e, what, arg) => { if (!FROM_PAGE.has(what)) throw new Error('Unknown.'); return rest.act(what, arg); });

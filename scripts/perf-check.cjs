@@ -7,13 +7,16 @@ require('electron').globalShortcut.register = () => false;
 fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, dailyHello: false, bar: 5, morningCheckin: false, knowsName: true, offlineMode: true, persistNotice: false, closeAction: 'tray', windowBounds: { x: 0, y: 0, width: 1440, height: 900 } }));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let started = false; let bad = 0;
 const usage = async (ms) => { const sum = () => new Map(app.getAppMetrics().map((m) => [m.pid, m.cpu.cumulativeCPUUsage || 0])); const a = sum(); const t = Date.now(); await wait(ms); const b = sum(); let s = 0; for (const [pid, v] of b) s += v - (a.get(pid) || 0); return (s / ((Date.now() - t) / 1000)) * 100; };
-setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 85000);
+setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 105000);
 app.on('browser-window-created', (_e, w) => { if (started || w.getTitle() === 'Medicine') return; started = true; w.webContents.once('dom-ready', async () => {
   const js = (c) => w.webContents.executeJavaScript(c);
   while (!(await js('Boolean([...document.querySelectorAll("#view .slab > .body")].filter((b) => b.childElementCount).length >= 3)'))) await wait(10);
   const start = Date.now() - T0; console.log(`the first page is usable after ${Math.round(start)} ms`); if (start > (Number(process.env.MAX_START) || 2000)) { bad++; console.log('SLOW start'); }
   await wait(6000); console.log(`open, not touched: ${(await usage(8000)).toFixed(1)} % of one core`);
   console.log(`frame time: ${await js('new Promise((r) => { const t = []; let p = performance.now(); const f = (n) => { t.push(n - p); p = n; t.length < 120 ? requestAnimationFrame(f) : r(t.slice(1).sort((a, b) => a - b)[60].toFixed(1)); }; requestAnimationFrame(f); })')} ms, glass ${await js('document.documentElement.dataset.glass')}`);
+  const d = w.webContents.debugger; d.attach('1.3'); await d.sendCommand('Performance.enable'); // a page you leave must not stay in memory: Forty is open for days
+  const round = async () => { for (const p of ['life/plan', 'life/habits', 'life/meds', 'gym/home', 'gym/train', 'work/jobs', 'settings/look', 'life/today']) { await js(`location.hash = '#/${p}'; 0`); await wait(400); } await wait(300); await d.sendCommand('HeapProfiler.collectGarbage'); return (await d.sendCommand('Performance.getMetrics')).metrics.find((m) => m.name === 'Nodes').value; };
+  await round(); const a = await round(); await round(); const b = await round(); d.detach(); console.log(`two more rounds through the pages: ${b - a} more nodes in memory`); if (b - a > 1500) { bad++; console.log('LEAK: pages stay in memory'); }
   w.hide(); await wait(4000); const idle = await usage(20000); const all = idle / os.cpus().length;
   console.log(`in the tray: ${idle.toFixed(2)} % of one core, ${all.toFixed(2)} % of this ${os.cpus().length}-core computer; ${Math.round(app.getAppMetrics().reduce((s, m) => s + m.memory.workingSetSize, 0) / 1024)} MB`);
   if (all > 1) { bad++; console.log('BUSY in the tray'); }

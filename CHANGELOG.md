@@ -1,5 +1,37 @@
 # Changelog
 
+## 6.2.0: One shape, and nothing cut off
+
+**Breather.** The breaks behind the round cup have a name now, and it's what you see when you open them.
+
+- **It no longer stutters.** The big soft lights were blurred again for every picture; now they're drawn once and only moved. In our test without a graphics card a break went from 4 to 60 pictures a second.
+- **What was still missing from Focus Point is here:** start the timer again, a pause of 15 minutes or two hours, your week next to the same days of last week, a quiet time you can switch off without deleting it, and the standard settings. *Start again* is in the tray too.
+- **A card tells you a minute before.** It comes up in the corner of the screen you're on, counts down, and lets you rest now or in five minutes. It was a Windows notification, and Windows hides those with *Do not disturb* on or during a full-screen video.
+- **Videos and music pause by themselves** when a break or a stand starts: whatever plays in a browser, Spotify or another player that Windows knows. Nothing you had stopped is ever started. You can switch it off in *Breather*, under *Break*.
+
+**One shape.** Everything you press is a pill now: buttons, choices, chips, search fields and one-line text fields. A choice is a grey track with one white pill that slides. Cards share one corner, and boxes inside cards another. Choices are as wide as their words, with a small label above.
+
+**Nothing cut off.**
+
+- Buttons, their glow and cards that grow under the mouse no longer hit an invisible edge, and the grey boxes behind them are gone.
+- Medicine shows all of the last four weeks, and whole boxes.
+- Hard edges of the wallpaper no longer run through cards and text.
+- Every picture of a game shows the whole game. All 139 are new.
+
+**Movement.** Pages slide in the direction of the tab you pressed, and Life, Work and Mind change into each other. The new page starts at once; nothing waits for the movement.
+
+**Forty no longer gets heavier the longer it's open.** Every page you left stayed in memory, with everything on it, until you restarted. After fifty tabs that was ten times as much as needed. Now it's let go.
+
+**Mind**
+
+- The end of a session says what you did, what was your best and what's next, in the middle of the screen.
+- Home, Train and Games have bigger pictures and less empty room. The daily five shows all five, also what's still to play.
+- Skill paths show the games of your level, and one path shows all ten levels.
+
+**The first project** starts from a card that shows its tasks.
+
+**The life wheel keeps every press.** The first time you set it each month, a quick second change could jump back.
+
 ## 6.1.0: Focus Point is part of Forty
 
 **A round cup at the bottom left, above the themes.** Its ring fills up until your next break. Behind it is everything Focus Point did: how often, how long, what's on the screen, standing with its moves, the sounds, the quiet times and your week. It isn't a section and has no page.

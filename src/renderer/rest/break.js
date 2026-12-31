@@ -22,7 +22,7 @@ function tick() {
   const left = info.endsAt - Date.now();
   $('time').textContent = fmt(left);
   const done = 1 - Math.max(0, left) / info.totalMs;
-  $('bar').style.width = `${Math.min(100, done * 100).toFixed(2)}%`;
+  $('bar').style.transform = `scaleX(${Math.min(1, done).toFixed(4)})`;
   $('ring').style.strokeDashoffset = CIRC * (1 - Math.min(1, done));
 }
 
@@ -139,7 +139,7 @@ window.rest.onWaiting(() => {
   $('eyebrow').textContent = 'Break complete';
   $('time').textContent = 'Welcome back';
   $('time').style.fontSize = 'clamp(40px, 6vw, 72px)';
-  $('bar').style.width = '100%';
+  $('bar').style.transform = 'none';
   $('actions').hidden = true;
   $('backActions').hidden = false;
   $('back').focus();

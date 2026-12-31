@@ -56,7 +56,7 @@ class Stats {
     if (this.historyFile) appendJsonl(this.historyFile, line);
     else this.memoryHistory.push(line);
     writeJson(this.file, this.data);
-    return { newBest, at };
+    return { newBest, beat: newBest && Boolean(best), at };
   }
 
   /** What a game's own page needs: the last rounds, the best before them and the usual time of a good one. */

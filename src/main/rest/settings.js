@@ -8,7 +8,7 @@ const TIPS = ['Look at something far away. Let your eyes soften.', 'Roll your sh
 const DEFAULTS = {
   enabled: false, // until you start it, or your Focus Point settings come along
   // rhythm
-  workMinutes: 45, breakMinutes: 2, longBreakEnabled: true, longBreakEvery: 4, longBreakMinutes: 10, warningSeconds: 30, idleResetMinutes: 5,
+  workMinutes: 45, breakMinutes: 2, longBreakEnabled: true, longBreakEvery: 4, longBreakMinutes: 10, warningSeconds: 60, pauseMedia: true, idleResetMinutes: 5,
   // the break screen
   strictMode: false, allowSkip: true, allowSnooze: true, snoozeMinutes: 5, confirmEnd: false, breakActivity: 'alternate', showTips: true, tips: TIPS,
   // when it waits

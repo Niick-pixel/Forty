@@ -97,6 +97,8 @@ let providers;
 let learning;
 let sessions;
 let win = null;
+/** The small PowerShell helpers in assets/windows. */
+const windowsRun = runner({ scripts: path.join(ASSETS, 'windows').replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`) });
 let guard = null;
 let tray = null;
 let quitting = false;
@@ -268,12 +270,13 @@ function drankOne() {
 
 /** Breaks in the tray: what's next, and the three things you'd want without opening Forty. */
 function restMenu() {
-  const v = rest?.view(); const open = { label: 'Breaks and standing…', click: () => { showWindow(); if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => setTimeout(() => broadcast('navigate', '#rest'), 300)); else broadcast('navigate', '#rest'); } };
+  const v = rest?.view(); const open = { label: 'Breather…', click: () => { showWindow(); if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => setTimeout(() => broadcast('navigate', '#rest'), 300)); else broadcast('navigate', '#rest'); } };
   if (!v?.on || v.other) return [open, { type: 'separator' }]; const act = (what, arg) => () => { try { rest.act(what, arg); } catch (err) { notify({ title: 'Not now', body: err.message, silent: true }); } }; const t = v.timer; const at = (ms) => new Date(ms).toTimeString().slice(0, 5);
   return [
     { label: t.phase === 'working' ? `Next break at ${at(t.endsAt)}` : t.phase === 'paused' ? (t.endsAt ? `Breaks are paused until ${at(t.endsAt)}` : 'Breaks are paused') : t.phase === 'deferred' ? 'A break is waiting' : 'Breaks', enabled: false },
     { label: 'Take a break now', click: act('breakNow') }, ...(v.settings.standEnabled ? [{ label: 'Stand now', click: act('standNow') }] : []),
-    t.phase === 'paused' ? { label: 'Go on with breaks', click: act('resume') } : { label: 'Pause breaks', submenu: [['For 30 minutes', 30], ['For 1 hour', 60], ['For 2 hours', 120], ['Until I turn them on', null]].map(([label, m]) => ({ label, click: act('pause', m) })) },
+    t.phase === 'paused' ? { label: 'Go on with breaks', click: act('resume') } : { label: 'Pause breaks', submenu: [['For 15 minutes', 15], ['For 30 minutes', 30], ['For 1 hour', 60], ['For 2 hours', 120], ['Until I turn them on', null]].map(([label, m]) => ({ label, click: act('pause', m) })) },
+    ...(t.phase === 'working' ? [{ label: 'Start the time again', click: act('restart') }] : []),
     open, { type: 'separator' },
   ];
 }
@@ -505,7 +508,7 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
       allowed: () => (DEMO ? 'Not in the demo.' : store.get().offlineMode ? 'Offline mode is on in Settings.' : !net.isOnline() ? 'There’s no internet right now.' : null) });
     setTimeout(() => space.calendars.tick(), 15 * 1000); setInterval(() => space.calendars.tick(), 5 * 60 * 1000);
   }
-  const run = runner({ scripts: path.join(ASSETS, 'windows').replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`) });
+  const run = windowsRun;
   const volumeFile = path.join(dir, 'volume-before.json');
   helpers = {
     volume: new Volume({ run, load: () => readJson(volumeFile, null), save: (v) => writeJson(volumeFile, v) }),
@@ -758,7 +761,7 @@ app.whenReady().then(() => {
     rest = startRest({
       electron: { BrowserWindow, screen, ipcMain, powerMonitor, dialog, app, shell }, readJson, writeJson, file: path.join(dir, 'rest.json'), appUrl, addFiles, icon: path.join(ASSETS, 'icon.png'),
       medicine: () => { const s = alarms?.state; return Boolean(s && (s.bell?.length || s.ringing?.length || s.snoozed?.length)); }, focus: () => { const f = space?.focus.current(); return f ? { on: Boolean(f.runningSince), rest: Boolean(f.rest) } : null; },
-      theme: () => store.get().theme, themeBg: () => (THEMES[store.get().theme] || THEMES.night).bg, isQuitting: () => quitting, notify, bring: !DEMO && !ME.preview,
+      theme: () => store.get().theme, themeBg: () => (THEMES[store.get().theme] || THEMES.night).bg, isQuitting: () => quitting, pauseMedia: () => (process.platform === 'win32' && !DEMO ? windowsRun('media.ps1', ['pause', '-Not', ME.id], 15000) : null), bring: !DEMO && !ME.preview,
       changed: (v) => { broadcast('rest:changed', v); const key = JSON.stringify([v.on, v.other, v.timer.phase, Math.round((v.timer.endsAt || 0) / 60000), v.settings.standEnabled]); if (key !== menuAt) { menuAt = key; tray?.setContextMenu(trayMenu()); } },
     });
   });

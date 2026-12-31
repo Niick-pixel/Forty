@@ -27,6 +27,7 @@ import { nowPanel } from './life/now.js';
 import { restButton, openRest } from './rest/panel.js';
 import { fit, pager, startPager } from './ui/pages.js';
 import { clearBars } from './ui/board.js';
+import { wayTo, enterPage } from './ui/turn.js';
 import { openCheckin } from './life/checkin.js';
 import { hello } from './ui/hello.js';
 import { keyOf } from '../shared/recurrence.js';
@@ -182,11 +183,13 @@ async function route() {
   cleanup = null;
   unfit?.(); unfit = null; pager.clear();
   motion.stopAll(); // nothing keeps moving after its page is gone
-  clear(view); clearBars();
+  const s = spaceOf(path); const was = { page, space }; const swift = !page || !dock.el.childElementCount;
+  if (s && !swift) showSpace(s, found?.nav); // the bar answers at once, the page follows
+  const way = swift ? null : wayTo(was, { path, space: s || space }, (sp) => (state.settings.nav[sp] || []).filter((n) => !n.off).map((n) => spaces[sp].nav.find((x) => x.id === n.id)?.href.slice(1)), used().map(([i]) => i));
+  clear(view); clearBars(); const shown = way ? enterPage(view, way) : null;
   page = path;
   showNote();
   if (!path.startsWith('/settings')) state.cameFrom = `#${full}`; // where Done in Settings goes back to
-  const s = spaceOf(path);
   showSpace(s || space, found?.nav);
   if (s && found) last.set(s, full);
 
@@ -196,6 +199,7 @@ async function route() {
   }
   try {
     const c = await found.fn(view, { id: found.m[1], get: (k) => qs.get(k) });
+    shown?.();
     if (id !== renderId) {
       if (typeof c === 'function') c(); // navigated away while loading
       return;
