@@ -5,11 +5,11 @@ export const BACKDROPS = [['forty', 'Forty'], ['colour', 'One colour'], ['plain'
 export const TYPES = [['forty', 'Forty'], ['system', 'System'], ['serif', 'Serif'], ['rounded', 'Rounded'], ['mono', 'Mono']];
 export const LOOK = { accentLife: '', accentGym: '', accentWork: '', backdrop: 'forty', clarity: 85, radius: 100, space: 100, size: 100, type: 'forty' };
 const RANGE = { clarity: [0, 100], radius: [20, 160], space: [60, 160], size: [85, 125] };
-export const NAV = { life: ['today', 'plan', 'habits', 'body', 'meds', 'notes', 'year', 'focus'], gym: ['home', 'train', 'games', 'chess', 'learn', 'review', 'stats'], work: ['jobs', 'interviews', 'results'] };
+export const NAV = { life: ['today', 'plan', 'habits', 'body', 'meds', 'notes', 'year', 'focus'], gym: ['home', 'train', 'games', 'chess', 'learn', 'stats'], work: ['jobs', 'interviews', 'results'] };
 export const ALWAYS = ['today', 'train', 'jobs']; // can be moved, not taken out of the bar
 /** Pages you can switch on in Settings. Until you do, nothing in Life leads to them. */
 export const OPTIONAL = ['year', 'focus'];
-const NOW = { week: 'plan', calendar: 'plan', maps: 'notes', projects: 'year', cards: 'today', me: 'body', home: 'today', todo: 'plan' }; // pages that became part of another one
+const NOW = { week: 'plan', calendar: 'plan', maps: 'notes', projects: 'year', cards: 'today', me: 'body', home: 'today', todo: 'plan', review: 'learn' }; // pages that became part of another one
 const HOST = { maps: 'notes', projects: 'year', cards: 'today', home: 'today', todo: 'plan' }; // these only move in: where the page they joined is in the list, it stays there
 const BEFORE = ['home', 'todo', 'week', 'cards']; // a list with one of these is from before 4.1
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -29,7 +29,7 @@ export function cleanNav(v) {
   for (const [space, ids] of Object.entries(NAV)) {
     const seen = new Map(); const had = Array.isArray(obj(v)[space]) ? v[space] : []; const list = []; const old = space === 'life' && had.some((x) => BEFORE.includes(x?.id));
     for (const n of had) {
-      const id = NOW[n?.id] && !(HOST[n.id] && had.some((x) => x?.id === HOST[n.id])) ? NOW[n.id] : n?.id; if (!ids.includes(id)) continue;
+      const id = !ids.includes(n?.id) && NOW[n?.id] && !(HOST[n.id] && had.some((x) => x?.id === HOST[n.id])) ? NOW[n.id] : n?.id; if (!ids.includes(id)) continue;
       if (!seen.has(id)) { seen.set(id, { id, off: Boolean(n.off) && !ALWAYS.includes(id) }); list.push(seen.get(id)); } else if (id !== n.id && !n.off) seen.get(id).off = false; // one of the two was in the bar, so it stays
     }
     ids.forEach((id, i) => { if (!seen.has(id)) list.splice(i, 0, { id, off: space === 'life' && OPTIONAL.includes(id) }); });

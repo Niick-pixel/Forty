@@ -3,17 +3,14 @@ import { h } from '../ui/dom.js';
 import { searchGames, choose } from './games/registry.js';
 import { renderHome } from './views/home.js';
 import { renderTrain } from './views/train.js';
-import { renderMix } from './views/mix.js';
+import { renderSession as renderRun, renderMixNow, renderCheckin } from './views/run.js';
 import { renderGames } from './views/games.js';
 import { renderPlay } from './views/play.js';
-import { renderKeywords } from './views/keywords.js';
+import { renderMap, renderTopics } from './views/learn.js';
 import { renderSession } from './views/session.js';
 import { renderStats } from './views/stats.js';
-import { renderReview, renderCards } from './views/review.js';
-import { renderMap } from './views/map.js';
-import { renderSkill, renderMarathon, renderPlaylists, renderPlaylist } from './views/modes.js';
-import { renderWatch, renderRecall, renderLearned } from './views/watch.js';
-import { renderCheckin } from './views/checkin.js';
+import { renderCards } from './views/review.js';
+import { renderWatch, renderRecall } from './views/watch.js';
 import { renderFive } from './views/five.js';
 import { renderPaths, renderPath } from './views/paths.js';
 import { renderMilestones } from './views/milestones.js';
@@ -27,17 +24,12 @@ export const nav = [
   { id: 'train', label: 'Train', href: '#/gym/train' },
   { id: 'games', label: 'Games', href: '#/gym/games' },
   { id: 'chess', label: 'Chess', href: '#/gym/chess' },
-  { id: 'learn', label: 'Learn', href: '#/gym/learn/keywords' },
-  { id: 'review', label: 'Review', href: '#/gym/review' },
+  { id: 'learn', label: 'Learn', href: '#/gym/learn/map' },
   { id: 'stats', label: 'Stats', href: '#/gym/stats' },
 ];
 
-// Learn is one page with four tabs.
-const LEARN = [['keywords', 'Keywords'], ['map', 'Curiosity map'], ['watch', 'Watch'], ['learned', 'Learned']];
-const learn = (tab, render) => (view, params) => {
-  view.append(h('nav', { class: 'subnav', 'aria-label': 'Learn' }, LEARN.map(([id, label]) => h('a', { href: `#/gym/learn/${id}`, 'aria-current': id === tab ? 'page' : null }, label))));
-  return render(view, params);
-};
+// the old pages for each way to train are choices on Train now
+const way = (mode) => (view, params) => renderTrain(view, Object.assign(params || new URLSearchParams(), { mode }));
 
 export const routes = [
   [/^\/gym\/home$/, 'home', renderHome],
@@ -45,29 +37,28 @@ export const routes = [
   [/^\/gym\/five$/, 'train', renderFive],
   [/^\/gym\/train\/paths$/, 'train', renderPaths],
   [/^\/gym\/train\/path\/([a-z-]+)$/, 'train', renderPath],
-  [/^\/gym\/train\/mix$/, 'train', renderMix],
+  [/^\/gym\/train\/session$/, 'train', renderRun],
+  [/^\/gym\/train\/mix$/, 'train', (view, params) => (params?.get('go') === '1' ? renderMixNow(view) : way('mix')(view, params))],
   [/^\/gym\/train\/checkin$/, 'train', renderCheckin],
-  [/^\/gym\/train\/marathon$/, 'train', renderMarathon],
-  [/^\/gym\/train\/playlists$/, 'train', renderPlaylists],
-  [/^\/gym\/train\/playlist\/([a-z0-9-]+)$/, 'train', renderPlaylist],
-  [/^\/gym\/train\/skill\/([a-z-]+)$/, 'train', renderSkill],
+  [/^\/gym\/train\/marathon$/, 'train', way('marathon')],
+  [/^\/gym\/train\/playlists$/, 'train', way('playlist')],
+  [/^\/gym\/train\/playlist\/([a-z0-9-]+)$/, 'train', way('playlist')],
+  [/^\/gym\/train\/skill\/([a-z-]+)$/, 'train', way('skill')],
   [/^\/gym\/games$/, 'games', renderGames],
   [/^\/gym\/play\/([a-z0-9-]+)$/, 'games', renderPlay],
   [/^\/gym\/chess$/, 'chess', renderAcademy],
   [/^\/gym\/chess\/([a-z0-9-]+)$/, 'chess', renderLesson],
-  [/^\/gym\/learn\/keywords$/, 'learn', learn('keywords', renderKeywords)],
-  [/^\/gym\/learn\/keyword\/([a-z0-9-]+)$/, 'learn', renderSession],
-  [/^\/gym\/learn\/map$/, 'learn', learn('map', renderMap)],
-  [/^\/gym\/learn\/watch$/, 'learn', learn('watch', renderWatch)],
+  [/^\/gym\/learn\/map$/, 'learn', renderMap],
+  [/^\/gym\/learn\/keywords$/, 'learn', renderTopics],
+  [/^\/gym\/learn\/cards$/, 'learn', renderCards],
+  [/^\/gym\/learn\/watch$/, 'learn', renderWatch],
   [/^\/gym\/learn\/watch\/recall\/([^/]+)$/, 'learn', renderRecall],
-  [/^\/gym\/learn\/learned$/, 'learn', learn('learned', renderLearned)],
-  [/^\/gym\/review$/, 'review', renderReview],
-  [/^\/gym\/review\/cards$/, 'review', renderCards],
+  [/^\/gym\/learn\/keyword\/([a-z0-9-]+)$/, 'learn', renderSession],
   [/^\/gym\/stats\/milestones$/, 'stats', renderMilestones],
   [/^\/gym\/stats$/, 'stats', renderStats],
 ];
 
-const PAGES = [['The daily five', '#/gym/five'], ['Skill paths', '#/gym/train/paths'], ['Milestones', '#/gym/stats/milestones']];
+const PAGES = [['The daily five', '#/gym/five'], ['Skill paths', '#/gym/train/paths'], ['Milestones', '#/gym/stats/milestones'], ['The sky of topics', '#/gym/learn/map'], ['Topics', '#/gym/learn/keywords'], ['Cards', '#/gym/learn/cards'], ['Watch', '#/gym/learn/watch']];
 export async function search(q) {
   const pages = PAGES.filter(([l]) => l.toLowerCase().includes(q.trim().toLowerCase())).map(([label, href]) => ({ label, kind: 'Page', href }));
   const games = searchGames(q).slice(0, 6).map(({ meta }) => ({ label: meta.name, kind: 'Game', href: `#/gym/play/${meta.id}` }));

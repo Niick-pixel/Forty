@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('api', {
   keywordOfTheDay: call('keywords:today'),
   randomKeyword: call('keywords:random'),
   exploreKeyword: call('keywords:explore'),
+  keywordSky: call('keywords:sky'),
   keywordCount: call('keywords:count'),
   userKeywords: call('keywords:user'),
   addKeyword: call('keywords:add'),
@@ -79,6 +80,8 @@ contextBridge.exposeInMainWorld('api', {
   srsStats: call('srs:stats'),
   allCards: call('srs:cards'),
   deleteCard: call('srs:delete'),
+  undeleteCard: call('srs:undelete'),
+  editCard: call('srs:edit'),
 
   // adaptivity
   mixContext: call('mix:context'),

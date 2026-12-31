@@ -46,6 +46,12 @@ function registerGymIpc({
     if (k) stats.exploreKeyword(k.id, k.domain);
     return Boolean(k);
   });
+  /** Every topic in a compact form, for the sky on Learn and the list of topics: [id, name, domain's number, level, numbers of related topics, yours?] */
+  handle('keywords:sky', () => {
+    const at = new Map(bank.keywords.map((k, i) => [k.id, i])); const dom = new Map(bank.domains.map((d, i) => [d.id, i])); const mine = {};
+    for (const [id, k] of Object.entries(stats.data.keywords)) if (at.has(id)) mine[id] = { first: k.first, last: k.last || k.first, sessions: k.sessions || 0, quiz: k.bestQuiz || 0 };
+    return { domains: bank.domains.map(({ id, label }) => ({ id, label })), topics: bank.keywords.map((k) => [k.id, k.term, dom.get(k.domain), k.difficulty, k.related.map((r) => at.get(r)).filter((x) => x !== undefined), k.user ? 1 : 0]), mine, today: bank.ofTheDay(dateKey())?.id || null };
+  });
   handle('keywords:count', () => bank.keywords.length);
   handle('keywords:user', () => learning.userKeywords());
   handle('keywords:add', async (title, domain) => {
@@ -155,7 +161,9 @@ function registerGymIpc({
     return r;
   });
   handle('srs:stats', () => srs.stats());
-  handle('srs:cards', () => learning.allCards().map((c) => ({ id: c.id, front: c.front, back: c.back, createdAt: c.createdAt, due: c.fsrs?.due || null, keywordId: c.keywordId })).reverse());
+  handle('srs:cards', () => learning.allCards().map((c) => ({ id: c.id, front: c.front, back: c.back, createdAt: c.createdAt, due: c.fsrs?.due || null, keywordId: c.keywordId, source: c.source || null, lapses: c.fsrs?.lapses || 0, days: c.fsrs?.scheduled_days || 0, hard: Boolean(c.fsrs && (c.fsrs.lapses > 1 || c.fsrs.difficulty >= 7)) })).reverse());
+  handle('srs:undelete', (id) => learning.undeleteCard(cardId(id)));
+  handle('srs:edit', (id, front, back) => learning.editCard(cardId(id), str(front, 500), str(back, 1000)));
   handle('srs:delete', (id) => learning.deleteCard(cardId(id)));
 
   // --- adaptivity: what the Daily Mix planner needs, streaks, the curiosity map

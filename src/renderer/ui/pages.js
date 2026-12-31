@@ -129,5 +129,5 @@ export function stage(root) {
 export function fit(view, path) {
   const root = [...view.children].reverse().find((x) => x.matches('.page, .life'));
   if (!root || root.matches('.fills') || root.querySelector('.board')) { root?.classList.add('fills'); return () => {}; }
-  return /^\/gym\/(play\/|chess\/|review$|train\/(mix|checkin|marathon|playlist\/|skill\/))/.test(path) ? stage(root) : book(root);
+  return /^\/gym\/(play\/|chess\/|review$|train\/(session|mix|checkin))/.test(path) ? stage(root) : book(root);
 }

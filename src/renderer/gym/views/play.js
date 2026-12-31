@@ -1,9 +1,10 @@
 // The game shell: intro → play (with pause) → results. Used on its own and by the Daily Mix.
 import { h, clear, pct, fmtSeconds, toast, fill } from '../../ui/dom.js';
 import { byId, canGo }  from '../games/registry.js';
-import { makeRng, randomSeed, formatSeedCode } from '../../../shared/rng.js';
+import { makeRng, randomSeed, formatSeedCode, parseSeedCode } from '../../../shared/rng.js';
 import { SKILL_LABELS } from '../../../shared/game-contract.js';
 import { state } from '../../state.js';
+import { sheet } from '../../ui/kit.js';
 import { putAway } from '../away.js';
 import { finished } from './milestones.js';
 import { levelName, applyMode, MODE_LABELS } from '../../../shared/difficulty.js';
@@ -29,7 +30,7 @@ export async function mountGame(el, opts) {
   let phase = 'intro'; // intro | playing | paused | results
   let cleanups = [];
 
-  const seedLabel = h('span', { class: 'seed muted', title: 'Seed code: replay or share this exact puzzle' });
+  const seedLabel = h('button', { class: 'seed muted', type: 'button', title: 'The code of this exact round. Tap to copy it, or to play another one', onclick: () => seedSheet() });
   const pauseBtn = h('button', { class: 'btn small', type: 'button', onclick: () => togglePause(), hidden: true }, 'Pause (Esc)');
   const head = h('div', { class: 'play-head' },
     h('div', {},
@@ -41,6 +42,8 @@ export async function mountGame(el, opts) {
   const stage = h('div', { class: 'play-stage lg-card' });
   el.append(head, stage);
 
+  /** The round's code: copy it, or type one. The same code is always the same puzzle. */
+  const seedSheet = () => { if (phase === 'playing') togglePause(true); sheet((close) => { const code = h('input', { type: 'text', 'aria-label': 'Seed code', value: seedLabel.textContent, onfocus: (e) => e.target.select() }); return [h('h2', {}, 'This round’s code'), h('p', { class: 'muted' }, 'With the same code you get exactly the same puzzle. Copy it to play it again or to share it, or paste one here.'), h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); const x = parseSeedCode(code.value); if (!x || !byId(x.gameId)) { toast('That isn’t a valid code.'); return; } close(); if (!opts.onDone) location.hash = `#/gym/play/${x.gameId}?d=${x.difficulty}&seed=${encodeURIComponent(x.seed)}`; } }, code, h('button', { class: 'btn', type: 'button', onclick: () => { code.select(); document.execCommand('copy'); toast('Copied.'); } }, 'Copy'), opts.onDone ? null : h('button', { class: 'btn primary', type: 'submit' }, 'Play it'))]; }, { label: 'This round’s code' }); };
   const updateSeed = () => { seedLabel.textContent = formatSeedCode({ gameId: meta.id, difficulty, seed }); };
   updateSeed();
 

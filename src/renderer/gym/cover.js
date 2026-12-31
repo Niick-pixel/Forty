@@ -21,3 +21,13 @@ export function gameCover(meta, whole = false) {
   }
   return svg;
 }
+
+/** Lays a box of covers out as large as they can be: as many rows as it takes, never cut. text: the px below each picture; ratio: height / width of it. */
+export function coverRoom(el, { text = 48, gap = 14, max = 300, ratio = 1, least = 1 } = {}) {
+  const lay = () => {
+    const n = Math.max(least, el.children.length); const W = el.clientWidth; const H = el.clientHeight; if (!W || !H) return; let best = { size: 0, cols: 1 };
+    for (let cols = 1; cols <= n; cols++) { const rows = Math.ceil(n / cols); const size = Math.min((W - gap * (cols - 1)) / cols, ((H - gap * (rows - 1)) / rows - text) / ratio, max); if (size > best.size + 0.5) best = { size, cols }; }
+    el.style.gridTemplateColumns = `repeat(${best.cols}, ${Math.floor(Math.max(40, best.size))}px)`; el.style.gap = `${gap}px`;
+  };
+  const ro = new ResizeObserver(lay); ro.observe(el); el.lay = lay; return el;
+}
