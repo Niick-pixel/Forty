@@ -23,7 +23,10 @@ class Goals {
   path(id) { const goal = this.#goal(id); const steps = this.steps(id); return { goal, steps, ...progress(steps), number: this.number(id), sources: this.sources() }; }
 
   /** Every goal of a year with its progress, for Home and the Year page. */
-  shares(year) { return Object.fromEntries(this.#q('SELECT id FROM goals WHERE year = ?').all(Number(year)).map((g) => [g.id, { ...progress(this.steps(g.id)), number: this.number(g.id) }])); }
+  /** The next few stops of a path, for its card. */
+  #ahead(id) { const xs = this.steps(id); const kids = new Set(xs.map((x) => x.parentId).filter(Boolean)); const when = (x) => (x.period.length === 7 ? `${x.period}-99` : x.period); return xs.filter((x) => !x.done && !kids.has(x.id)).sort((a, b) => when(a).localeCompare(when(b))).slice(0, 4).map((x) => ({ id: x.id, title: x.title, period: x.period })); }
+
+  shares(year) { return Object.fromEntries(this.#q('SELECT id FROM goals WHERE year = ?').all(Number(year)).map((g) => [g.id, { ...progress(this.steps(g.id)), number: this.number(g.id), ahead: this.#ahead(g.id) }])); }
 
   add(goalId, { title, period, parentId = null }) {
     this.#goal(goalId);

@@ -43,12 +43,13 @@ export function startForm(d, { few = 6, dial = false, rounds = null } = {}) {
   const tasks = tasksOf(d); let pick = null; let min = 25;
   const name = h('input', { type: 'text', placeholder: tasks.length ? 'Or something else' : 'What will you work on?', 'aria-label': 'What will you work on?', maxlength: 200, 'data-keep': 'focus-name', oninput: () => { pick = null; mark(); } });
   const mins = segmented({ label: 'Minutes', options: MINUTES.map((m) => [m, `${m}`]), value: 25, onChange: (m) => { min = m; turn(); } });
-  const time = h('div', { class: 'figure focus-time' }); const face = dial ? h('div', { class: 'focus-dial', 'aria-hidden': 'true' }, ring(1, '', time, h('div', { class: 'label' }, 'ready when you are'))) : null; const turn = () => { time.textContent = `${min}:00`; }; turn();
+  const time = h('div', { class: 'figure focus-time' }); let dialRing = null; const face = dial ? h('div', { class: 'focus-dial', 'aria-hidden': 'true' }, (dialRing = ring(1, '', time, h('div', { class: 'label' }, 'ready when you are')))) : null; const turn = () => { time.textContent = `${min}:00`; dialRing?.set?.(min / 90); }; turn();
   const rows = tasks.slice(0, few).map((t) => h('button', { class: 'task-pick lg-inset', type: 'button', 'aria-pressed': 'false', onclick: () => { pick = pick === t ? null : t; name.value = ''; if (pick?.min) { min = MINUTES.reduce((a, b) => (Math.abs(b - t.min) < Math.abs(a - t.min) ? b : a)); mins.set(min); turn(); } mark(); } }, h('span', { class: 'grow' }, t.title), h('span', { class: 'label' }, t.from)));
   const pause = segmented({ label: 'Break', options: [[5, '5'], [10, '10'], [15, '15']], value: [5, 10, 15].includes(rest) ? rest : 5, onChange: (v) => { rest = v; } }); const pauseBox = h('span', { class: 'row', hidden: true }, pause, h('span', { class: 'label' }, 'minutes off'));
   const times = rounds ? h('div', { class: 'row focus-rounds' }, segmented({ label: 'Rounds', options: [[1, 'Once'], [2, '2 rounds'], [3, '3'], [4, '4'], [6, '6']], value: 1, onChange: (v) => { n = v; pauseBox.hidden = v === 1; } }), pauseBox) : null;
   const mark = () => rows.forEach((b, i) => b.setAttribute('aria-pressed', String(tasks[i] === pick)));
   const go = act(async (e) => { e.preventDefault(); const t = name.value.trim() ? { title: name.value } : pick; if (!t) { name.focus(); toast('Pick something, or write it down.'); return; } if (n > 1) await life.focusRounds({ work: min, rest, n }); await life.startFocus({ rounds: n, title: t.title, kind: t.kind, refId: t.refId, refDate: t.refDate, plannedMin: min }); });
+  if (dial) return h('form', { class: 'focus-form focus-two', onsubmit: go }, h('div', { class: 'focus-pick' }, h('h2', {}, 'What now?'), rows.length ? h('div', { class: 'task-list' }, rows) : nothing('Plans and to-dos for today are listed here.', null, 'list'), name), h('div', { class: 'focus-clock' }, face, h('div', { class: 'focus-set' }, h('span', { class: 'label' }, 'Minutes'), mins, h('span', { class: 'label' }, 'Rounds'), times), h('button', { class: 'btn primary focus-go', type: 'submit' }, icon('play'), 'Start')));
   return h('form', { class: 'focus-form', onsubmit: go }, face, rows.length ? h('div', { class: 'task-list' }, rows) : null, name, times, h('div', { class: 'row' }, mins, h('span', { class: 'label' }, 'minutes'), h('button', { class: 'btn primary', type: 'submit' }, icon('play'), 'Start')));
 }
 
@@ -65,7 +66,7 @@ export async function renderFocus(view) {
     if (f.current && out === null) { room = focusRoom(f.current, d, () => { out = true; sig = ''; draw(); }); page.append(room.el); if (typing !== null) { room.thought.value = typing; room.thought.focus(); } else room.el.querySelector('.btn.primary').focus({ preventScroll: true }); }
     run = f.current && !room ? runningCard(f.current) : null;
     const typed = main.querySelector('input[type="text"]')?.value;
-    fill(main, run ? run.el : room ? null : [h('h2', {}, 'What now?'), startForm(d, { few: 9, dial: true, rounds: f.rounds })]);
+    fill(main, run ? run.el : room ? null : startForm(d, { few: 14, dial: true, rounds: f.rounds }));
     if (typed && !run && !room) main.querySelector('input[type="text"]').value = typed;
     const total = f.sessions.reduce((a, s) => a + s.ms, 0);
     fill(side, h('h2', {}, 'Today'), h('div', { class: 'figure', style: { fontSize: '52px', lineHeight: 1 } }, howLong(Math.round(total / 60000))), h('div', { class: 'label', style: { marginBottom: '10px' } }, f.sessions.length ? `in ${plural(f.sessions.length, 'session')}` : 'No sessions yet.'),

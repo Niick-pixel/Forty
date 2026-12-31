@@ -252,7 +252,9 @@ class LifeSpace {
     };
   }
 
-  yearPage(y) { return { season: this.newYear.year() === y || this.newYear.year() === y + 1 ? { year: this.newYear.year(), done: this.life.getSetting('newYear', {}).done === this.newYear.year() } : null, carry: this.toCarry(y).map((g) => g.title), ...this.day.year(y), paths: this.goals.shares(y), today: this.day.today(), wheels: this.day.wheels(), heat: this.day.heat(y), next: this.life.db.prepare('SELECT 1 FROM years WHERE year = ?').get(y + 1) ? y + 1 : null }; }
+  /** Each day of a year, only what the squares can show: mood, habits and plans. */
+  #yearDays(y) { const out = {}; const t = this.day.today(); if (`${y}-01-01` > t || y < Number(t.slice(0, 4)) - 5) return out; for (const [d, x] of Object.entries(this.history(`${y}-01-01`, `${y}-12-31`).days)) out[d] = { mood: x.mood ?? null, habits: x.habits ?? null, plans: x.plans || null }; return out; }
+  yearPage(y) { return { season: this.newYear.year() === y || this.newYear.year() === y + 1 ? { year: this.newYear.year(), done: this.life.getSetting('newYear', {}).done === this.newYear.year() } : null, carry: this.toCarry(y).map((g) => g.title), ...this.day.year(y), paths: this.goals.shares(y), today: this.day.today(), wheels: this.day.wheels(), heat: this.day.heat(y), days: this.#yearDays(y), lastChange: this.life.db.prepare("SELECT month, change FROM monthly_reviews WHERE change <> '' ORDER BY month DESC LIMIT 1").get() || null, next: this.life.db.prepare('SELECT 1 FROM years WHERE year = ?').get(y + 1) ? y + 1 : null }; }
 
   /** Last year's open goals that this year doesn't have yet. */
   toCarry(y) { const had = new Set(this.day.year(y).goals.map((g) => g.title.toLowerCase())); return this.day.year(y - 1).goals.filter((g) => !g.done_at && !had.has(g.title.toLowerCase())); }
