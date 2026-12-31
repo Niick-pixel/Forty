@@ -97,6 +97,8 @@ let providers;
 let learning;
 let sessions;
 let win = null;
+/** The small PowerShell helpers in assets/windows. */
+const windowsRun = runner({ scripts: path.join(ASSETS, 'windows').replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`) });
 let guard = null;
 let tray = null;
 let quitting = false;
@@ -506,7 +508,7 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
       allowed: () => (DEMO ? 'Not in the demo.' : store.get().offlineMode ? 'Offline mode is on in Settings.' : !net.isOnline() ? 'There’s no internet right now.' : null) });
     setTimeout(() => space.calendars.tick(), 15 * 1000); setInterval(() => space.calendars.tick(), 5 * 60 * 1000);
   }
-  const run = runner({ scripts: path.join(ASSETS, 'windows').replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`) });
+  const run = windowsRun;
   const volumeFile = path.join(dir, 'volume-before.json');
   helpers = {
     volume: new Volume({ run, load: () => readJson(volumeFile, null), save: (v) => writeJson(volumeFile, v) }),
@@ -759,7 +761,7 @@ app.whenReady().then(() => {
     rest = startRest({
       electron: { BrowserWindow, screen, ipcMain, powerMonitor, dialog, app, shell }, readJson, writeJson, file: path.join(dir, 'rest.json'), appUrl, addFiles, icon: path.join(ASSETS, 'icon.png'),
       medicine: () => { const s = alarms?.state; return Boolean(s && (s.bell?.length || s.ringing?.length || s.snoozed?.length)); }, focus: () => { const f = space?.focus.current(); return f ? { on: Boolean(f.runningSince), rest: Boolean(f.rest) } : null; },
-      theme: () => store.get().theme, themeBg: () => (THEMES[store.get().theme] || THEMES.night).bg, isQuitting: () => quitting, notify, bring: !DEMO && !ME.preview,
+      theme: () => store.get().theme, themeBg: () => (THEMES[store.get().theme] || THEMES.night).bg, isQuitting: () => quitting, pauseMedia: () => (process.platform === 'win32' && !DEMO ? windowsRun('media.ps1', ['pause', '-Not', ME.id], 15000) : null), bring: !DEMO && !ME.preview,
       changed: (v) => { broadcast('rest:changed', v); const key = JSON.stringify([v.on, v.other, v.timer.phase, Math.round((v.timer.endsAt || 0) / 60000), v.settings.standEnabled]); if (key !== menuAt) { menuAt = key; tray?.setContextMenu(trayMenu()); } },
     });
   });

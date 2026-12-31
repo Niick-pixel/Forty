@@ -126,6 +126,11 @@ class RestTimer extends EventEmitter {
     this.warned = true; // don't warn again right before a snoozed break
   }
 
+  /** From the card before a break: not now, in a few minutes. You're told again before that one. */
+  later() {
+    if (this.phase === 'working') this.startWork(this.getSettings().snoozeMinutes * this.unitMs);
+  }
+
   breakNow() {
     if (this.phase === 'break' || this.phase === 'waiting' || this.phase === 'off') return;
     this.startBreak();
@@ -214,7 +219,7 @@ class RestTimer extends EventEmitter {
           this.startBreak();
         } else if (!hold) {
           // Game closed / zone over: give a heads-up, then the break follows shortly.
-          this.startWork(Math.max(10, s.warningSeconds) * 1000);
+          this.startWork(Math.max(10, Math.min(60, s.warningSeconds)) * 1000);
           this.warned = false;
         }
         break;

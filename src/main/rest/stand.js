@@ -186,7 +186,9 @@ class StandTimer extends EventEmitter {
   /** Smart order chose to stand instead of a break that's (nearly) due: take its slot. */
   pullForward(ms = 0) {
     const at = this.now() + ms;
-    if (this.phase === 'sitting' && this.dueAt > at) this.dueAt = at;
+    if (this.phase !== 'sitting' || this.dueAt <= at) return;
+    if (this.dueAt - at > 2000) this.warned = false; // it was announced for later: say it again
+    this.dueAt = at;
   }
 
   /** Back from being away / paused: you weren't sitting, so start a fresh countdown. */

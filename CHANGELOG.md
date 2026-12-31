@@ -6,6 +6,8 @@
 
 - **It no longer stutters.** The big soft lights were blurred again for every picture; now they're drawn once and only moved. In our test without a graphics card a break went from 4 to 60 pictures a second.
 - **What was still missing from Focus Point is here:** start the timer again, a pause of 15 minutes or two hours, your week next to the same days of last week, a quiet time you can switch off without deleting it, and the standard settings. *Start again* is in the tray too.
+- **A card tells you a minute before.** It comes up in the corner of the screen you're on, counts down, and lets you rest now or in five minutes. It was a Windows notification, and Windows hides those with *Do not disturb* on or during a full-screen video.
+- **Videos and music pause by themselves** when a break or a stand starts: whatever plays in a browser, Spotify or another player that Windows knows. Nothing you had stopped is ever started. You can switch it off in *Breather*, under *Break*.
 
 **One shape.** Everything you press is a pill now: buttons, choices, chips, search fields and one-line text fields. A choice is a grey track with one white pill that slides. Cards share one corner, and boxes inside cards another. Choices are as wide as their words, with a small label above.
 

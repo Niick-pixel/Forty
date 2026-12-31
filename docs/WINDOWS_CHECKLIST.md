@@ -107,5 +107,7 @@ Do this only after A went well, once the new version is released.
 | 46 | Open the round cup, *Breather*, and take a break now on your 2K monitors | The ring and the lights move smoothly on every monitor |
 | 47 | Press the tabs one after the other, then Life, Work and Mind | Each page slides in, nothing flashes, nothing waits |
 | 48 | Move the mouse over the cards and buttons in Mind and Medicine | Nothing is cut off and no grey box shows behind them |
+| 49 | Set *Breather*, *Work for* to 20 minutes and keep working, also with *Do not disturb* on | A card counts down in the corner a minute before the break |
+| 50 | Play a video in your browser and press *Rest now* in *Breather* | It pauses. After the break it's still paused. Do it again with the video already paused: it stays paused |
 
 Tell me the number and what happened for anything that doesn't match, and I'll fix it.

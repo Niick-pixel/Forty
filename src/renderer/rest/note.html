@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>Break soon</title>
+  <link rel="stylesheet" href="/ui/fonts.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="base.css" />
+  <link rel="stylesheet" href="note.css" />
+</head>
+<body>
+  <!-- A minute before a break or a stand: a card in the corner that never takes the keyboard. -->
+  <main class="note" id="note">
+    <div class="ring">
+      <svg viewBox="0 0 56 56" aria-hidden="true"><circle class="track" cx="28" cy="28" r="25" /><circle class="fill" id="ring" cx="28" cy="28" r="25" /></svg>
+      <span id="time">1:00</span>
+    </div>
+    <div class="words">
+      <h1 id="title">Break soon</h1>
+      <p id="line"></p>
+      <div class="acts">
+        <button class="btn primary" id="now" type="button">Rest now</button>
+        <button class="btn" id="later" type="button" hidden>In 5 min</button>
+      </div>
+    </div>
+    <button class="shut" id="shut" type="button" title="Hide this" aria-label="Hide this"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
+  </main>
+  <script type="module" src="note.js"></script>
+</body>
+</html>

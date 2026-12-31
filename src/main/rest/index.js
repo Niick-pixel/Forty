@@ -7,13 +7,13 @@ const { createKeyBlocker } = require('./keyblock');
 const { FocusPoint } = require('./bring');
 const { MUSIC } = require('./settings');
 
-/** @param {{ electron, dir, file, medicine, focus, theme, themeBg, isQuitting, notify, changed, bring, unitMs }} deps */
-function startRest({ electron: { BrowserWindow, screen, ipcMain, powerMonitor, dialog, app, shell }, readJson, writeJson, file, appUrl, addFiles, icon, medicine, focus, theme, themeBg, isQuitting, notify, changed, bring, unitMs }) {
+/** @param {{ electron, dir, file, medicine, focus, theme, themeBg, isQuitting, pauseMedia, changed, bring, unitMs }} deps */
+function startRest({ electron: { BrowserWindow, screen, ipcMain, powerMonitor, dialog, app, shell }, readJson, writeJson, file, appUrl, addFiles, icon, medicine, focus, theme, themeBg, isQuitting, pauseMedia, changed, bring, unitMs }) {
   const windows = createRestWindows({ BrowserWindow, screen, appUrl, icon, themeBg, isQuitting, medicine });
   const rest = new Rest({
     load: () => readJson(file, null), save: (v) => writeJson(file, v), windows, keys: createKeyBlocker(), isFullscreen: createDetector(), idleSeconds: () => powerMonitor.getSystemIdleTime(),
     medicine, focus, theme, unitMs, old: bring ? new FocusPoint(['Focus Point', 'focus-point'].map((n) => path.join(app.getPath('appData'), n))) : null,
-    note: (title, body) => notify({ title, body, silent: true }), changed,
+    pauseMedia, changed,
   });
   addFiles('/rest-music/', (name) => rest.music(name));
   const clock = setInterval(() => { try { rest.tick(); } catch (err) { console.error('rest:', err); } }, 1000);

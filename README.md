@@ -162,6 +162,7 @@ What is sent, and only when you press one of those buttons: the topic, its Wikip
 - **Breaks** every 20 to 90 minutes, over all your monitors: breathe with the ring, follow a dot with your eyes, or nothing at all. A longer one every few breaks. Skip, move or *Strict*, where Alt+Tab and the Windows key rest too. Holding Esc for five seconds always gets you out.
 - **Standing**, with a guided routine on the whole screen, or a small window in the corner with one move every few minutes. *Smart order* keeps a break and a stand apart and learns which you'd rather do. The guide explains the pelvic floor; it's for wellness, not medical advice.
 - **Sounds** Forty mixes itself: rain, ocean, wind, fire, a dream, and your own music.
+- **A minute before**, a card counts down in the corner: rest now, or in five minutes. When the break starts, videos and music that Windows knows about pause by themselves, and nothing you had stopped is started.
 - **What it waits for:** a focus session, a round in Mind (15 minutes at most), a fullscreen game or film, and your quiet times, which you can switch off one by one. The rest between two focus rounds counts as a break.
 - **A medicine always comes first.** While a dose waits for an answer no break starts, and one that's on the screen closes at once, also a strict one.
 - **From Focus Point:** Forty takes over its settings, days, music and what it learned the first time it starts, and changes nothing in its folder. While Focus Point is still open, Forty's breaks stand still, so you never get two. Then uninstall it.
