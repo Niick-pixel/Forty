@@ -220,10 +220,10 @@ function registerGymIpc({
   handle('stats:record', (result, meta) => {
     if (validateMeta(meta).length) throw new Error('Invalid game meta');
     const r = normalizeResult(result || {}, meta);
-    const { newBest, at } = stats.record(r);
+    const { newBest, beat, at } = stats.record(r);
     const changes = ratings.record(r);
     onActivity();
-    return { result: r, newBest, changes, at };
+    return { result: r, newBest, beat, changes, at };
   });
   handle('stats:practice', (ms) => { stats.recordPractice(num(ms, 0, 30 * 60 * 1000, 0)); onActivity(); return true; });
   handle('stats:summary', () => ({ ...stats.summary(), ratings: ratings.all() }));

@@ -268,12 +268,13 @@ function drankOne() {
 
 /** Breaks in the tray: what's next, and the three things you'd want without opening Forty. */
 function restMenu() {
-  const v = rest?.view(); const open = { label: 'Breaks and standing…', click: () => { showWindow(); if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => setTimeout(() => broadcast('navigate', '#rest'), 300)); else broadcast('navigate', '#rest'); } };
+  const v = rest?.view(); const open = { label: 'Breather…', click: () => { showWindow(); if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => setTimeout(() => broadcast('navigate', '#rest'), 300)); else broadcast('navigate', '#rest'); } };
   if (!v?.on || v.other) return [open, { type: 'separator' }]; const act = (what, arg) => () => { try { rest.act(what, arg); } catch (err) { notify({ title: 'Not now', body: err.message, silent: true }); } }; const t = v.timer; const at = (ms) => new Date(ms).toTimeString().slice(0, 5);
   return [
     { label: t.phase === 'working' ? `Next break at ${at(t.endsAt)}` : t.phase === 'paused' ? (t.endsAt ? `Breaks are paused until ${at(t.endsAt)}` : 'Breaks are paused') : t.phase === 'deferred' ? 'A break is waiting' : 'Breaks', enabled: false },
     { label: 'Take a break now', click: act('breakNow') }, ...(v.settings.standEnabled ? [{ label: 'Stand now', click: act('standNow') }] : []),
-    t.phase === 'paused' ? { label: 'Go on with breaks', click: act('resume') } : { label: 'Pause breaks', submenu: [['For 30 minutes', 30], ['For 1 hour', 60], ['For 2 hours', 120], ['Until I turn them on', null]].map(([label, m]) => ({ label, click: act('pause', m) })) },
+    t.phase === 'paused' ? { label: 'Go on with breaks', click: act('resume') } : { label: 'Pause breaks', submenu: [['For 15 minutes', 15], ['For 30 minutes', 30], ['For 1 hour', 60], ['For 2 hours', 120], ['Until I turn them on', null]].map(([label, m]) => ({ label, click: act('pause', m) })) },
+    ...(t.phase === 'working' ? [{ label: 'Start the time again', click: act('restart') }] : []),
     open, { type: 'separator' },
   ];
 }

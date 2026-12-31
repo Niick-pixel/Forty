@@ -1,8 +1,7 @@
 /* How things move, one place. Durations are in the plan's table; everything can be interrupted. */
 .choices { isolation: isolate; } .choices button { position: relative; transition: color .18s, scale .14s; }
-.choices button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--accent); opacity: 0; scale: .4; transition: scale .18s cubic-bezier(.2, 1.12, .32, 1), opacity .12s, inset .18s, border-radius .18s; }
-.choices button:is([aria-checked="true"], [aria-pressed="true"]), .choices button:is([aria-checked="true"], [aria-pressed="true"]):hover { background: none; color: var(--accent-ink); } .choices button:is([aria-checked="true"], [aria-pressed="true"])::before { opacity: 1; scale: 1; }
-.choices.many button.on-left::before { inset-inline-start: -2px; border-start-start-radius: 3px; border-end-start-radius: 3px; } .choices.many button.on-right::before { inset-inline-end: -2px; border-start-end-radius: 3px; border-end-end-radius: 3px; }
+.choices button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--raised); box-shadow: var(--raised-up); opacity: 0; scale: .4; transition: scale .18s cubic-bezier(.2, 1.12, .32, 1), opacity .12s, inset .18s, border-radius .18s; }
+.choices button:is([aria-checked="true"], [aria-pressed="true"]), .choices button:is([aria-checked="true"], [aria-pressed="true"]):hover { background: none; color: var(--text); } .choices button:is([aria-checked="true"], [aria-pressed="true"])::before { opacity: 1; scale: 1; }
 .choices:not(.many) button::before { transition: opacity .06s; scale: 1; } .choices button:active { scale: .97; }
 .btn, .icon-btn { transition: background var(--fast), scale .14s cubic-bezier(.2, 1.6, .4, 1); } .btn:active, .icon-btn:active, .segmented button:active { scale: .97; }
 .fly-dot { position: fixed; z-index: 70; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); pointer-events: none; }

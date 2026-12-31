@@ -28,8 +28,8 @@ vec3 sheets(vec2 q){ float a=size.x/size.y; vec2 p=vec2(q.x*a,q.y); vec3 col=mix
 vec3 still(vec2 q){ float a=size.x/size.y, b=picSize.x/picSize.y; vec2 k=a>b?vec2(1.,b/a):vec2(a/b,1.); vec2 p=(q-.5)*k+.5; return texture(pic,vec2(p.x,1.-p.y)).rgb; }
 void main(){ vec2 q=vec2(mix(uv.x,1.-uv.x,mirror),uv.y); vec3 v = kind==0?sheets(q):kind==1?dunes(q):kind==2?aurora(q):still(q); v=mix(v,light.rgb,light.a*mix(1.,.7,uv.y)); v += (h1(gl_FragCoord.xy)-.5)/200.; o=vec4(v,1); }`;
 const BLUR = `${HEAD} uniform sampler2D src; uniform vec2 dir; void main(){ vec3 s=vec3(0); float w=0.; for(int i=-8;i<=8;i++){ float g=exp(-float(i*i)/28.); s+=g*texture(src,uv+dir*float(i)).rgb; w+=g; } o=vec4(s/w,1); }`;
-// a soft shade at the top keeps the page's title readable. Only here: the glass of the cards shows the wallpaper itself
-const COPY = `${HEAD} uniform sampler2D wall; uniform vec4 veil; void main(){ float y=(1.-uv.y)*size.y; o=vec4(mix(texture(wall,uv).rgb,veil.rgb,veil.a*(1.-smoothstep(70.,190.,y))),1); }`;
+// a soft shade at the top keeps the page's title readable, and the shapes are blurred there: no edge runs through the words. Only here: the glass of the cards shows the wallpaper itself
+const COPY = `${HEAD} uniform sampler2D wall, soft; uniform vec4 veil; void main(){ float y=(1.-uv.y)*size.y; vec3 g=mix(texture(wall,uv).rgb,texture(soft,uv).rgb,1.-smoothstep(105.,240.,y)); o=vec4(mix(g,veil.rgb,veil.a*(1.-smoothstep(70.,190.,y))),1); }`;
 // one small rectangle per card: only its own pixels are worked on
 const QVS = `#version 300 es
 in vec2 p; uniform vec4 box; uniform vec2 size; uniform float grow; out vec2 px; void main(){ px = box.xy-grow+(p*.5+.5)*(box.zw+grow*2.); vec2 q=px/size*2.-1.; gl_Position=vec4(q.x,-q.y,0,1); }`;
@@ -85,7 +85,7 @@ export function makeWall(canvas, { strict = true } = {}) {
       run(P.wall, wall, [pic?.tx || blank], (u) => { gl.uniform1f(u.t, t); gl.uniform2f(u.size, W, H); gl.uniform3fv(u.c, new Float32Array((S.colours || T.c).flatMap(hex))); gl.uniform1i(u.kind, kind); gl.uniform1f(u.mirror, S.mirror ? 1 : 0); gl.uniform4f(u.light, ...S.light); gl.uniform1i(u.pic, 0); gl.uniform2f(u.picSize, pic?.w || 1, pic?.h || 1); });
       run(P.blur, a, [wall.tx], (u) => { gl.uniform1i(u.src, 0); gl.uniform2f(u.dir, 1 / a.w, 0); }); run(P.blur, b, [a.tx], (u) => { gl.uniform1i(u.src, 0); gl.uniform2f(u.dir, 0, 1 / a.h); });
     }
-    run(P.copy, null, [wall.tx], (u) => { gl.uniform1i(u.wall, 0); gl.uniform2f(u.size, W, H); gl.uniform4f(u.veil, ...hex(T.veil[0]), T.veil[1]); });
+    run(P.copy, null, [wall.tx, b.tx], (u) => { gl.uniform1i(u.wall, 0); gl.uniform1i(u.soft, 1); gl.uniform2f(u.size, W, H); gl.uniform4f(u.veil, ...hex(T.veil[0]), T.veil[1]); });
     if (!cards.length) return;
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b.tx); use(quad); gl.enable(gl.SCISSOR_TEST);
     const fill = Math.min(0.94, T.fill + (1 - S.clear) * 0.3);

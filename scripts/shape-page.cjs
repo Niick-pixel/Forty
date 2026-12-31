@@ -1,0 +1,32 @@
+// What `WHAT=shape` of fit-check looks at on each page, in the page itself:
+//   1. everything you can press and that has a surface of its own is a full pill (or a circle), unless it's a card, a picture or a board;
+//   2. nothing you can press is cut off, not even when it grows under the mouse, and neither is its glow.
+module.exports = `(() => {
+  const out = []; const roots = [...document.querySelectorAll('dialog[open]')]; const open = roots.length > 0; if (!open) roots.push(document.getElementById('view'), ...document.querySelectorAll('.bar, .corner'));
+  const NOT = '[inert], .away, .play-stage, .stg-root, .chess-board, svg, .cover, .looks, .look-swatches, .wall-looks, .map-stage, .wk-grid, .wk-scroll, .months, .cal, .heat, .wn-card, .glass-demo, .dev, textarea, [data-shape="own"]';
+  const name = (e) => { const t = (e.getAttribute('aria-label') || e.textContent).trim().replace(/\\s+/g, ' ').slice(0, 26); const c = String(e.className?.baseVal ?? e.className ?? '').trim().split(/\\s+/).filter(Boolean).join('.'); const up = e.parentElement; return e.tagName.toLowerCase() + (c ? '.' + c : '') + ' in .' + String(up.className).trim().split(/\\s+/).join('.') + ' “' + t + '”'; };
+  const px = (x) => parseFloat(x) || 0; const clear = (c) => /^(transparent|rgba\\(.*, 0\\))$|\\/ 0\\)$/.test(c);
+  for (const root of roots) for (const e of root?.querySelectorAll('button, a, summary, [role="button"], [role="radio"], .chip, .btn') || []) {
+    if (e.closest(NOT) || e.matches(':disabled') || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue; const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 8 || r.right < 0 || r.left > innerWidth) continue;
+    const s = getComputedStyle(e); const b = getComputedStyle(e, '::before'); const surface = !clear(s.backgroundColor) || s.backgroundImage !== 'none' || px(s.borderTopWidth) > 0 || e.matches('.choices button, .segmented button, .icon-btn, .btn, .chip');
+    const card = r.height > 64 || e.querySelector('img, canvas, svg:not(.icon), h2, h3, strong + *, b + *, .small, small') || s.display === 'inline';
+    if (surface && !card) { const need = Math.min(r.width, r.height) / 2 - 1.5; const has = Math.min(...['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'].map((k) => px(s[k]) * (/%$/.test(s[k]) ? r.height / 100 : 1))); if (has < need) out.push('NOT A PILL ' + name(e) + ' ' + Math.round(has) + ' of ' + Math.round(need)); }
+    if (!surface) continue; // what it takes up: itself, 2 % more under the mouse, and most of its glow
+    const grow = e.matches('.btn, .icon-btn') ? 0.01 : 0; let [L, T, R, B] = [r.left - r.width * grow, r.top - r.height * grow, r.right + r.width * grow, r.bottom + r.height * grow];
+    if (s.boxShadow !== 'none') for (const m of s.boxShadow.split(/,(?![^(]*\\))/)) { if (/inset/.test(m)) continue; const n = m.replace(/(rgba?|color|oklch|oklab|color-mix)\\([^)]*\\)/g, '').match(/-?[\\d.]+px/g)?.map(parseFloat); if (!n) continue; const [x, y, blur = 0, spread = 0] = n; const d = blur * 0.55 + spread; if (d <= 0) continue; L = Math.min(L, r.left + x - d); R = Math.max(R, r.right + x + d); T = Math.min(T, r.top + y - d); B = Math.max(B, r.bottom + y + d); }
+    for (let p = e.parentElement; p && p !== document.documentElement; p = p.parentElement) { const o = getComputedStyle(p); if (o.position === 'fixed' && p.id !== 'view' && o.overflowX === 'visible' && o.overflowY === 'visible') break; if (o.overflowX === 'visible' && o.overflowY === 'visible') continue;
+      const q = p.getBoundingClientRect(); const m = o.overflowX === 'clip' || o.overflowY === 'clip' ? px(o.overflowClipMargin) : 0; const box = [q.left - m, q.top - m, q.right + m, q.bottom + m]; const cut = [];
+      const scrollY = p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(o.overflowY); const scrollX = p.scrollWidth > p.clientWidth + 1 && /auto|scroll/.test(o.overflowX); if (r.bottom < q.top + 2 || r.top > q.bottom - 2 || r.right < q.left + 2 || r.left > q.right - 2) break; // scrolled away
+      if (!scrollX) { if (box[0] - L > 1.5) cut.push('left ' + Math.round(box[0] - L)); if (R - box[2] > 1.5) cut.push('right ' + Math.round(R - box[2])); }
+      if (!scrollY || p.scrollTop < 1) if (box[1] - T > 1.5) cut.push('top ' + Math.round(box[1] - T)); if (!scrollY || p.scrollTop + p.clientHeight > p.scrollHeight - 1) if (B - box[3] > 1.5) cut.push('bottom ' + Math.round(B - box[3]));
+      if (cut.length) { out.push('CUT ' + cut.join(', ') + ' ' + name(e) + ' by .' + String(p.className || p.id).trim().split(/\\s+/).join('.') + (p.closest('[data-tile]') ? ' (' + p.closest('[data-tile]').dataset.tile + ')' : '')); break; } }
+  }
+  // 3. a card's shadow isn't cut off either: what's left of it would be a grey box with hard edges behind the card
+  if (!open) for (const e of document.querySelectorAll('#view .lg-card')) {
+    if (e.closest('.away, .play-stage, .stg-root') || e.parentElement.closest('.lg-card') || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue; const r = e.getBoundingClientRect(); if (r.width < 8 || r.bottom < 0 || r.top > innerHeight) continue;
+    let d = 0; let y = 0; for (const m of getComputedStyle(e).boxShadow.split(/,(?![^(]*\\))/)) { if (/inset/.test(m)) continue; const n = m.replace(/(rgba?|color|oklch|oklab)\\([^)]*\\)/g, '').match(/-?[\\d.]+px/g)?.map(parseFloat); if (n && n[2] * 0.5 + n[3] > d) { d = n[2] * 0.5 + n[3]; y = n[1]; } } if (!d) continue;
+    for (let p = e.parentElement; p && p.id !== 'view'; p = p.parentElement) { const o = getComputedStyle(p); if (o.overflowX === 'visible' && o.overflowY === 'visible') continue; const q = p.getBoundingClientRect(); const m = o.overflowX === 'clip' ? px(o.overflowClipMargin) : 0; if (r.bottom < q.top || r.top > q.bottom) break;
+      const cut = Object.entries({ left: q.left - m - r.left + d, right: r.right + d - q.right - m, bottom: r.bottom + y + d - q.bottom - m }).filter(([k, x]) => x > 3 && !(k === 'bottom' && q.bottom > innerHeight - 24)); if (cut.length) { out.push('SHADOW ' + cut.map(([k, x]) => k + ' ' + Math.round(x)).join(', ') + ' .' + e.className.trim().split(/\\s+/).join('.') + ' by .' + String(p.className || p.tagName).trim().split(/\\s+/).join('.')); break; } }
+  }
+  const v = document.getElementById('view'); return { out: [...new Set(out)], pages: open ? 1 : document.querySelectorAll('.pager:not([hidden]) .dots-row button').length || 1, zoom: 1 };
+})()`;

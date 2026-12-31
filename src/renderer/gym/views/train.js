@@ -63,11 +63,12 @@ export async function renderTrain(view, params) {
       h('strong', { title: game ? byId(st.gameId).meta.blurb : null }, name), h('span', { class: 'label' }, [st.label === name || mode === 'skill' ? null : st.label, `${Math.max(1, Math.round(sec / 60))} min`].filter(Boolean).join(', ')),
       q.more ? null : h('span', { class: 'q-do' }, game ? iconButton('shuffle', `Another game instead of ${name}`, () => other(st), { class: 'icon-btn mini q-swap' }) : null, iconButton('close', `Take ${name} out`, () => drop(st), { class: 'icon-btn mini' })));
   }
-  function foot(label, text) { return h('footer', { class: 'tr-foot' }, h('p', {}, text), h('button', { class: 'btn primary big-btn tr-start', type: 'button', onclick: go, disabled: !q.steps.length || null }, label, icon('arrow'))); }
+  function foot(label, text) { return h('footer', { class: 'tr-foot' }, h('p', {}, text), mode !== 'surprise' && !q.more && q.steps.length ? pill('Add a game', add, { ic: 'plus' }) : null, h('button', { class: 'btn primary big-btn tr-start', type: 'button', onclick: go, disabled: !q.steps.length || null }, label, icon('arrow'))); }
   function draw() {
+    drawWhat();
     const done = sum.today.ms >= s().dailyGoalMinutes * 60000; const n = minutes(q.steps);
     if (mode === 'surprise') { fill(queue, h('div', { class: 'tr-card-room' }, h('button', { class: `tr-card ${shown ? 'open' : ''}`, type: 'button', onclick: turnCard, 'aria-label': shown ? `${stepName(q.steps[0])}. Draw again` : 'Turn the card over' }, h('span', { class: 'tr-back', 'aria-hidden': 'true' }, icon('shuffle')), h('span', { class: 'tr-front', 'aria-hidden': String(!shown) }, stepPicture(q.steps[0]), h('strong', {}, stepName(q.steps[0])), h('span', { class: 'muted small' }, q.steps[0].kind === 'game' ? byId(q.steps[0].gameId).meta.blurb : 'A topic you didn’t ask for')))), shown ? foot('Play it', 'Tap the card to draw another one.') : h('footer', { class: 'tr-foot' }, h('p', {}, 'A game or a topic you didn’t choose. Tap the card.'))); return; }
-    fill(queue, coverRoom(h('div', { class: 'q-row' }, q.steps.map(tile), q.more ? h('div', { class: 'q-tile q-on' }, h('span', { class: 'q-sign' }, icon('more')), h('strong', {}, 'And on'), h('span', { class: 'label' }, prefs.stop ? `for ${prefs.stop} minutes` : 'until you stop')) : h('button', { class: 'q-tile q-add', type: 'button', onclick: add }, h('span', { class: 'q-sign' }, icon('plus')), h('strong', {}, 'Add a game'))), { least: 4, max: 330 }),
+    fill(queue, coverRoom(h('div', { class: 'q-row' }, q.steps.map(tile), q.more ? h('div', { class: 'q-tile q-on' }, h('span', { class: 'q-sign' }, icon('more')), h('strong', {}, 'And on'), h('span', { class: 'label' }, prefs.stop ? `for ${prefs.stop} minutes` : 'until you stop')) : q.steps.length ? null : h('button', { class: 'q-tile q-add', type: 'button', onclick: add }, h('span', { class: 'q-sign' }, icon('plus')), h('strong', {}, 'Add a game'))), { least: 3, max: 460 }),
       foot(q.more ? 'Start' : done ? `Another ${n} minutes` : 'Start', q.more ? 'Weaker skills come more often. You can stop after any round.' : q.steps.length ? `About ${plural(n, 'minute')}. ${done ? 'Today’s goal is met already.' : 'Drag to change the order.'}` : mode === 'playlist' && !list ? 'Add the games you like to play in a row. They’re kept as a playlist.' : 'Nothing in it yet.'));
   }
   async function turnCard() {
@@ -86,9 +87,15 @@ export async function renderTrain(view, params) {
     marathon: () => { const runs = rec.rounds.length ? longest(rec.rounds) : null; return [block('Stop after', choices({ label: 'Stop after', cols: 2, options: [[15, '15 min'], [30, '30 min'], [45, '45 min'], [0, 'When I say so']], value: prefs.stop, onChange: (v) => { prefer({ stop: v }); load(); } })), runs && runs.n > 3 ? block('Your longest', h('p', { class: 'tr-best' }, h('span', { class: 'figure' }, String(runs.n)), ` rounds without a break, ${new Date(runs.at).toLocaleDateString('en', { day: 'numeric', month: 'long' })}`)) : null, pill('Other games', () => load(), { ic: 'shuffle' })]; },
     surprise: () => [block('What can come', h('p', { class: 'muted' }, 'Mostly a game, sometimes a topic to explore. Nothing you put away.')), h('a', { class: 'btn small', href: '#/gym/games' }, 'Choose a game yourself')],
   };
+  /** What the queue in front of you trains, in minutes: so the choices above show what they do. */
+  const what = h('div', { class: 'tr-what' });
+  function drawWhat() {
+    const by = new Map(); for (const st of q.steps) { const k = st.kind === 'game' ? SKILL_LABELS[byId(st.gameId).meta.skills[0]] : { review: 'Cards', keyword: 'A topic', videos: 'Something to watch' }[st.kind]; by.set(k, (by.get(k) || 0) + secOf(st) / 60); } const rows = [...by].sort((a, b) => b[1] - a[1]); const most = Math.max(1, ...rows.map((r) => r[1]));
+    what.hidden = mode === 'playlist' || mode === 'surprise' || rows.length < 2; fill(what, h('h3', {}, 'What it trains'), h('div', { class: 'tr-bars' }, rows.map(([k, n]) => h('div', {}, h('span', {}, k), h('span', { class: 'meter' }, h('div', { style: { width: `${(n / most) * 100}%` } })), h('span', { class: 'label' }, `${Math.max(1, Math.round(n))} min`)))));
+  }
   function drawSide() {
     const times = reminders?.activeToday && reminders.slots.length ? h('div', { class: 'tr-times' }, h('h3', {}, 'Check-ins today'), h('div', { class: 'checkin-slots' }, reminders.slots.map((x) => h('span', { class: `slot ${x.state}`, title: `${x.time}: ${x.state}` }, x.state === 'done' ? icon('check') : null, x.time))), reminders.due ? h('a', { class: 'btn small', href: '#/gym/train/checkin' }, `Start the ${reminders.due.time} one`) : null) : null;
-    fill(side, h('h2', {}, { mix: 'This mix', skill: 'This skill', playlist: 'Your playlists', marathon: 'This marathon', surprise: 'Surprise' }[mode]), ...SIDE[mode](), mode === 'playlist' ? null : h('span', { class: 'grow' }), times);
+    fill(side, h('h2', {}, { mix: 'This mix', skill: 'This skill', playlist: 'Your playlists', marathon: 'This marathon', surprise: 'Surprise' }[mode]), ...SIDE[mode](), mode === 'playlist' ? null : what, times); drawWhat();
   }
 
   // ---- the nine paths

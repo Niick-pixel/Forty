@@ -20,7 +20,7 @@ function startRest({ electron: { BrowserWindow, screen, ipcMain, powerMonitor, d
   for (const e of ['lock-screen', 'suspend']) powerMonitor.on(e, () => rest.timer.goAway());
   for (const e of ['unlock-screen', 'resume']) powerMonitor.on(e, () => rest.timer.comeBack());
 
-  const FROM_PAGE = new Set(['breakNow', 'standNow', 'pause', 'resume', 'restart']);
+  const FROM_PAGE = new Set(['breakNow', 'standNow', 'pause', 'resume', 'restart', 'reset']);
   ipcMain.handle('rest:get', () => rest.view());
   ipcMain.handle('rest:set', (_e, patch) => rest.set(patch));
   ipcMain.handle('rest:do', (_e, what, arg) => { if (!FROM_PAGE.has(what)) throw new Error('Unknown.'); return rest.act(what, arg); });

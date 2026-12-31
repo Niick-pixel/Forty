@@ -20,7 +20,7 @@ const wanted = () => level() !== 'off' && look().backdrop === 'forty' && !failed
 const inGame = () => { const p = location.hash.slice(1).split('?')[0]; return isTraining(p); };
 function moving() {
   const s = state.settings || {}; const m = s.wallMove || 'use'; const kind = s.wallpaper || 'sheets';
-  if (document.hidden || calm.matches || step >= 2 || m === 'still' || kind === 'still' || kind === 'own' || inGame()) return false;
+  if (document.hidden || calm.matches || step >= 2 || m === 'still' || kind === 'still' || kind === 'own' || inGame() || document.querySelector('dialog[open]')) return false; // behind a menu it stands still: the menu is what you look at
   return m === 'always' || (document.hasFocus() && !battery);
 }
 
@@ -90,6 +90,7 @@ export function startWall() {
   applyWall();
   const page = document.getElementById('view'); new MutationObserver(() => touch()).observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'data-size'] }); new ResizeObserver(() => touch()).observe(page);
   new MutationObserver(applyWall).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-space', 'data-glass', 'data-backdrop'] });
+  new MutationObserver((l) => { if (l.some((m) => m.target === document.body || m.target.localName === 'dialog')) touch(500); }).observe(document.body, { childList: true });
   addEventListener('resize', () => touch()); addEventListener('scroll', () => touch(160), { capture: true, passive: true });
   for (const e of ['transitionrun', 'animationstart']) page.addEventListener(e, () => touch(700));
   addEventListener('pointermove', (e) => { if (!wall) return; wall.set({ ptr: [e.clientX, e.clientY] }); pointed = true; if (!raf) touch(40); }, { passive: true });

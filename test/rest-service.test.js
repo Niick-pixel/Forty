@@ -115,3 +115,8 @@ test('no Focus Point, or a broken one: off, with the usual settings', () => {
 });
 
 test('no day is ever thrown away', () => { const h = new History({ now: () => new Date(2026, 8, 21).getTime(), days: { '2025-10-01': day({ completed: 1 }), '2021-01-01': day({ completed: 1 }) } }); assert.equal(Object.keys(h.get()).length, 2); });
+
+test('back to the standard settings: what you wrote or added yourself stays', () => {
+  const { rest } = setup({ settings: { workMinutes: 90, strictMode: true } }); const zone = { label: 'Class', days: [1], start: '09:00', end: '10:00', enabled: false }; rest.set({ zones: [zone], tips: ['Look far away'] });
+  rest.act('reset'); const { settings, on } = rest.view(); assert.ok(on); assert.equal(settings.workMinutes, DEFAULTS.workMinutes); assert.equal(settings.strictMode, DEFAULTS.strictMode); assert.equal(settings.zones[0].label, 'Class'); assert.equal(settings.zones[0].enabled, false); assert.deepEqual(settings.tips, ['Look far away']);
+});

@@ -152,6 +152,7 @@ class Rest {
     const free = () => { if (this.d.medicine()) throw new Error('A medicine waits for your answer first.'); };
     const all = {
       breakNow: () => { free(); if (!stand.isActive()) timer.breakNow(); }, pause: () => timer.pause(minutes), resume: () => timer.resume(), restart: () => { if (timer.phase === 'working') timer.startWork(); },
+      reset: () => { const { enabled, zones, tips, customFiles, standGuideSeen } = this.settings; this.#change({ ...DEFAULTS, enabled, zones, tips, customFiles, standGuideSeen }); }, // what you wrote or added yourself stays
       skip: () => timer.skipBreak(), snooze: () => timer.snooze(), back: () => timer.confirmBack(),
       standNow: () => { free(); if (this.running && this.settings.standEnabled && !this.onScreen()) stand.standNow(); }, up: () => stand.up(arg === 'mini' ? 'mini' : 'full'), mode: () => stand.setMode('mini'), exercisesDone: () => stand.exercisesDone(),
       notNow: () => stand.notNow(), standSkip: () => stand.skip(), sitNow: () => stand.sitNow(), more: () => stand.moreTime(5), down: () => stand.down(),

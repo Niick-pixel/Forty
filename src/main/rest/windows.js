@@ -17,21 +17,28 @@ function createRestWindows({ BrowserWindow, screen, appUrl, icon, themeBg, isQui
     w.loadURL(appUrl(`/rest/${page}.html`)); return w;
   }
 
+  /** A window comes and goes softly. It's a solid one: a see-through one over a whole monitor is work for the graphics card on every frame,
+      and keeps everything behind it drawing too. */
+  function dim(w, from, to, ms) {
+    clearInterval(w.dimming); const t0 = Date.now();
+    w.dimming = setInterval(() => { const p = Math.min(1, (Date.now() - t0) / ms); if (alive(w)) w.setOpacity(from + (to - from) * p); if (p === 1 || !alive(w)) clearInterval(w.dimming); }, 30);
+  }
+
   /** One window over each monitor. pageOf(primary) says what's on it. */
   function cover(page, title, channel, pageOf) {
     const main = screen.getPrimaryDisplay().id; const list = [];
     for (const display of screen.getAllDisplays()) {
       const primary = display.id === main;
-      const w = make({ ...display.bounds, title, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: true, skipTaskbar: true, alwaysOnTop: true, hasShadow: false }, page);
+      const w = make({ ...display.bounds, title, frame: false, backgroundColor: themeBg(), resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: true, skipTaskbar: true, alwaysOnTop: true, hasShadow: false }, page);
       w.primary = primary; w.setAlwaysOnTop(true, 'screen-saver'); w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
       w.on('close', (e) => { if (!isQuitting()) e.preventDefault(); });
-      w.webContents.once('did-finish-load', () => { if (!alive(w) || !list.includes(w)) return; send(w, channel, w.pageOf(primary)); w.setFullScreen(true); w.show(); if (primary) w.focus(); });
+      w.webContents.once('did-finish-load', () => { if (!alive(w) || !list.includes(w)) return; send(w, channel, w.pageOf(primary)); w.setOpacity(0); w.setFullScreen(true); w.show(); dim(w, 0, 1, 900); if (primary) w.focus(); });
       w.webContents.on('render-process-gone', () => { if (alive(w)) w.destroy(); }); // a broken page never keeps your screen
       w.pageOf = pageOf; list.push(w);
     }
     return list;
   }
-  function fade(list) { for (const w of list) send(w, 'rest:closing'); setTimeout(() => kill(list), FADE); }
+  function fade(list) { for (const w of list) { send(w, 'rest:closing'); dim(w, 1, 0, FADE - 200); } setTimeout(() => kill(list), FADE); }
 
   const api = {
     openBreak(pageOf) {

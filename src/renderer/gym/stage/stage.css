@@ -12,7 +12,8 @@
 .stg-pause[hidden] { display: grid; visibility: hidden; }
 
 .stg-body { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail); gap: clamp(14px, 1.25vw, 32px); min-height: 0; transition: grid-template-columns .36s cubic-bezier(.22, 1, .36, 1); }
-.stg-left, .stg-right { display: flex; flex-direction: column; gap: 14px; min-height: 0; min-width: 0; overflow: hidden; } .stg-left { justify-content: center; } .stg-side { display: flex; flex-direction: column; justify-content: center; gap: clamp(12px, .9vw, 22px); min-height: 0; flex: 1; }
+/* the padding is room for a button's glow and focus ring, which the column would cut otherwise */
+.stg-left, .stg-right { display: flex; flex-direction: column; gap: 14px; min-height: 0; min-width: 0; overflow: hidden; padding: 6px 10px; margin: -6px -10px; } .stg-left { justify-content: center; } .stg-side { display: flex; flex-direction: column; justify-content: center; gap: clamp(12px, .9vw, 22px); min-height: 0; flex: 1; }
 .stg[data-phase="intro"] .stg-body { grid-template-columns: 0 minmax(0, 1fr) clamp(330px, 24vw, 560px); } .stg[data-phase="intro"] .stg-left { visibility: hidden; }
 .stg[data-phase="results"] .stg-body { grid-template-columns: 0 minmax(0, 1fr) clamp(300px, 19vw, 460px); } .stg[data-phase="results"] .stg-left { visibility: hidden; }
 .stg.wide .stg-body { grid-template-columns: 0 minmax(0, 1fr) 0; gap: 0; } .stg.wide :is(.stg-left, .stg-right) { visibility: hidden; }

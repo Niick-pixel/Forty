@@ -60,11 +60,11 @@ test('milestones: about sixty, counted from what happened, with the day they hap
 test('every game has a picture: a photo in light and in dark, or a drawing of its own', () => {
   const seen = new Map();
   for (const { meta: { id } } of ALL) {
-    if (PICTURES.has(id)) { for (const tone of ['light', 'dark']) { const f = fs.readFileSync(new URL(`../src/renderer/gym/covers/${id}-${tone}.webp`, import.meta.url)); assert.equal(f.toString('latin1', 8, 12), 'WEBP', id); assert.ok(f.length > 900 && f.length < 40000, `${id}: ${f.length}`); } continue; }
+    if (PICTURES.has(id)) { for (const tone of ['light', 'dark']) { const f = fs.readFileSync(new URL(`../src/renderer/gym/covers/${id}-${tone}.webp`, import.meta.url)); assert.equal(f.toString('latin1', 8, 12), 'WEBP', id); assert.ok(f.length > 900 && f.length < 40000, `${id}: ${f.length}`); const big = fs.readFileSync(new URL(`../src/renderer/gym/covers/large/${id}-${tone}.webp`, import.meta.url)); assert.ok(big.length > 1500 && big.length < 110000, `${id}, large: ${big.length}`); } continue; }
     assert.ok(drawn(id), id); const key = JSON.stringify(art(id)); assert.ok(art(id).length > 1, id); assert.equal(seen.get(key), undefined, `${id} looks like ${seen.get(key)}`); seen.set(key, id);
   }
   assert.deepEqual(METAS.map((m) => m.id).filter((id) => !PICTURES.has(id)), ['chess-engine', 'art-quiz', 'species-quiz', 'apod-quiz'].filter((id) => METAS.some((m) => m.id === id)));
-  assert.equal(fs.readdirSync(new URL('../src/renderer/gym/covers/', import.meta.url)).length, PICTURES.size * 2 + 1, 'no picture without a game');
+  assert.equal(fs.readdirSync(new URL('../src/renderer/gym/covers/', import.meta.url)).length, PICTURES.size * 2 + 2, 'no picture without a game'); assert.equal(fs.readdirSync(new URL('../src/renderer/gym/covers/large/', import.meta.url)).length, PICTURES.size * 2);
 });
 
 test('your own chess games: the costly moves, checked, each position once, solved ones go first', () => {
