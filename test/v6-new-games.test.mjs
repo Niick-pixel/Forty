@@ -4,7 +4,7 @@ import * as mail from '../src/renderer/gym/games/night-mail/logic.js'; import * 
 const copy = (x) => JSON.parse(JSON.stringify(x));
 
 test('Night Mail: a line brings letters home, and a frozen night goes on by itself', () => {
-  const s = mail.make(makeRng('m1'), 3); s.v = {}; s.say = () => {}; assert.ok(s.towns.length >= 3); const l = mail.draw(s, 0, 1); assert.ok(l); assert.ok(mail.extend(s, l, 2)); assert.ok(!mail.extend(s, l, 1), 'a line passes a town once');
+  const s = mail.make(makeRng('m1'), 3); s.v = {}; s.say = () => {}; assert.ok(s.towns.length >= 3); const l = mail.draw(s, 0, 1); assert.ok(l); assert.ok(mail.extend(s, l, 2)); assert.ok(mail.extend(s, l, 3)); assert.ok(!mail.extend(s, l, 1), 'a line passes a town once');
   for (let i = 0; i < 400; i++) mail.tick(s, 0.1); assert.ok(s.right > 0, 'letters arrive'); const t = mail.thaw(copy(mail.freeze(s)), makeRng('later')); t.v = {}; t.say = () => {}; assert.equal(t.right, s.right); assert.equal(t.lines.length, s.lines.length); const u = mail.thaw(copy(mail.freeze(s)), makeRng('later')); for (let i = 0; i < 100; i++) { mail.tick(t, 0.1); mail.tick(u, 0.1); } assert.ok(t.right >= s.right); assert.deepEqual(mail.freeze(t), mail.freeze(u), 'the same night twice');
 });
 test('Lantern Valley: sides, water and lanterns', () => {

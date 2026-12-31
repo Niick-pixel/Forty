@@ -27,9 +27,9 @@ export function createStage({ label = '', before = null } = {}) {
 
   /** Older games draw in fixed pixels: they are enlarged or made smaller until they fill the room. */
   function scale(shrinkOnly = false) {
-    const root = board.firstElementChild; if (!root) return; const w = room.clientWidth; const hh = room.clientHeight; if (!w || !hh) return;
+    const root = board.firstElementChild; if (!root) return; const w = room.clientWidth; const hh = room.clientHeight; if (!w || !hh || root.matches('.stg-cover')) return; // the picture fits itself
     if (root.querySelector('iframe')) { board.classList.add('full'); root.style.zoom = ''; return; }
-    const fits = (z) => { root.style.zoom = z; root.style.width = 'max-content'; root.style.maxWidth = `${Math.floor(w / z)}px`; return root.offsetHeight * z <= hh + 1 && root.offsetWidth * z <= w + 1 && root.scrollWidth <= root.offsetWidth + 1; };
+    const fits = (z) => { root.style.zoom = z; root.style.width = 'max-content'; root.style.maxWidth = `${Math.floor(w / z)}px`; return root.offsetHeight * z <= hh + 1 && root.offsetWidth * z <= w + 1 && root.scrollWidth <= root.offsetWidth + 1 && root.scrollHeight <= root.offsetHeight + 1; };
     if (shrinkOnly && zoom && fits(zoom)) return;
     const cap = plan?.most ?? 2.1; let lo = 0.55; let hi = shrinkOnly ? zoom || cap : cap; if (fits(hi)) lo = hi; else for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m; }
     zoom = Math.floor(lo * 100) / 100; if (!fits(zoom) && zoom <= 0.56) board.classList.add('scrolls');

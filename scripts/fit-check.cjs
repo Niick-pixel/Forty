@@ -41,6 +41,7 @@ app.on('browser-window-created', (_e, win) => { const c = win.webContents; c.on(
 
 const innerBig = W >= 1360 && H >= 720; const EMPTY = process.env.WHAT === 'empty'; // empty: a Forty nobody has written in yet
 
+const SQUARE = new Set('sudoku killer-sudoku twenty48 reversi connect-four go9 gomoku checkers chess-puzzles chess-engine rush-hour lights-out simon fifteen'.split(' '));
 async function go(win) {
   const js = (c) => win.webContents.executeJavaScript(c); let bad = 0; let n = 0;
   win.webContents.on('console-message', (m) => { if (m.level === 'error' && !require('./not-ours.cjs')(m)) { bad++; console.log('BAD page error:', m.message, m.sourceId, m.lineNumber); } });
@@ -60,6 +61,8 @@ async function go(win) {
     for (const id of ids.filter((x, i) => (only ? only.includes(x) : i % OF === PART - 1))) {
       await js(`location.hash = '#/gym/play/${id}?d=${process.env.LEVEL || 5}&seed=fit1'; 0`); await wait(320); await look(`${id} intro`);
       await js("document.querySelector('.play-stage .btn.primary')?.click(); 0"); await wait(id.startsWith('tatham') ? 900 : 420); await look(id);
+      // a square board gets the room: at least a quarter of the window
+      const share = await js(`(() => { const root = document.querySelector('.stg-root'); if (!root) return null; let most = 0; for (const e of root.querySelectorAll('*')) { const r = e.getBoundingClientRect(); const k = r.width / r.height; if (k > 0.9 && k < 1.12 && r.height < innerHeight) most = Math.max(most, r.width * r.height); } return Math.round((100 * most) / (innerWidth * innerHeight)); })()`); if (process.env.SHARE) console.log('SHARE', id, share); if (SQUARE.has(id)) { if (share < 25) { bad++; console.log(`BAD ${id}: the board is ${share} % of the window`); } }
       const broken = await js("document.querySelector('.play-stage .g-msg.bad')?.textContent || ''"); if (/^Could not start|is not a function|not defined|undefined|null/.test(broken)) { bad++; console.log(`BAD ${id}: ${broken}`); }
     }
   } else {

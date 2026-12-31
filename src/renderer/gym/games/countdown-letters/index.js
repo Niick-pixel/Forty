@@ -29,7 +29,7 @@ export function start(root, ctx) {
     fill(card, 
       h('div', { class: 'muted small' }, `Round ${round + 1} of ${ROUNDS}`),
       h('div', { class: 'g-timebar' }, bar),
-      h('div', { class: 'tiles' }, [...letters].map((ch) => h('span', { class: 'tile' }, ch.toUpperCase()))),
+      h('div', { class: 'letter-row' }, [...letters].map((ch) => h('span', { class: 'tile' }, ch.toUpperCase()))),
       input, msg);
     input.focus();
     input.addEventListener('keydown', (e) => {

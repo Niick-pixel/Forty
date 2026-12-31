@@ -24,6 +24,7 @@ export function start(root, ctx) {
       status.textContent = stage ? '' : `${entry.meta.name} · from Simon Tatham's Portable Puzzle Collection (MIT licence)`;
       frame.contentWindow.focus();
     }
+    if (type === 'says' && !finished) status.textContent = /not been started/i.test(e.data.text) ? 'Open a square first; then the solution can be shown.' : e.data.text;
     if (type === 'missing') {
       status.textContent = 'The Tatham puzzles have not been built into this copy of Forty yet.';
     }

@@ -26,12 +26,19 @@
   var cover = document.getElementById('cover');
   var post = function (msg) { if (window.parent !== window) window.parent.postMessage(Object.assign({ source: 'mg-tatham' }, msg), location.origin); };
 
+  // The puzzles answer with a box that stops everything ("nothing to solve yet"). Say it on the page around us instead.
+  var showing = 0;
+  window.alert = function (text) {
+    if (revealed && !reported) { revealed = false; clearTimeout(showing); }
+    post({ type: 'says', text: String(text) });
+  };
+
   // Using "Show solution" ends the round as revealed.
   // Some puzzles (e.g. Mines, Undead) don't count a shown solution as solved, so end the round
   // ourselves shortly after the solution appears.
   solveButton.addEventListener('click', function () {
-    revealed = true;
-    setTimeout(function () {
+    revealed = true; clearTimeout(showing);
+    showing = setTimeout(function () {
       if (!reported) { reported = true; post({ type: 'revealed' }); }
     }, 1200);
   }, true);
