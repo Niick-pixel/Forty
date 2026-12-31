@@ -4,7 +4,7 @@
 
 *When your mind says you’re done, you’re at 40 %.* Until version 2.1 this app was called Mind Gym.
 
-A Windows app with three sides. **Life** runs the day: plans, habits, notes, and a medicine alarm that keeps ringing until you answer it. **Mind** keeps my own thinking sharp: quick games, chess, and a big bank of topics to be curious about.
+A Windows app with three sides. **Life** runs the day: plans, habits, notes, and a medicine alarm that keeps ringing until you answer it. **Work** keeps track of job applications. **Mind** keeps my own thinking sharp: quick games, chess, and a big bank of topics to be curious about.
 
 Forty is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purpose): same themes, same kind of installer and updates, and it's built to stay out of Focus Point's way (see [Plays well with Focus Point](#plays-well-with-focus-point)).
 
@@ -33,7 +33,7 @@ It reminds you to prepare, to say thank you and to follow up. CSV files go in an
 
 Six pages, each just its icon until you open it. Drag them into your order, or switch off what you don't use. Goals and Focus are there too, off until you switch them on in *Settings, Bar and pages*.
 
-- **Today.** The next medicine, the glass of water, your day as one checklist, habits and the three that matter. A red line says what runs now or how long you're free; drag a plan to another hour. One page further: a chart that compares two things over time, your score and what moved it, the week, and what's coming up. Move, resize and hide any card, and have different ones for the weekend or a day off.
+- **Home.** The next medicine, the glass of water, your day as one checklist, habits and the three that matter. A red line says what runs now or how long you're free; drag a plan to another hour. One page further: a chart that compares two things over time, your score and what moved it, the week, and what's coming up. Move, resize and hide any card, and have different ones for the weekend or a day off.
 - **Plan.** A day, the week by the hour, the month, and your to-dos. In the week the to-dos stand beside the hours: tick one, or drag it onto an hour, or let *Plan it for me* suggest one. Type a plan as you'd say it. *To-do* shows them all in four columns, with steps, weight and lists you use again, such as packing or the weekly shop. Your calendar can be shown in it.
 - **Habits.** Five weeks of every habit side by side, by part of the day; ticks, numbers and limits; thirty ready-made ones; and the days since something.
 - **Body.** A clock for the night, how you've felt, moving, every line over time in one card, what goes with what, books, and anything else you want to count. Each has its own page where any day can be put right.
@@ -43,7 +43,7 @@ Six pages, each just its icon until you open it. Drag them into your order, or s
 - **Focus** (off at first)**.** A quiet room where the glass is the timer, in rounds if you like, with rain or waves made by Forty itself.
 - **Notes.** Notes with pictures, tables, folders and templates, and the mind map.
 
-The check-in is a small window, once a day: hours slept, how you feel, your energy, what the day has in it. The evening check moves what's left and picks tomorrow's three.
+The first time you open Forty each day, the logo draws itself and says what it means; then comes the check-in, all taps: how you feel and why, how rested you are, what the day has in it, your three. The evening check finds a place for what's left and picks tomorrow's three. Each of them can be switched off.
 
 In detail:
 
@@ -56,7 +56,7 @@ In detail:
 - **Dates that matter.** Birthdays, trips, renewals and deadlines, with the days to go and a reminder before.
 - **Days off** that don't break a habit's run, and a way to fill in a day you forgot.
 - **A week you type into.** *Pickleball fri 12pm* flies to its day. Click a plan for a small panel, drag it to another hour, drag one without a time onto the clock.
-- **A realistic day.** Plan and Today say when a day is too full, using how long things really took you. *Make room* helps you choose what can wait, and something put off three times asks to be made smaller.
+- **A realistic day.** Plan and Home say when a day is too full, using how long things really took you. *Make room* helps you choose what can wait, and something put off three times asks to be made smaller.
 - **Habits** each have a page: best weekday, usual gaps, 20 weeks, and a smaller version for hard days that also counts.
 - **Weekly review.** Five minutes: your week, what went well, what slipped, three things for next week. On the 1st there's the whole month on one page.
 - **A new year in five minutes.** From mid-December to the end of January: a look back, your word, which goals come along, and first steps. Nothing in the old year changes.
@@ -84,7 +84,8 @@ Forty reminds you. It doesn't give medical advice and never works out or changes
 
 ## Mind
 
-- **137 game types, seeded, and all but three playable fully offline** (the picture quizzes need the internet the first time). Another 53 are put away: they still open and can be brought back, and some are named below.
+- **116 games, seeded, and all but the picture quizzes playable fully offline** (those need the internet the first time). Eighty more are another way to play one of them, or put away: they still open, and some are named below.
+  - **New in 6.0:** Night Mail (a mail plane, wind and fuel), Lantern Valley (lay a landscape of hexagons), The Clockmaker (gears that must reach the hands), Stairs of Glass (turn an impossible building), Hands of Fortune (poker hands against a rising target) and The Lost Page (a torn story that is a crossword).
   - **Longer games, since 4.2:** falling blocks, brick wall, bubble cannon, mini golf, rail yard, hold the road (towers), the deep cave (turn by turn), lantern maze, short orders, five dice, lemonade stand, small town, border run and mahjong tiles (every deal can be cleared). Most take four to six minutes.
   - **Logic:** Sudoku (generated with a unique solution, graded by the techniques it needs, from singles to X-wings and Swordfish, with hints that explain the next step), logic grids (zebra, unique solution guaranteed), knights and knaves, Mastermind, Tower of Hanoi, syllogisms, spot the fallacy (46 fallacies), and **24 puzzles from Simon Tatham's Portable Puzzle Collection** (Solo, Keen, Towers, Unequal, Pattern, Loopy, Light Up, Bridges, Net, Tents, Range, Galaxies, Magnets, Signpost, Dominosa, Filling, Palisade, Undead, Mines, Pearl, Tracks, Unruly, Map, Mosaic). Since 2.4 also killer sudoku, star battle, nurikabe, hitori, shikaku, numberlink, battleships, yajilin, heyawake, sokoban, lights out, peg solitaire, river crossings and water jugs.
   - **Math:** mental math sprint, Countdown numbers and the 24 game (a solver proves every puzzle solvable), Fermi estimation (scored on log error), sequences, Kakuro (unique solution), probability intuition (predict, then watch it simulated), orders of magnitude, and "more dots" (number sense). Since 2.4 also 2048, magic squares, number pyramids, broken calculator, percent sprint, fraction duel, prime or not, guess the angle and make change.
@@ -140,7 +141,7 @@ Forty reminds you. It doesn't give medical advice and never works out or changes
 - **Optional API keys** (YouTube Data API, NASA, Anthropic) are encrypted with Windows' own protection (DPAPI through Electron `safeStorage`) and never written to settings or shown again.
 - **On this day**, on the Train page, when online.
 - **Stats that stay on your computer.** Minutes per day (7/30/90 days), streaks, most played, personal bests, the skill radar now vs 30 days ago with each skill's trend, keywords explored over time, reviews due in the next 14 days, recall rate, videos watched, and "thinking without AI" time. Every chart has a table view and keyboard-focusable values. Export everything (cards, reviews and watch list included) to JSON or CSV.
-- **Five themes:** Night, Dusk, Forest and Sand, the same as Focus Point, and Day. On top of that your own colour for each side, background, type, size, corners, spacing and order of the bar, saved as setups. Cards on both Homes, Today, Calendar, Year and Stats can be moved, resized, hidden and added. Contrast is checked by the tests, also for text over glass. The glass has three levels (Full, Balanced, Off) and picks one by itself.
+- **Five themes:** Night, Dusk, Forest and Sand, the same as Focus Point, and Day. On top of that your own colour for each side, background, type, size, corners, spacing and order of the bar, saved as setups. The wallpaper can move, only while you use Forty. Cards on the Homes and most pages can be moved, resized, hidden and added. Contrast is checked by the tests, also for text over glass. The glass has three levels (Full, Balanced, Off) and picks one by itself.
 - **Keyboard first.** Ctrl+K searches, Esc pauses, and every game plays without a mouse.
 - **Private and offline-first.** No accounts, no telemetry. Online sources only enrich: each one can be turned off, there's a full offline mode, and everything fetched is cached so it still works without a connection.
 
@@ -224,7 +225,7 @@ Other scripts:
 | `npm run toast:check` | Press the buttons on a reminder and check what they do (on Windows, through Windows itself) |
 | `npm run a11y:check`, `perf:check` | Accessibility on every page; startup time and idle use |
 | `npm run play:check` | Plays every game with random clicks and keys and looks for errors |
-| `npm run fit:check` | Opens every page and game at two window sizes and checks that nothing scrolls |
+| `npm run fit:check` | Opens every page and game at several window sizes and checks that nothing scrolls or is cut off |
 | `npm run upgrade:check` | Uses the released 1.3.0, then opens the same data with this version |
 | `npm run upgrade:life` | Uses Life in 2.6, 2.11, 3.0 and 3.1, then checks every row is still there in this version |
 
@@ -255,6 +256,7 @@ Then run `npm run keywords:build`. The build fails on duplicate ids, duplicate W
 | Mind: stats, ratings, keywords, sessions, reviews, reminders | `src/main/gym/`, `src/renderer/gym/` |
 | Online sources: base, rate limiter, one file per source | `src/main/gym/providers/` |
 | Games (pure logic in `logic.js`, UI in `index.js`) and shared engines | `src/renderer/gym/games/` |
+| What every game stands on: board, pieces, effects, sounds, materials | `src/renderer/gym/stage/` |
 | Chess Academy: the course as data | `src/renderer/gym/academy/lessons.js` |
 | Optional Claude features | `src/main/gym/ai.js` |
 | Stockfish download and checks | `src/main/gym/engines.js` |

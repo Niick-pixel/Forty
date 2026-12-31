@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { steps, standing, due, payText, plainName, RULES } from '../src/shared/work.js';
+import { steps, standing, due, payText, plainName, nextStep, pressing, fitOf, RULES } from '../src/shared/work.js';
 import { layoutFlow } from '../src/renderer/work/flow.js';
 
 const require = createRequire(import.meta.url);
@@ -101,4 +101,29 @@ test('bringing in a list: shown first, no doubles, and it can be undone', async 
   registerWorkIpc({ ipcMain: { handle: (n, f) => { h[n] = (...a) => f(null, ...a); } }, work: w, net: {}, open: (u) => { opened = u; }, saveCsv: async () => 'x.csv', openCsv: async () => ({ name: 'mine.csv', text: 'Company,Job,Status,Applied on\nFern,Clerk,Applied,2026-03-14\nQuill,Agent,Interview,2026-05-01\nQuill,Agent,Interview,2026-05-01\n' }), safety: () => { safe++; } });
   const p = await h['work:pickCsv'](); assert.deepEqual([p.n, p.same], [1, 2]); assert.equal(w.page().jobs.length, 1, 'nothing yet'); assert.equal(await h['work:importCsv'](), 1); assert.equal(safe, 1, 'a backup first'); assert.equal(await h['work:importCsv'](), 0, 'not twice'); await h['work:undoImport'](); assert.equal(w.page().jobs.length, 1);
   await h['work:openJob'](w.page().jobs[0].id); assert.equal(opened, null, 'no link, nothing opens');
+});
+
+test('the next step: one per job, and what asks for you today comes first', () => {
+  const day = '2026-06-17'; const job = (o) => ({ stage: 'applied', open: true, since: '2026-06-12', talks: [], log: [], quietUntil: null, deadline: null, ...o }); const step = (o) => nextStep(job(o), day, RULES);
+  assert.equal(nextStep(job({ open: false }), day), null, 'nothing once it is over');
+  assert.deepEqual([step({ stage: 'offer', deadline: '2026-06-10' }).on, step({ stage: 'offer', deadline: '2026-06-20' }).on], [null, '2026-06-20'], 'a day that has passed is not named');
+  const talk = step({ stage: 'interview', talks: [{ id: 'a', date: '2026-06-18', time: '09:00', prep: [{ text: 'x', done: false }, { text: 'y', done: true }, { text: 'q', done: false, k: 'ask' }] }] }); assert.deepEqual([talk.kind, talk.days, talk.left], ['talk', 1, 1], 'your questions are not things to prepare');
+  assert.equal(step({ stage: 'saved', deadline: '2026-06-19' }).kind, 'closing'); assert.equal(step({ stage: 'saved' }).kind, 'apply'); assert.equal(step({ stage: 'saved', deadline: '2026-06-01' }).over, true);
+  const wait = step({}); assert.equal(wait.kind, 'wait'); assert.ok(wait.on > day, 'it says when it will ask'); assert.equal(pressing(wait), null);
+  assert.equal(step({ since: '2026-06-01' }).kind, 'followup'); assert.ok(pressing(step({ stage: 'offer' })) < pressing(step({ since: '2026-06-01' })));
+  assert.equal(pressing({ kind: 'closing', days: 6 }), null); assert.equal(pressing({ kind: 'talk', days: 5 }), null); assert.equal(pressing(null), null);
+});
+test('how well you fit: only from your own answers', () => {
+  assert.equal(fitOf([{ have: null }, { have: null }]), null); assert.equal(fitOf([]), null);
+  const f = fitOf([{ have: 'yes' }, { have: 'partly' }, { have: 'no' }, { have: null }]); assert.deepEqual([f.yes, f.partly, f.n], [1, 1, 4]); assert.ok(f.share > .25 && f.share < .5);
+});
+test('what you answered in the form is kept, and known for the next advert', (t) => {
+  const { w } = make(t); const id = w.add({ company: 'A', title: 'x', wants: ['SQL', 'Power BI'], have: { SQL: 'yes', 'Power BI': 'nonsense' } });
+  assert.deepEqual(w.job(id).wants.map((x) => x.have), ['yes', null], 'only the three answers count'); assert.deepEqual(w.known(['Good SQL', 'Juggling']), ['yes', null]); assert.deepEqual(w.known('no list'), []);
+  w.edit(id, { wants: ['SQL', 'Power BI'], have: { SQL: 'partly', 'Power BI': 'no' } }); assert.deepEqual(w.job(id).wants.map((x) => x.have), ['partly', 'no']);
+});
+test('what they asked you comes back before the next interview, and does not count as preparing', (t) => {
+  const { w } = make(t); const a = w.add({ company: 'A', title: 'x' }); const b = w.add({ company: 'B', title: 'y' }); const { id: past } = w.saveTalk(a, { date: '2026-06-10', kind: 'call' }); const { id: next } = w.saveTalk(b, { date: '2026-06-18', kind: 'video' });
+  w.editTalk(past, { prep: [{ text: 'Why us?', k: 'asked' }, { text: 'why us?', k: 'asked' }] }); w.editTalk(next, { prep: [{ text: 'SQL', k: 'answer', note: 'I built two reports' }, { text: 'odd', k: 'made-up' }] });
+  const d = w.talks(); assert.deepEqual(d.asked.map((x) => x.text), ['Why us?'], 'the same question once'); assert.equal(d.next[0].prep[0].note, 'I built two reports'); assert.ok(!d.next[0].prep[1].k);
 });

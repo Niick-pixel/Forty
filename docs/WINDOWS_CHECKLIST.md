@@ -92,4 +92,12 @@ Do this only after A went well, once the new version is released.
 | 41 | Let a medicine ring on both, answer on one | The other one stops by itself a little later |
 | 42 | Switch off the internet on one, change things on both, switch it on again | Both have everything |
 
+## G. New in 6.0
+
+| # | Do this | The goal |
+| --- | --- | --- |
+| 43 | Open Forty for the first time on a day | The logo draws itself, then the check-in. A key skips it. The second time there's no welcome |
+| 44 | Leave Forty open and untouched for a minute, look at Task Manager | The wallpaper stands still; under 1 % processor. While you use it, under 3 % |
+| 45 | Play a board game, change the sound with the bell at the top right | The pieces sound, softly, and *Off* is silent |
+
 Tell me the number and what happened for anything that doesn't match, and I'll fix it.

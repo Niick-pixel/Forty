@@ -1,13 +1,13 @@
 /* The puzzles draw dark ink on a light background, so the canvas is always a soft "paper"
    colour that matches the Forty theme, even in the dark themes. */
-:root { --paper: #dedbeb; --ink: #1b1a24; --chrome: #12131f; --chrome-text: #e8e6f6; --line: rgba(255,255,255,0.12); }
-:root[data-theme="dusk"] { --paper: #eadbe4; --chrome: #1c1426; --chrome-text: #f4e6ef; }
-:root[data-theme="forest"] { --paper: #d7e6dd; --chrome: #0f1a17; --chrome-text: #e2f0e8; }
-:root[data-theme="sand"] { --paper: #f4eee4; --chrome: #f3eee6; --chrome-text: #3b342e; --line: rgba(80,60,40,0.15); }
+:root { --paper: #ece5d3; --ink: #1b1a24; --chrome: #12131f; --chrome-text: #e8e6f6; --line: rgba(255,255,255,0.12); }
+:root[data-theme="dusk"] { --paper: #ece3d6; --chrome: #1c1426; --chrome-text: #f4e6ef; }
+:root[data-theme="forest"] { --paper: #e8e6d4; --chrome: #0f1a17; --chrome-text: #e2f0e8; }
+:root[data-theme="sand"] { --paper: #fbf7ec; --chrome: #f3eee6; --chrome-text: #3b342e; --line: rgba(80,60,40,0.15); }
 
 /* see-through, so the glass behind shows; a frame is only transparent when both colour schemes match */
 :root { color-scheme: dark; }
-:root[data-theme="day"] { --paper: #f7f8fa; --chrome: #e6e9ee; --chrome-text: #1b2230; --line: rgba(30,45,70,0.16); }
+:root[data-theme="day"] { --paper: #fbf7ec; --chrome: #e6e9ee; --chrome-text: #1b2230; --line: rgba(30,45,70,0.16); }
 :root[data-theme="day"], :root[data-theme="sand"] { color-scheme: light; }
 html, body { margin: 0; background: transparent; color: var(--chrome-text);
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-size: 13px; }
@@ -20,10 +20,11 @@ html, body { margin: 0; background: transparent; color: var(--chrome-text);
 #gamemenu button:hover { background: var(--line); }
 #gamemenu button:disabled { opacity: 0.45; cursor: default; }
 #resizable { position: relative; margin: 0 auto; }
-#puzzlecanvas { display: block; width: 100%; font-family: sans-serif; background: var(--paper); border-radius: 10px; outline: none; }
-#puzzlecanvas:focus-visible { box-shadow: 0 0 0 2px #b6a6ff; }
-#statusbar { margin-top: 6px; min-height: 18px; text-align: center; opacity: 0.8; }
-#resizehandle { position: absolute; right: -12px; bottom: 18px; cursor: se-resize; color: var(--chrome-text); opacity: 0.5; }
+body { overflow: hidden; } #puzzle { height: 100vh; display: grid; align-content: center; justify-items: center; }
+#puzzlecanvas { display: block; width: 100%; font-family: sans-serif; background: var(--paper); border-radius: 4px; box-shadow: 0 0 0 12px var(--paper), 0 8px 26px 8px rgb(0 0 0 / .26); outline: none; }
+#puzzlecanvas:focus-visible { outline: 3px solid #8f7df0; outline-offset: 13px; border-radius: 4px; }
+#statusbar { margin-top: 20px; min-height: 18px; text-align: center; opacity: 0.8; }
+#resizehandle { display: none; } .stage #gamemenu { display: none; } .stage #statusbar { font-size: 16px; }
 #apology { text-align: center; padding: 40px; opacity: 0.7; }
 #cover { position: fixed; inset: 0; background: var(--chrome); display: flex; align-items: center; justify-content: center; font-size: 18px; }
 #cover[hidden] { display: none; }

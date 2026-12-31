@@ -8,7 +8,6 @@ import { glassDoctor } from '../ui/liquid/glass.js';
 import { measureFrames, level, applyQuality, resolve } from '../ui/glass/quality.js';
 import { segmented, iconButton, checkCircle, ring, dots, slider, sheet } from '../ui/kit.js';
 import { waterGlass } from '../ui/water.js';
-import { dateHero } from '../life/today.js';
 
 const section = (title, note, ...kids) => h('section', { class: 'dev-sec' }, h('h2', {}, title), note ? h('p', { class: 'muted' }, note) : null, kids);
 const row = (...kids) => h('div', { class: 'row', style: { gap: '14px' } }, kids);
@@ -40,7 +39,6 @@ function sampleDay() {
   const habits = [['Read before bed', [1, 1, 0, 1, 1, 1, 0]], ['No phone at breakfast', [1, 0, 1, 1, 1, 1, 1]], ['Stretch', [0, 0, 1, 1, 0, 1, 0]]];
   const sleep = [6.5, 7.2, 8.1, 5.9, 7.6, 8.3, 7.1];
   return h('div', { class: 'dgrid' },
-    h('div', { style: { gridColumn: '1 / -1' } }, dateHero()),
     tile('Today’s plan', 'plan', h('div', { class: 'dlist' }, plan.map(([t, what, how, done]) => h('label', { class: done ? 'done' : '' }, checkCircle(what, done, (on) => { move.set(on ? 0.75 : 0.6); }), h('span', { class: 'figure' }, t), h('span', {}, what), h('span', { class: 'label' }, how))))),
     tile('Medicine', 'meds', h('div', { class: 'dose taken' }, icon('check'), h('span', { class: 'figure' }, '08:03'), h('span', {}, 'Taken')), h('div', { class: 'dose' }, icon('bell'), h('span', { class: 'figure' }, '20:00'), h('span', {}, 'Sample medicine, 1 tablet'))),
     tile('Water', 'water', h('div', { class: 'row', style: { gap: '18px', flexWrap: 'nowrap' } }, water.el, h('div', {}, count, h('div', { class: 'label', style: { margin: '6px 0 12px' } }, 'of 8 glasses'), h('div', { class: 'row', style: { gap: '6px' } }, iconButton('minus', 'One less glass', () => pour(-1)), iconButton('plus', 'One more glass', () => pour(1)))))),

@@ -12,6 +12,12 @@ const DRINKS = { glassMl: 250, unit: 'glasses', sizes: [{ name: 'Cup', ml: 150 }
 const MOVES = ['Walk', 'Run', 'Gym', 'Bike'];
 const TAGS = ['Outside', 'Friends', 'Family', 'Work', 'Quiet time', 'Moved', 'Ill', 'Slept badly', 'Stress'];
 
+// how an answer of the check-ins reads as a word of the day
+const SAID = {
+  body: { headache: 'Headache', sore: 'Sore', back: 'Back pain', stomach: 'Stomach', cold: 'A cold', allergy: 'Allergy' }, kind: { work: 'Work', free: 'A free day', away: 'On the way', people: 'People', ill: 'Ill' },
+  evening: { people: 'People', work: 'Work', food: 'Good food', outside: 'Outside', quiet: 'Quiet', finished: 'Something finished', learned: 'Learned', laughed: 'Laughed' },
+};
+
 class Body {
   constructor(life, { day, now = Date.now }) { Object.assign(this, { life, db: life.db, day, now }); }
 
@@ -88,6 +94,14 @@ class Body {
 
   tags(from, to) { const out = {}; for (const r of this.#q('SELECT * FROM day_tags WHERE date BETWEEN ? AND ? ORDER BY tag').all(from, to)) (out[r.date] ||= []).push(r.tag); return out; }
 
+  /** The words you gave a day, plus what you tapped in the check-ins: both say what was part of it. */
+  #withAnswers(out, from, to) {
+    for (const r of this.#q("SELECT date, q, v FROM day_answers a WHERE q IN ('body', 'kind', 'evening') AND date BETWEEN ? AND ? AND at = (SELECT max(at) FROM day_answers b WHERE b.date = a.date AND b.q = a.q)").all(from, to)) {
+      for (const x of [JSON.parse(r.v)].flat()) { const word = SAID[r.q][x]; if (word && !out[r.date]?.includes(word)) (out[r.date] ||= []).push(word); }
+    }
+    return out;
+  }
+
   // --- anything you count
 
   #tracker(x) {
@@ -123,7 +137,7 @@ class Body {
   /** What Body shows below that: four weeks of days with their tags and lines, and the whole tag history. */
   page(day) {
     const from = addDays(day, -365); const lines = Object.fromEntries(this.#q('SELECT date, text FROM daily_line WHERE date >= ?').all(addDays(day, -27)).map((r) => [r.date, r.text]));
-    const month = addDays(day, -29); return { lines, tagDays: this.tags(from, day), moveMonth: this.moves(month, day), drinkMonth: this.#q('SELECT at, kind, glasses FROM drinks WHERE date >= ? AND at IS NOT NULL').all(month).map((r) => ({ ...r })) };
+    const month = addDays(day, -29); return { lines, tagDays: this.#withAnswers(this.tags(from, day), from, day), moveMonth: this.moves(month, day), drinkMonth: this.#q('SELECT at, kind, glasses FROM drinks WHERE date >= ? AND at IS NOT NULL').all(month).map((r) => ({ ...r })) };
   }
 }
 

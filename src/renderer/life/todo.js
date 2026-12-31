@@ -4,6 +4,8 @@ import { h, fill, toast, plural } from '../ui/dom.js';
 import { checkCircle, nothing, segmented, pill, iconButton } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { pageHead } from '../ui/board.js';
+import { flip } from '../ui/deck.js';
+import { listShelf } from './again.js';
 import { act, nice, reason, undoToast, howLong } from './forms.js';
 import { todoSheet, editTodo } from './todo-form.js';
 import { dot, marks, moreOf, listOf, listForm, FIRST, LONG } from './todo-more.js';
@@ -19,7 +21,8 @@ export function renderTodo(view, params, tabs) {
   const sort = segmented({ label: 'Sort by', options: [['day', 'By day'], ['list', 'By list'], ['long', 'By length']], value: by, onChange: (v) => { by = v; keep('by', v); clear(); paint(); } });
   // sorting and filtering stay folded away until you want them
   let sorting = kept('sorting', '') === '1'; const sortBtn = h('button', { class: 'btn small', type: 'button', onclick: () => { sorting = !sorting; keep('sorting', sorting ? '1' : ''); if (!sorting) { fits = 0; only = null; } clear(); paint(); } }, icon('sliders'), 'Sort and filter');
-  view.append(h('div', { class: 'life fills todo' }, pageHead('To-do', 'Tick it, tap its name to change it, or drag it to another column.', tabs, h('a', { class: 'btn small', href: '#/life/plan?view=lists' }, icon('list'), 'Lists'), sortBtn, pill('New', () => todoSheet({}), { ic: 'plus' })), filters, cols, bar));
+  const shelf = h('section', { class: 'lists-shelf', 'aria-label': 'Lists you use again' }); let sig = ''; let fly = null;
+  view.append(h('div', { class: 'life fills todo' }, pageHead('To-do', 'Tick it, tap its name to change it, or drag it to another column.', tabs, sortBtn, pill('New', () => todoSheet({}), { ic: 'plus' })), filters, cols, shelf, bar));
 
   // --- rows
   const ref = (r) => ({ kind: r.kind, id: r.id, ...(r.date && { date: r.date }) }); const keyOf = (r) => `${r.kind}:${r.id}${r.date ? `:${r.date}` : ''}`;
@@ -60,10 +63,10 @@ export function renderTodo(view, params, tabs) {
   function grab(r, el, e) {
     if (e.button !== 0 || e.target.closest('input')) return; const [x0, y0] = [e.clientX, e.clientY]; let ghost = null; let over = null;
     const move = (ev) => {
-      if (!ghost) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return; drag = chosen.has(keyOf(r)) ? [...chosen.values()] : [r]; ghost = h('div', { class: 'row-ghost', 'aria-hidden': 'true' }, drag.length > 1 ? plural(drag.length, 'to-do') : r.name); document.body.append(ghost); el.classList.add('lifted-row'); document.body.style.cursor = 'grabbing'; }
-      ghost.style.translate = `${ev.clientX + 10}px ${ev.clientY - 14}px`; const c = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-drop]') || null; if (c !== over) { over?.classList.remove('drop'); over = c; over?.classList.add('drop'); }
+      if (!ghost) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return; drag = chosen.has(keyOf(r)) ? [...chosen.values()] : [r]; const q = el.getBoundingClientRect(); ghost = h('div', { class: 'row-ghost todo-ghost', 'aria-hidden': 'true', style: { width: `${q.width}px` } }, h('i', { class: 'check-look' }), h('span', {}, r.name), drag.length > 1 ? h('b', { class: 'figure' }, String(drag.length)) : null); document.body.append(ghost); cols.classList.add('dragging'); el.classList.add('lifted-row'); document.body.style.cursor = 'grabbing'; }
+      ghost.style.translate = `${ev.clientX - 30}px ${ev.clientY - 22}px`; const c = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-drop]') || null; if (c !== over) { over?.classList.remove('drop'); over = c; over?.classList.add('drop'); }
     };
-    const end = (ok) => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('keydown', esc, true); if (!ghost) return; ghost.remove(); el.classList.remove('lifted-row'); over?.classList.remove('drop'); document.body.style.cursor = ''; el.dataset.dragged = '1'; setTimeout(() => delete el.dataset.dragged, 60); const refs = drag; drag = null; if (ok && over) land(over.dataset.drop, refs); else draw(); };
+    const end = (ok) => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('keydown', esc, true); if (!ghost) return; cols.classList.remove('dragging'); fly = ok && over ? { id: `${r.kind}:${r.id}`, rect: ghost.getBoundingClientRect() } : null; ghost.remove(); el.classList.remove('lifted-row'); over?.classList.remove('drop'); document.body.style.cursor = ''; el.dataset.dragged = '1'; setTimeout(() => delete el.dataset.dragged, 60); const refs = drag; drag = null; if (ok && over) land(over.dataset.drop, refs); else draw(); };
     const up = () => end(true); const esc = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); end(false); } }; addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('keydown', esc, true);
   }
   function land(where, refs) {
@@ -72,11 +75,11 @@ export function renderTodo(view, params, tabs) {
 
   const line = (r) => {
     const l = listOf(d, r.m); const k = keyOf(r); shown.set(k, r); const open = act(() => editTodo(r.kind, r.raw, d));
-    const el = h('div', { class: `item check-row can-move ${r.done ? 'done' : ''}`, 'data-row': k, 'data-pick': '1', onpointerdown: (e) => grab(r, el, e) }, checkCircle(`${r.name}, done`, r.done, tick(r)), l ? dot(l.colour, l.name) : null,
+    const el = h('div', { class: `item check-row can-move ${r.done ? 'done' : ''}`, 'data-row': k, 'data-flip': `${r.kind}:${r.id}`, 'data-pick': '1', onpointerdown: (e) => grab(r, el, e) }, checkCircle(`${r.name}, done`, r.done, tick(r)), l ? dot(l.colour, l.name) : null,
       h('button', { class: 'name', type: 'button', onclick: (e) => { if (el.dataset.dragged) return; if (e.shiftKey || e.ctrlKey || chosen.size) choose(r, e); else open(); }, onkeydown: (e) => { if (e.key === 'x' && !e.ctrlKey) { e.preventDefault(); choose(r, e); } } }, r.name), marks(r.m, { minutes: r.minutes, day: r.stepDay, says: r.says }));
     return el;
   };
-  const card = (name, rows, none, add, drop, head = null) => h('section', { class: 'lg-card todo-card', 'aria-label': name, 'data-drop': drop }, h('header', { class: 'row' }, head, h('h2', { class: 'grow' }, name), rows.length > 5 ? h('span', { class: 'label' }, String(rows.length)) : null, add ? h('button', { class: 'btn small', type: 'button', 'aria-label': `Add to ${name}`, onclick: act(add) }, 'Add') : null), h('div', { class: 'items' }, rows.length ? rows : nothing(none, null, 'list')));
+  const card = (name, rows, none, add, drop, head = null) => h('section', { class: `lg-card todo-card ${rows.length ? '' : 'empty'}`.trim(), 'aria-label': name, 'data-drop': drop }, h('header', { class: 'row' }, head, h('h2', { class: 'grow' }, name), h('span', { class: 'figure todo-n' }, rows.length ? String(rows.length) : ''), add ? h('button', { class: 'btn small', type: 'button', 'aria-label': `Add to ${name}`, onclick: act(add) }, 'Add') : null), h('div', { class: 'items' }, rows.length ? rows : h('p', { class: 'muted small' }, none)));
 
   const LOOK = {
     day: (rows) => { const of = (c) => order(rows.filter((r) => r.col === c)).map(line); const none = (t) => (fits || only ? 'Nothing that fits.' : t);
@@ -93,11 +96,11 @@ export function renderTodo(view, params, tabs) {
       d.lists.map((l) => h('button', { class: 'chip', type: 'button', 'data-k': l.id, 'aria-pressed': String(only === l.id), onclick: () => { only = only === l.id ? null : l.id; clear(); paint(); } }, dot(l.colour), l.name)), h('button', { class: 'chip', type: 'button', 'data-k': 'new', onclick: act(() => listForm()) }, icon('plus'), 'New list'), d.again.map((a) => h('a', { class: 'chip', href: `#/life/plan?view=lists&id=${a.id}` }, icon('list'), `${a.name}, ${a.done} of ${a.total}`)));
     const n = fits ? rows.length : 0; if (fits && !rows.length) filters.append(h('span', { class: 'small muted' }, 'Nothing has a length that short. Give your to-dos a length and they show up here.')); else if (fits) filters.append(h('span', { class: 'small muted', role: 'status' }, `${plural(n, 'thing')} would fit`));
     if (at) filters.querySelector(`[data-k="${CSS.escape(at)}"]`)?.focus();
-    const cards = LOOK[sorting ? by : 'day'](rows).flat().filter(Boolean); cols.className = `todo-cols sort-${sorting ? by : 'day'} n${Math.min(12, cards.length)}`; fill(cols, cards);
+    const cards = LOOK[sorting ? by : 'day'](rows).flat().filter(Boolean); cols.className = `todo-cols sort-${sorting ? by : 'day'} n${Math.min(12, cards.length)}`; const most = Math.max(4, ...cards.map((c) => c.querySelectorAll('.item').length)); cols.style.setProperty('--rows', sorting && by !== 'day' ? 'none' : String(most)); const moved = flip(cols); fill(cols, cards); moved(fly ? { [fly.id]: fly.rect } : {}); fly = null;
     [...cols.querySelectorAll('.items')].forEach((x, i) => { x.scrollTop = tops[i] || 0; }); for (const k of [...chosen.keys()]) if (!shown.has(k)) chosen.delete(k); else chosen.set(k, shown.get(k)); mark();
     if (focus) cols.querySelector(`[data-row="${CSS.escape(focus)}"] ${tag === 'INPUT' ? 'input' : 'button'}`)?.focus({ preventScroll: true });
   }
-  async function draw() { const mine = ++turn; let next; try { next = await life.todo(); } catch (err) { if (!gone) fill(cols, h('p', { class: 'g-msg bad' }, reason(err))); return; } if (gone || mine !== turn) return; d = next; paint(); }
+  async function draw() { const mine = ++turn; let next; try { next = await life.todo(); } catch (err) { if (!gone) fill(cols, h('p', { class: 'g-msg bad' }, reason(err))); return; } if (gone || mine !== turn) return; d = next; paint(); const again = await life.again(); const now = JSON.stringify(again); if (gone || now === sig) return; sig = now; const down = [...shelf.querySelectorAll('[data-scroll]')].map((x) => x.scrollTop); fill(shelf, listShelf(again, () => { sig = ''; draw(); })); [...shelf.querySelectorAll('[data-scroll]')].forEach((x, i) => { x.scrollTop = down[i] || 0; }); }
   const esc = (e) => { if (e.key === 'Escape' && chosen.size && !document.querySelector('dialog[open]')) { e.preventDefault(); clear(); } };
   document.addEventListener('keydown', esc); draw(); const off = window.api.onLifeChanged(draw); const timer = setInterval(draw, 60000);
   return () => { gone = true; off(); clearInterval(timer); document.removeEventListener('keydown', esc); };

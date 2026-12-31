@@ -3,6 +3,7 @@ import { h, add } from './dom.js';
 import { icon } from './icons.js';
 import { floatGlass, SHEET } from './liquid/use.js';
 import { uiSound } from './sounds.js';
+import { grow, lastPress, slide, flyToDone } from './moves.js';
 
 /** Moves a .thumb under the active child. Call again when the choice or the size changes. */
 export function slideThumb(box, thumb, active) {
@@ -54,17 +55,20 @@ const columns = (n, most) => { if (n <= most) return n; for (let c = most; c >= 
  * cols: how many fit next to each other. The last one fills up its row, so there's never a hole.
  */
 export function choices({ label, options, value = null, onChange, many = false, clear = false, cols = 5, cls = '' }) {
-  const radio = !many && !clear; const box = h('div', { class: `choices ${cls}`.trim(), role: radio ? 'radiogroup' : 'group', 'aria-label': label }); let list = [];
+  const radio = !many && !clear; const box = h('div', { class: `choices ${many ? 'many' : ''} ${cls}`.replace(/ +/g, ' ').trim(), role: radio ? 'radiogroup' : 'group', 'aria-label': label }); let list = [];
   const has = (v) => (many ? value.has(v) : value === v);
-  const paint = () => list.forEach(([v], i) => { const b = box.children[i]; b.setAttribute(radio ? 'aria-checked' : 'aria-pressed', String(has(v))); if (radio) b.tabIndex = has(v) || (i === 0 && !list.some(([x]) => has(x))) ? 0 : -1; });
-  const pick = (v) => { if (many) { if (!value.delete(v)) value.add(v); } else value = clear && value === v ? null : v; paint(); onChange?.(value, v); };
+  const paint = () => list.forEach(([v], i) => { const b = box.children[i]; b.setAttribute(radio ? 'aria-checked' : 'aria-pressed', String(has(v))); if (radio) b.tabIndex = has(v) || (i === 0 && !list.some(([x]) => has(x))) ? 0 : -1;
+    if (many) { const c = Number(box.style.getPropertyValue('--cols')); b.classList.toggle('on-left', has(v) && i % c > 0 && has(list[i - 1][0])); b.classList.toggle('on-right', has(v) && i % c < c - 1 && Boolean(list[i + 1]) && has(list[i + 1][0])); } });
+  const pick = (v) => { const was = many ? null : box.children[list.findIndex(([x]) => has(x))]; if (many) { if (!value.delete(v)) value.add(v); } else value = clear && value === v ? null : v; paint(); if (was && value !== null) slide(was, box.children[list.findIndex(([x]) => has(x))]); onChange?.(value, v); };
   box.fill = (xs, now) => {
     const at = [...box.children].indexOf(document.activeElement); list = xs; if (now !== undefined) value = now; const c = columns(xs.length, cols); const over = (c - (xs.length % c)) % c;
     box.style.setProperty('--cols', c);
-    box.replaceChildren(...xs.map(([v, text, ic], i) => h('button', { type: 'button', role: radio ? 'radio' : null, style: over && i === xs.length - 1 ? { gridColumn: `span ${over + 1}` } : null, onclick: () => pick(v) }, ic ? icon(ic) : null, h('span', {}, text)))); paint();
+    box.replaceChildren(...xs.map(([v, text, ic], i) => h('button', { type: 'button', role: radio ? 'radio' : null, style: over && i === xs.length - 1 ? { gridColumn: `span ${over + 1}` } : null, onclick: () => pick(v) }, typeof ic === 'function' ? ic() : ic ? icon(ic) : null, h('span', {}, text)))); paint();
     if (at >= 0) box.children[Math.min(at, xs.length - 1)]?.focus();
   };
   if (radio) box.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const i = (list.findIndex(([v]) => has(v)) + d + list.length) % list.length; pick(list[i][0]); box.children[i].focus(); });
+  /** A dashed outline and the word: what would fit. It's never chosen for you. */
+  box.suggest = (v) => list.forEach(([x], i) => box.children[i].classList.toggle('hinted', v !== null && x === v && !has(x) && (many || value === null || value === undefined)));
   Object.defineProperty(box, 'value', { get: () => value, set: (v) => { value = v; paint(); } });
   box.fill(options); return box;
 }
@@ -75,7 +79,7 @@ export const iconButton = (name, label, onclick, attrs = {}) => h('button', { cl
 export const pill = (label, onclick, { cls = '', ic = null, ...attrs } = {}) => h('button', { class: `btn small ${cls}`.trim(), type: 'button', onclick, ...attrs }, ic ? icon(ic) : null, label);
 
 /** still: no movement and no sound, for medicine. */
-export const checkCircle = (label, checked, onchange, { still = false } = {}) => h('input', { type: 'checkbox', class: `check ${still ? 'still' : ''}`, 'aria-label': label, checked: Boolean(checked), onchange: (e) => { if (e.target.checked && !still) { e.target.classList.add('drawn'); uiSound('tick'); } onchange?.(e.target.checked); } });
+export const checkCircle = (label, checked, onchange, { still = false } = {}) => h('input', { type: 'checkbox', class: `check ${still ? 'still' : ''}`, 'aria-label': label, checked: Boolean(checked), onchange: (e) => { if (e.target.checked && !still) { e.target.classList.add('drawn'); uiSound('tick'); flyToDone(e.target); } onchange?.(e.target.checked); } });
 
 /** A progress ring. ring.set(0..1) animates it. */
 export function ring(value, label, ...inside) {
@@ -116,12 +120,15 @@ export function sheet(build, { cls = '', label } = {}) {
     const el = h('dialog', { class: `sheet lg-sheet ${cls}`.trim(), 'aria-label': label });
     const close = (value) => { result = value; el.close(); };
     let result;
+    let fold = null; const from = lastPress();
     add(el, build(close));
+    const shut = el.close.bind(el); el.close = (v) => { if (el.open) fold?.(); shut(v); };
+    el.addEventListener('cancel', () => fold?.());
     el.addEventListener('close', () => { g.destroy(); el.remove(); done(result); });
     el.addEventListener('pointerdown', (e) => { if (e.target === el) { const r = el.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close(); } });
     document.body.append(el);
     el.showModal();
-    const g = floatGlass(el, SHEET); g.appear();
+    const g = floatGlass(el, SHEET); fold = grow(el, from); if (!fold) g.appear();
   });
 }
 

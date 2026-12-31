@@ -19,7 +19,7 @@ export function start(root, ctx) {
   const cells = Array.from({ length: 9 }, () => h('div', { class: 'nback-cell' }));
   const posBtn = h('button', { class: 'btn', type: 'button', onclick: () => press('pos') }, 'A · Position');
   const letBtn = h('button', { class: 'btn', type: 'button', onclick: () => press('let') }, 'L · Letter');
-  const progress = h('div', { class: 'g-tally muted' });
+  const progress = h('div', { class: 'tr-bar', role: 'img' }, responses.map(() => h('i')));
   root.append(h('div', { class: 'g-center' },
     h('p', { class: 'muted' }, `${round.n}-back: press when the position or the letter matches the one from ${round.n} step${round.n > 1 ? 's' : ''} ago.`),
     h('div', { class: 'nback-grid', 'aria-hidden': 'true' }, cells),
@@ -54,9 +54,9 @@ export function start(root, ctx) {
     posBtn.classList.remove('hit', 'miss', 'pressed');
     letBtn.classList.remove('hit', 'miss', 'pressed');
     const cell = cells[round.positions[i]];
-    cell.classList.add('on');
+    cell.classList.add('on'); ctx.stage?.sound('tap', { note: round.positions[i], gain: 0.6 });
     cell.textContent = LETTERS[round.letters[i]];
-    progress.textContent = `${i + 1} / ${round.trials}`;
+    progress.setAttribute('aria-label', `${i + 1} of ${round.trials}`); [...progress.children].forEach((x, k) => { x.className = k < i ? 'past' : k === i ? 'now' : ''; });
     trialStart = performance.now();
     later(() => { cell.classList.remove('on'); cell.textContent = ''; }, SHOW_MS);
     later(() => {
@@ -67,9 +67,8 @@ export function start(root, ctx) {
   }
 
   function finish() {
-    done = true;
-    const r = scoreRound(round, responses, ctx.difficulty);
-    ctx.onFinish({ score: r.score, accuracy: r.accuracy, performance: r.performance, timeMs: Math.round(activeMs), difficulty: ctx.difficulty });
+    done = true; const r = scoreRound(round, responses, ctx.difficulty);
+    ctx.stage?.celebrate(r.performance >= 0.6); ctx.onFinish({ score: r.score, accuracy: r.accuracy, performance: r.performance, timeMs: Math.round(activeMs), difficulty: ctx.difficulty });
   }
 
   function onKey(e) {

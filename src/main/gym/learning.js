@@ -114,10 +114,22 @@ class Learning {
   }
 
   deleteCard(id) {
-    const before = this.cards.length;
+    const before = this.cards.length; const i = this.cards.findIndex((c) => c.id === id);
+    if (i >= 0) this.gone = { i, card: this.cards[i] };
     this.cards = this.cards.filter((c) => c.id !== id);
     if (this.cards.length !== before) this.saveCards();
     return before !== this.cards.length;
+  }
+
+  /** Undo for the card that was deleted last: back in its place, with its dates. */
+  undeleteCard(id) {
+    if (this.gone?.card.id !== id || this.cards.some((c) => c.id === id)) return false;
+    this.cards.splice(this.gone.i, 0, this.gone.card); this.gone = null; this.saveCards(); return true;
+  }
+
+  editCard(id, front, back) {
+    const c = this.cards.find((x) => x.id === id); if (!c) throw new Error('No such card'); if (!front.trim() || !back.trim()) throw new Error('A card needs a question and an answer');
+    c.front = front.trim(); c.back = back.trim(); this.saveCards(); return true;
   }
 
   cardCount() {

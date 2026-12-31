@@ -6,7 +6,7 @@ const reason = (err) => String(err?.message || err).replace(/^Error invoking rem
 const niceDate = (d) => new Date(`${d}T12:00`).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
 const KIND = { auto: 'Automatic', manual: 'Made by you', before: 'Before a change', first: 'Before 2.0' };
 
-const ask = (title, text, yes, cls = 'primary') => sheet((close) => [
+export const ask = (title, text, yes, cls = 'primary') => sheet((close) => [
   h('h2', {}, title), [].concat(text).map((t) => h('p', { class: 'muted' }, t)),
   h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close(false) }, 'Cancel'), h('button', { class: `btn ${cls}`, type: 'button', onclick: () => close(true) }, yes)),
 ], { label: title });
@@ -72,7 +72,7 @@ export async function dataSection(field) {
   async function draw() {
     const d = await window.api.dataStatus();
     const last = d.backups[0];
-    fill(box,
+    fill(box, h('h3', {}, 'Backups and moving'),
       d.lifeOpen ? null : h('p', { class: 'g-msg bad' }, `The Life database isn’t open: ${d.lifeError}`),
       field('Backups', last ? `Made every day, 14 kept. Last: ${niceDate(last.date)}, ${last.time}.` : 'Made every day, 14 kept. None yet.',
         h('div', { class: 'row' }, button('Back up now', async () => { await window.api.backupNow(); toast('Backed up.'); await draw(); }), d.backups.length ? button('Restore…', () => chooseBackup(d.backups)) : null)),

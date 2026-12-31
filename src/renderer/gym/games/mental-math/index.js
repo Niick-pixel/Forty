@@ -1,5 +1,6 @@
 import { meta, genProblem, SPRINT_MS, scoreRound } from './logic.js';
 import { h } from '../../../ui/dom.js';
+import { keypad, NUMBERS } from '../_engine/pad.js';
 
 export { meta };
 
@@ -13,11 +14,12 @@ export function start(root, ctx) {
   let problem = null;
   let raf = 0;
 
+  const sound = (...a) => ctx.stage?.sound(...a); let run = 0;
   const fill = h('div', { class: 'g-timefill' });
   const question = h('div', { class: 'g-big', 'aria-live': 'polite' });
   const input = h('input', { type: 'text', inputmode: 'numeric', class: 'g-answer', autocomplete: 'off', 'aria-label': 'Your answer' });
   const tally = h('div', { class: 'g-tally muted' });
-  root.append(h('div', { class: 'g-center' }, h('div', { class: 'g-timebar' }, fill), question, input, tally));
+  root.append(h('div', { class: 'g-center' }, h('div', { class: 'g-timebar' }, fill), h('div', { class: 'mm' }, h('div', { class: 'mm-ask' }, question, input, tally), keypad(input, NUMBERS, { sound }))));
 
   const next = () => {
     problem = genProblem(ctx.rng, ctx.difficulty);
@@ -32,7 +34,7 @@ export function start(root, ctx) {
     const raw = input.value.trim().replace(',', '.');
     const ok = raw !== '' && Number(raw) === problem.answer;
     attempted += 1;
-    if (ok) correct += 1;
+    if (ok) correct += 1; run = ok ? run + 1 : 0; sound(ok ? 'note' : 'no', { note: Math.min(9, run) }); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) question.animate([{ opacity: 0, translate: '0 24px' }, { opacity: 1, translate: '0 0' }], { duration: 170, easing: 'ease-out' });
     input.classList.remove('ok', 'bad');
     void input.offsetWidth; // restart the flash
     input.classList.add(ok ? 'ok' : 'bad');
@@ -44,7 +46,7 @@ export function start(root, ctx) {
   const finish = () => {
     done = true;
     cancelAnimationFrame(raf);
-    input.disabled = true;
+    input.disabled = true; ctx.stage?.celebrate(attempted > 0 && correct / attempted >= 0.6);
     ctx.onFinish({ ...scoreRound({ correct, attempted, difficulty: ctx.difficulty }), timeMs: SPRINT_MS, difficulty: ctx.difficulty });
   };
 

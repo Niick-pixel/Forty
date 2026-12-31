@@ -10,7 +10,7 @@ const OLD = {
   '#/play/stroop?d=4&seed=k9x2mf': '/gym/play/stroop?d=4&seed=k9x2mf', '#/chess': '/gym/chess', '#/chess/mate-in-2': '/gym/chess/mate-in-2',
   '#/keywords': '/gym/learn/keywords', '#/keyword/entropy': '/gym/learn/keyword/entropy', '#/map': '/gym/learn/map',
   '#/watch': '/gym/learn/watch', '#/watch?tab=latest': '/gym/learn/watch?tab=latest', '#/watch/recall/youtube%3Aabc': '/gym/learn/watch/recall/youtube%3Aabc',
-  '#/learned': '/gym/learn/learned', '#/review': '/gym/review', '#/cards': '/gym/review/cards', '#/stats': '/gym/stats',
+  '#/learned': '/gym/learn/keywords?show=mine', '#/review': '/gym/learn/cards', '#/cards': '/gym/learn/cards', '#/stats': '/gym/stats',
   '#/settings': '/settings', '#/licenses': '/licenses', '#/whats-new': '/whats-new',
 };
 

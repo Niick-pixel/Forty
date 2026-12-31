@@ -11,7 +11,7 @@ const life = window.api.life;
 const monthName = (m) => new Date(`${m}-15T12:00`).toLocaleDateString('en', { month: 'long' });
 
 export async function renderGoal(view, params) {
-  const id = params.id; const page = h('div', { class: 'life goal-page' }); view.append(page); let gone = false; let sig = ''; const open = new Set(); const num = { edit: false, log: false };
+  const id = params.id; const page = h('div', { class: 'life goal-page fills' }); view.append(page); let gone = false; let sig = ''; const open = new Set(); const num = { edit: false, log: false };
   const redraw = () => { sig = ''; draw(true); }; const toWeek = (s, day) => act(async () => { await life.scheduleStep(s.id, day); toast(`In your week: ${nice(day)}. Ticking it there finishes this stop.`, 4000); })();
   const adder = (d, period, parentId, text) => { const i = h('input', { type: 'text', placeholder: text, 'aria-label': `${text}, ${parentId ? `week of ${nice(period)}` : monthName(period)}`, maxlength: 200, 'data-key': `${parentId || ''}${period}` });
     return h('form', { class: 'quick', onsubmit: act(async (e) => { e.preventDefault(); const t = i.value.trim(); if (!t) return; i.value = ''; if (parentId) open.add(parentId); await life.addStep(id, { title: t, period, parentId }); }) }, i, h('button', { class: 'btn small', type: 'submit' }, 'Add')); };

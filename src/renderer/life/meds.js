@@ -1,6 +1,8 @@
 // Meds: what you take and when, today's doses, the full history, and proof that the alarm works.
 import { h, fill, toast, plural } from '../ui/dom.js';
 import { sheet, choices, nothing, segmented } from '../ui/kit.js';
+import { pageHead, toolbar } from '../ui/board.js';
+import { addDays } from '../../shared/recurrence.js';
 import { icon } from '../ui/icons.js';
 import { undoToast } from './forms.js';
 import { describeRule } from '../../shared/recurrence.js';
@@ -32,16 +34,18 @@ function editMedicine(page, m, { unsure = [] } = {}) {
   const field = (label, control, hint) => h('label', { class: 'f' }, h('span', {}, label), control, hint ? h('small', { class: 'muted' }, hint) : null);
   const text = (value, attrs) => h('input', { type: 'text', value: value ?? '', autocomplete: 'off', ...attrs });
   const num = (value, attrs) => h('input', { type: 'number', value: value ?? '', ...attrs });
-  const pick = (list, value) => h('select', {}, h('option', { value: '' }, 'Not set'), list.map((x) => h('option', { value: x, selected: x === value }, x[0].toUpperCase() + x.slice(1))));
+  const upper = (x) => x[0].toUpperCase() + x.slice(1); const look = h('span', { 'aria-hidden': 'true' }); const drawLook = () => { look.className = `pill large ${f.shape.value || 'round'}`; look.style.background = HEX[f.colour.value] || 'var(--accent)'; };
+  const pick = (label, list, value, face, cols) => choices({ label, clear: true, cols, value: value ?? null, options: list.map((x) => [x, face(x)]), onChange: () => drawLook() });
   const f = {
     name: text(m?.name, { maxlength: 80, required: true, autofocus: true }), strength: text(m?.strength, { maxlength: 40, placeholder: '50 mg' }),
     amount: text(s.amount, { maxlength: 80, placeholder: '1 tablet' }), instructions: text(s.instructions, { maxlength: 120, placeholder: 'with food' }),
-    colour: pick(page.colours, m?.colour), shape: pick(page.shapes, m?.shape), notes: h('textarea', { maxlength: 2000 }, m?.notes || ''),
+    colour: pick('Colour', page.colours, m?.colour, (x) => h('span', { class: 'swatch-name' }, h('i', { style: { background: HEX[x] } }), upper(x)), 4), shape: pick('Shape', page.shapes, m?.shape, (x) => h('span', { class: 'swatch-name' }, h('i', { class: `pill ${x}`, style: { background: 'var(--muted)' } }), upper(x)), 3), notes: h('textarea', { maxlength: 2000 }, m?.notes || ''),
     stock: num(m?.stockLeft, { min: 0, step: 'any' }), refill_at: num(m?.refill_at, { min: 0, step: 'any' }),
     valid_from: h('input', { type: 'date', value: s.valid_from || today() }), valid_to: h('input', { type: 'date', value: s.valid_to || '' }),
     n: num(s.n ?? 2, { min: 2, max: 90 }), hours: num(s.hours ?? 8, { min: 1, max: 72 }), first: h('input', { type: 'time', value: s.first || '08:00' }),
     on: num(s.on ?? 21, { min: 1, max: 90 }), off: num(s.off ?? 7, { min: 1, max: 90 }), gap: num(s.min_gap_min ? s.min_gap_min / 60 : '', { min: 0.5, max: 168, step: 0.5 }),
   };
+  const units = h('div', { class: 'choices unit-pick', role: 'group', 'aria-label': 'What is one dose?', style: { '--cols': '6' } }, ['tablet', 'capsule', 'ml', 'drop', 'puff', 'sachet'].map((u) => h('button', { type: 'button', title: `One dose is counted in ${u === 'ml' ? 'millilitres' : `${u}s`}`, onclick: () => { const n = f.amount.value.match(/[\d.,/½¼¾]+/)?.[0] || '1'; f.amount.value = `${n} ${u}${u === 'ml' || ['1', '½', '¼', '¾'].includes(n) ? '' : 's'}`; } }, upper(u))));
   let times = [...(s.times || (s.kind ? [] : ['08:00']))]; const days = new Set(s.days || [1, 2, 3, 4, 5]);
   const timeBox = h('div', { class: 'time-list' });
   const drawTimes = () => fill(timeBox, times.map((t, i) => h('span', { class: 'row', style: { gap: '2px' } },
@@ -62,7 +66,7 @@ function editMedicine(page, m, { unsure = [] } = {}) {
       ['daily', 'weekdays', 'every_n_days', 'cycle'].includes(k) ? timeBox : null);
   };
   drawKind();
-  const msg = h('p', { class: 'g-msg bad', role: 'alert', hidden: true });
+  drawLook(); const msg = h('p', { class: 'g-msg bad', role: 'alert', hidden: true });
   const draft = !m?.id || m.status === 'draft';
   return sheet((close) => {
     const save = (active) => async (e) => {
@@ -70,7 +74,7 @@ function editMedicine(page, m, { unsure = [] } = {}) {
       try {
         const k = kind.value;
         await api.save({
-          id: m?.id, active, name: f.name.value, strength: f.strength.value, colour: f.colour.value, shape: f.shape.value, notes: f.notes.value, stock: f.stock.value, refill_at: f.refill_at.value,
+          id: m?.id, active, name: f.name.value, strength: f.strength.value, colour: f.colour.value || '', shape: f.shape.value || '', notes: f.notes.value, stock: f.stock.value, refill_at: f.refill_at.value,
           schedule: { kind: k, times, days: [...days], n: Number(f.n.value), hours: Number(f.hours.value), first: f.first.value, on: Number(f.on.value), off: Number(f.off.value), amount: f.amount.value, instructions: f.instructions.value, valid_from: f.valid_from.value, valid_to: f.valid_to.value || null, min_gap_min: k === 'as_needed' && f.gap.value ? Math.round(Number(f.gap.value) * 60) : null },
         });
         close(true);
@@ -79,11 +83,12 @@ function editMedicine(page, m, { unsure = [] } = {}) {
     return h('form', { class: 'med-form', onsubmit: save(draft || m.status === 'active') },
       h('h2', {}, m?.id ? (draft ? 'Check this draft' : 'Change this medicine') : 'Add a medicine'),
       unsure.length ? h('p', { class: 'g-msg' }, `Please check: ${unsure.join(' ')}`) : null,
-      h('div', { class: 'two' }, field('Name', f.name), field('Strength', f.strength), field('One dose is', f.amount, noUnit(s.amount) ? `${s.amount.trim()} of what? Write it out, like “${s.amount.trim()} capsules”.` : null), field('How to take it', f.instructions)),
+      h('div', { class: 'two' }, field('Name', f.name), field('Strength', f.strength), field('One dose is', f.amount, noUnit(s.amount) ? `${s.amount.trim()} of what? Write it out, like “${s.amount.trim()} capsules”.` : null), field('How to take it', f.instructions)), units,
       h('div', { class: 'f' }, h('span', {}, 'How often'), kind), more,
       h('div', { class: 'two' }, field('From', f.valid_from), field('Until (optional)', f.valid_to)),
       h('details', {}, h('summary', {}, 'Looks, stock and notes'),
-        h('div', { class: 'two' }, field('Colour', f.colour), field('Shape', f.shape), field('How many you have', f.stock), field('Warn me when this many are left', f.refill_at)), field('Notes', f.notes)),
+        h('div', { class: 'med-look' }, look, h('div', {}, h('div', { class: 'f' }, h('span', {}, 'Colour'), f.colour), h('div', { class: 'f' }, h('span', {}, 'Shape'), f.shape))),
+        h('div', { class: 'two' }, field('How many you have', f.stock), field('Warn me when this many are left', f.refill_at)), field('Notes', f.notes)),
       msg,
       h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'),
         draft ? h('button', { class: 'btn', type: 'button', onclick: save(false) }, 'Keep as a draft') : null,
@@ -100,7 +105,7 @@ export async function addTyped(page, text) {
   return editMedicine(page, { name: x.name, strength: x.strength, schedule: { kind, times: x.times.length ? x.times : ['08:00'], days: rule?.days, n: rule?.every, hours: rule?.every, first: x.times[0], amount: x.amount, instructions: x.instructions, valid_from: r.date, valid_to: r.until } }, { unsure: [...r.unsure, ...(rule ? [] : ['How often?'])] });
 }
 
-const pill = (m) => h('span', { class: `pill ${m.shape || 'round'}`, style: { background: HEX[m.colour] || 'var(--accent)' }, 'aria-hidden': 'true' });
+const pill = (m) => h('span', { class: `pill large ${m.shape || 'round'}`, style: { background: HEX[m.colour] || 'var(--accent)' }, 'aria-hidden': 'true' });
 
 function medicineCard(m, page, redraw) {
   const status = (to, title, detail, yes) => act(async () => {
@@ -115,6 +120,7 @@ function medicineCard(m, page, redraw) {
     h('p', { style: { margin: '10px 0 2px' } }, howOften(m.schedule), m.schedule.valid_to ? `, until ${new Date(`${m.schedule.valid_to}T12:00`).toLocaleDateString('en', { day: 'numeric', month: 'long' })}` : ''),
     h('p', { class: 'small muted', style: { margin: 0 } }, [m.next ? `Next ${dayAnd(m.next.at)}` : null, m.last?.type === 'taken' ? `last taken ${dayAnd(m.last.takenAt)}` : null].filter(Boolean).join(' · ')),
     m.stockLeft !== null ? h('p', { class: 'small', style: { margin: '4px 0 0', color: m.refill ? 'var(--warn)' : null } }, m.refill ? `Time to refill: ${m.stockLeft} left` : `${m.stockLeft} left`, m.lasts ? `. ${lastsText(m)}` : null, m.lasts ? h('button', { class: 'btn small ghost', type: 'button', style: { marginLeft: '6px' }, onclick: act(async () => { const id = await window.api.life.addItem(`Refill ${m.name}`); undoToast('On your to-do list.', () => window.api.life.removeItem(id)); }) }, 'Add “refill” to my to-dos') : null) : null,
+    m.stockLeft !== null && m.refill_at ? h('div', { class: 'meter', style: { marginTop: '8px' }, role: 'img', 'aria-label': `${m.stockLeft} left` }, h('div', { style: { width: `${Math.min(100, (m.stockLeft / Math.max(m.refill_at * 4, 1)) * 100)}%`, background: m.refill ? 'var(--warn)' : null } })) : null,
     m.notes ? h('p', { class: 'small muted', style: { margin: '6px 0 0', whiteSpace: 'pre-wrap' } }, m.notes) : null,
     h('div', { class: 'row', style: { marginTop: '12px' } },
       m.status === 'draft' ? [h('button', { class: 'btn small primary', type: 'button', onclick: edit }, 'Check and start'), h('button', { class: 'btn small', type: 'button', onclick: act(async () => { await api.removeDraft(m.id); redraw(); }) }, 'Delete draft')] : [
@@ -157,7 +163,7 @@ async function healthPanel(box, page, redraw) {
       }) }, 'Ring a test alarm')),
     x.startsWithWindows === null ? null : row(x.startsWithWindows, 'Starts with Windows', x.startsWithWindows ? 'Yes. After a restart it rings once you sign in.' : x.packaged ? 'No. After a restart nothing rings until you open Forty. You can turn it on in Settings.' : 'This is the Preview, which doesn’t start with Windows.'),
     page.isWindows ? row(s.volumeAssist ? true : null, 'If Windows is muted or low', s.volumeAssist ? `After 3 minutes the volume rises slowly to ${s.volumeCap} %, then goes back. Never on headphones.` : 'Forty can’t be heard. You get a warning 5 minutes before a dose. It can also raise the volume for you after 3 minutes.',
-      s.volumeAssist ? h('select', { 'aria-label': 'Highest volume', onchange: (e) => set({ volumeCap: Number(e.target.value) })() }, [40, 50, 60, 70, 80, 100].map((v) => h('option', { value: v, selected: v === s.volumeCap }, `Up to ${v} %`))) : null,
+      s.volumeAssist ? segmented({ label: 'Highest volume', value: String(s.volumeCap), options: [40, 50, 60, 70, 80, 100].map((v) => [String(v), `${v} %`]), onChange: (v) => set({ volumeCap: Number(v) })() }) : null,
       h('input', { type: 'checkbox', class: 'switch', 'aria-label': 'Raise the volume', checked: s.volumeAssist, onchange: (e) => set({ volumeAssist: e.target.checked })() })) : null,
     page.isWindows ? row(x.wakeTest?.ok ?? null, 'If the PC sleeps', x.wakeTest?.text ? `${x.wakeTest.text} Tested ${dayAnd(x.wakeTest.at)}.` : s.wake ? 'Windows is asked to wake up before each dose. Not tested yet.' : 'Nothing can ring while the PC sleeps. Windows can be asked to wake it, but many newer laptops ignore that, so test it.',
       h('button', { class: 'btn small', type: 'button', onclick: act(async () => {
@@ -167,9 +173,10 @@ async function healthPanel(box, page, redraw) {
     phoneRow(row, x.phone, redraw),
     h('div', { class: 'health' }, h('div', { style: { flex: 1 } }, h('div', {}, 'A calm bell first'), h('div', { class: 'small muted' }, s.bellMin ? `A soft bell for 8 seconds and a notification. The alarm only comes if you haven’t answered after ${plural(s.bellMin, 'minute')}.` : 'Off. The alarm window opens the moment a dose is due.')),
       s.bellMin ? h('button', { class: 'btn small', type: 'button', onclick: act(() => api.hearBell()) }, 'Hear it') : null,
-      h('select', { 'aria-label': 'Minutes between the bell and the alarm', onchange: (e) => set({ bellMin: Number(e.target.value) })() }, [0, 2, 5, 10, 15].map((v) => h('option', { value: v, selected: v === s.bellMin }, v ? `${v} min` : 'Off')))),
+      segmented({ label: 'Minutes between the bell and the alarm', value: String(s.bellMin), options: [0, 2, 5, 10, 15].map((v) => [String(v), v ? `${v} min` : 'Off']), onChange: (v) => set({ bellMin: Number(v) })() })),
     h('div', { class: 'health' }, h('div', { style: { flex: 1 } }, h('div', {}, 'Snoozes for each dose'), h('div', { class: 'small muted' }, 'After these you can only make it quiet for 2 minutes at a time.')),
-      h('select', { 'aria-label': 'Snoozes for each dose', onchange: (e) => set({ maxSnoozes: Number(e.target.value) })() }, [0, 1, 2, 3, 4, 5].map((v) => h('option', { value: v, selected: v === s.maxSnoozes }, String(v))))));
+      segmented({ label: 'Snoozes for each dose', value: String(s.maxSnoozes), options: [0, 1, 2, 3, 4, 5].map((v) => [String(v), String(v)]), onChange: (v) => set({ maxSnoozes: Number(v) })() })),
+    h('p', { class: 'small muted med-advice' }, 'Forty reminds you. It doesn’t give medical advice, and never works out or changes a dose.'));
 }
 
 async function historyList(box, redraw) {
@@ -195,17 +202,33 @@ async function pauseAll(page, redraw) {
   if (until) { await api.pauseUntil(until); redraw(); }
 }
 
+/** Today's doses on a line from morning to night, with now on it. */
+function dayLine(p) {
+  if (!p.today.length) return null; const min = (ms) => { const q = new Date(ms); return q.getHours() * 60 + q.getMinutes(); }; const x = (m) => Math.max(0, Math.min(100, ((m - 300) / 1140) * 100)); const now = min(Date.now()); // 05:00 to midnight
+  return h('div', { class: 'dose-track', 'aria-hidden': 'true' }, h('div', { class: 'track' }, h('i', { class: 'past', style: { width: `${x(now)}%` } }), h('i', { class: 'now', style: { left: `${x(now)}%` } }), p.today.map((d) => h('b', { class: d.answer ? d.answer.type : p.open.includes(d.key) ? 'waiting' : '', style: { left: `${x(min(d.at))}%` } }))), h('div', { class: 'ends' }, [6, 9, 12, 15, 18, 21, 24].map((q) => h('span', { style: { left: `${x(q * 60)}%` } }, q === 24 ? '24' : `${q}:00`))));
+}
+
+/** The last 28 days, one row for each medicine: how each day went at its weakest. */
+async function fourWeeks(box, p) {
+  const now = today(); const from = addDays(now, -27); const months = [...new Set([from.slice(0, 7), now.slice(0, 7)])]; const days = Object.assign({}, ...(await Promise.all(months.map((m) => api.month(m)))).map((m) => m.days));
+  const list = p.medicines.filter((m) => m.status === 'active' || m.status === 'paused'); const all = Array.from({ length: 28 }, (_, i) => addDays(from, i)); const worst = ['missed', 'skipped', 'late', 'open', 'ahead', 'taken']; const HOW = { taken: 'taken', late: 'more than an hour late', skipped: 'skipped', missed: 'no answer', open: 'still open', ahead: 'to come' };
+  const doses = all.flatMap((q) => days[q] || []).filter((x) => ['taken', 'late', 'skipped', 'missed'].includes(x.how)); const good = doses.filter((x) => x.how === 'taken').length;
+  fill(box, h('div', { class: 'row' }, h('h2', { class: 'grow', style: { margin: 0 } }, 'The last four weeks'), doses.length ? h('span', { class: 'label' }, `${good} of ${plural(doses.length, 'dose')} on time`) : null, h('a', { class: 'btn small', href: '#/life/meds?view=month' }, 'Month')),
+    list.length ? h('div', { class: 'four-weeks scroll-in' }, list.map((m) => h('div', { class: 'fw-row' }, h('b', {}, m.name), h('div', { class: 'fw-days', role: 'img', 'aria-label': `${m.name}, 28 days` }, all.map((q) => { const mine = (days[q] || []).filter((x) => x.name === m.name); const how = worst.find((w) => mine.some((x) => x.how === w)); return h('i', { class: `${how || 'none'} ${q === now ? 'today' : ''}`.trim(), title: `${new Date(`${q}T12:00`).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short' })}: ${how ? HOW[how] : 'no dose'}` }); }))))) : nothing('One row for each medicine, one square for each day.', null, 'heat'),
+    list.length ? h('div', { class: 'how-key' }, ['taken', 'late', 'skipped', 'missed'].map((w) => h('span', {}, h('i', { class: `fw ${w}` }), HOW[w][0].toUpperCase() + HOW[w].slice(1)))) : null);
+}
+
 export async function renderMeds(view, params) {
   const at = params?.get('view'); const tabs = segmented({ label: 'Show', options: [['', 'Medicines'], ['month', 'Month'], ['doctor', 'For the doctor']], value: ['month', 'doctor'].includes(at) ? at : '', onChange: (v) => { location.hash = v ? `#/life/meds?view=${v}` : '#/life/meds'; } });
   if (at === 'month') return monthView(view, tabs); if (at === 'doctor') return doctorView(view, tabs);
   let ask = params?.get('edit'); // Home asks what a dose is made of
-  const quick = h('input', { type: 'text', placeholder: 'Type it: “Name 50 mg, 1 tablet every day at 8am”', 'aria-label': 'Add a medicine by typing', style: { flex: 1, minWidth: '240px' }, maxlength: 300 });
-  const strip = h('div', {}); const todo = h('div', {}); const list = h('div', { class: 'med-grid' }); const health = h('section', { class: 'lg-card med-health' }); const hist = h('div', {});
-  const pauseBtn = h('button', { class: 'btn', type: 'button' }, 'Pause all alarms…');
-  const next = h('p', { class: 'muted', style: { margin: '2px 0 0' } });
+  const quick = h('input', { type: 'text', placeholder: '“Name 50 mg, 1 tablet every day at 8am”', 'aria-label': 'Add a medicine by typing', style: { flex: 1, minWidth: '160px' }, maxlength: 300 });
+  const strip = h('div', {}); const todo = h('div', {}); const list = h('div', { class: 'med-grid' }); const health = h('section', { class: 'lg-card med-health' }); const hist = h('div', {}); const weeks = h('section', { class: 'lg-card med-weeks' }); const line = h('div', {});
+  const pauseBtn = h('button', { class: 'btn small', type: 'button' }, 'Pause all alarms…');
+  const next = h('span', {});
   let page = null; let sig = '';
   const show = (p) => {
-    page = p;
+    page = p; fill(line, dayLine(p));
     next.textContent = p.status.next ? `Next: ${p.status.next.name}, ${dayAnd(p.status.next.at)}` : p.medicines.length ? 'Nothing is due.' : 'Add what you take. A soft bell rings at the time, and an alarm follows that keeps ringing until you answer.';
     pauseBtn.textContent = p.status.paused ? `Paused until ${dayAnd(p.status.paused)}. Resume` : 'Pause all alarms…';
     pauseBtn.hidden = !p.medicines.some((m) => m.status === 'active');
@@ -213,7 +236,8 @@ export async function renderMeds(view, params) {
     if (now === sig) return;
     sig = now;
     fill(todo, p.unconfirmed.length ? unconfirmedCard(p.unconfirmed, redraw) : null);
-    fill(list, p.medicines.length ? null : nothing('Each medicine gets a card here: when, how much, and how many are left.', null, 'list'), p.medicines.toSorted((a, b) => ['draft', 'active', 'paused', 'ended'].indexOf(a.status) - ['draft', 'active', 'paused', 'ended'].indexOf(b.status)).map((m) => medicineCard(m, p, redraw)));
+    fill(list, p.medicines.toSorted((a, b) => ['draft', 'active', 'paused', 'ended'].indexOf(a.status) - ['draft', 'active', 'paused', 'ended'].indexOf(b.status))  .map((m) => medicineCard(m, p, redraw)), addCard);
+    fourWeeks(weeks, p).catch(() => {});
     healthPanel(health, p, redraw).catch((err) => fill(health, h('p', { class: 'g-msg bad' }, reason(err))));
     historyList(hist, redraw).catch(() => {});
     const m = ask && p.medicines.find((x) => String(x.id) === ask); ask = null; if (m) add(m);
@@ -227,13 +251,13 @@ export async function renderMeds(view, params) {
     quick.value = '';
     if (await addTyped(page, text)) redraw();
   } }, quick, h('button', { class: 'btn primary', type: 'submit' }, 'Add'));
+  const addCard = h('div', { class: 'med-add' }, h('div', { class: 'med-top' }, h('span', { class: 'num-pic' }, icon('plus')), h('div', {}, h('h3', {}, 'Add a medicine'), h('p', { class: 'muted small', style: { margin: 0 } }, 'Type it in one line, or press Add for the form. Nothing rings before you’ve checked it.'))), typed);
   const stop = medStrip(strip, { emptyText: 'No doses today.', onPage: show });
   const redraw = () => { sig = ''; return stop.draw(); };
   const mine = h('section', { class: 'lg-card med-mine' }, h('h2', {}, 'Your medicines'), list);
-  view.append(h('div', { class: 'page meds fills' }, h('div', { class: 'page-head' }, h('div', {}, h('h1', { style: { marginBottom: 0 } }, 'Meds'), next), h('div', { class: 'row' }, tabs, pauseBtn)),
+  view.append(h('div', { class: 'life meds meds-page fills' }, pageHead('Meds', next, toolbar(tabs, pauseBtn)),
     h('div', { class: 'med-cols' },
-      h('div', { class: 'med-left' }, typed, todo, h('section', { class: 'lg-card med-today' }, h('h2', {}, 'Today'), strip), mine),
-      h('div', { class: 'med-right' }, health, h('section', { class: 'lg-card med-hist' }, h('h2', {}, 'History'), hist),
-        h('p', { class: 'small muted' }, 'Forty reminds you. It doesn’t give medical advice, and never works out or changes a dose.')))));
+      h('div', { class: 'med-left' }, todo, h('section', { class: 'lg-card med-today' }, h('h2', {}, 'Today'), line, strip), mine, weeks),
+      h('div', { class: 'med-right' }, health, h('section', { class: 'lg-card med-hist' }, h('h2', {}, 'History'), hist)))));
   return stop;
 }

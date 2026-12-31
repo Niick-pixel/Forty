@@ -1,0 +1,19 @@
+/* While ui/wall draws the wallpaper and the glass, the cards on a page are only their content: no blur, no fill of their own. */
+#wallpaper > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; } html[data-wall] #wallpaper > canvas { opacity: 1; animation: wall-in .5s ease-out; } @keyframes wall-in { from { opacity: 0; } }
+html[data-wall] #wallpaper { scale: none !important; } html[data-wall] #wallpaper::after, html[data-wall] .daylight { display: none; }
+html[data-wall] #view .lg-card:not(dialog *, .lg-card *) { background: none; backdrop-filter: none; box-shadow: none; } html[data-wall] #view .lg-card:not(dialog *, .lg-card *)::before { display: none; }
+html[data-wall] #view :is(a, button).lg-card:not(dialog *):hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* the menu behind the palette button */
+dialog.theme-sheet { width: min(560px, calc(100vw - 32px)); margin: auto auto 18px 74px; padding: 22px 24px 24px; } @media (max-width: 1659px) { dialog.theme-sheet { margin: 66px 16px auto auto; } }
+.theme-head { display: flex; align-items: center; justify-content: space-between; } .theme-sheet h2 { margin: 0; } .theme-sheet h3 { margin: 18px 0 8px; font-size: 14px; } .theme-sheet .looks { margin-top: 10px; } .theme-sheet h3 + .looks { margin-top: 0; }
+.looks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } .field .looks { width: 500px; max-width: 100%; }
+.looks button { display: grid; gap: 6px; padding: 5px 5px 8px; border: 0; border-radius: calc(16px * var(--round)); background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background var(--fast), scale .14s; } .looks button:hover { background: color-mix(in srgb, var(--text) 7%, transparent); } .looks button:active { scale: .97; }
+.looks i { display: block; height: 60px; border-radius: calc(12px * var(--round)); box-shadow: inset 0 0 0 1px rgb(127 127 127 / .28), inset 0 1px 0 rgb(255 255 255 / .4); transition: background .3s; } .looks [aria-checked="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); } .looks [aria-checked="true"] i { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+.looks i.pic { background: url("../wallpaper/wallpaper-light.jpg") center / cover; } [data-theme="night"] .looks i.pic, [data-theme="dusk"] .looks i.pic, [data-theme="forest"] .looks i.pic { background-image: url("../wallpaper/wallpaper-dark.jpg"); }
+.looks i.mine { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--text) 12%, transparent) 0 7px, transparent 7px 14px); }
+.milky { display: flex; align-items: center; gap: 12px; } .milky .slider { flex: 1; } .wall-pick { display: grid; gap: 8px; justify-items: end; }
+@media (forced-colors: active) { .looks i { forced-color-adjust: none; } }
+
+/* a new theme spreads from where you tapped */
+::view-transition-group(root) { animation-duration: .45s; } ::view-transition-old(root) { animation: none; } ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

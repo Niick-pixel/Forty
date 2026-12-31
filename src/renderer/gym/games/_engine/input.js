@@ -4,8 +4,11 @@
 // A number from check() is partial credit (e.g. how close a Fermi estimate was).
 import { h, fill } from '../../../ui/dom.js';
 import { clock, clamp01 } from './common.js';
+import { keypad, NUMBERS } from './pad.js';
+import { cantStart } from './off.js';
+import { still } from '../../stage/pieces.js';
 
-export function inputGame({ meta, makeItems, load, attempts = 1, hintFor, render }) {
+export function inputGame({ meta, makeItems, load, attempts = 1, hintFor, render, keys }) {
   return {
     meta,
     start(root, ctx) {
@@ -18,7 +21,7 @@ export function inputGame({ meta, makeItems, load, attempts = 1, hintFor, render
       let hints = 0;
       const time = clock();
       const card = h('div', { class: 'quiz-card' }, h('p', { class: 'muted' }, 'Loading…'));
-      root.append(card);
+      root.append(card); const stage = ctx.stage; if (stage) { stage.own(); stage.wide(); } const sound = (...a) => stage?.sound(...a); const marks = [];
       let lockTick = 0;
 
       (async () => {
@@ -26,7 +29,7 @@ export function inputGame({ meta, makeItems, load, attempts = 1, hintFor, render
         if (destroyed) return;
         items = makeItems(ctx.rng, ctx.difficulty, data);
         show();
-      })().catch((err) => fill(card, h('p', { class: 'g-msg bad' }, `Couldn't start: ${err.message}`)));
+      })().catch((err) => fill(card, cantStart(err)));
 
       function show() {
         const it = items[i];
@@ -43,13 +46,11 @@ export function inputGame({ meta, makeItems, load, attempts = 1, hintFor, render
           feedback.textContent = hintFor(it);
           feedback.className = 'g-msg';
         } }, 'Hint') : null;
-        fill(card, 
-          h('div', { class: 'muted small' }, `${i + 1} / ${items.length}`),
-          render ? render(it) : null,
-          h('h3', { class: 'quiz-prompt' }, it.prompt),
-          it.detail ? h('blockquote', {}, it.detail) : null,
-          h('div', { class: 'row' }, input, hintBtn, giveUp),
-          feedback, explain, next);
+        const rows = keys ? keys(it) : it.inputmode === 'numeric' || it.inputmode === 'decimal' ? NUMBERS : null; const pad = rows ? keypad(input, rows, { sound }) : null;
+        const dots = h('div', { class: 'qz-dots', role: 'img', 'aria-label': `Question ${i + 1} of ${items.length}` }, items.map((_, k) => h('i', { class: k < i ? marks[k] : k === i ? 'now' : null }))); card.className = `quiz-card typed${pad ? ' has-pad' : ''}`;
+        fill(card, h('div', { class: 'qz-top' }, h('span', { class: 'label' }, `${i + 1} of ${items.length}`), dots),
+          h('div', { class: 'qz-ask' }, render ? render(it) : null, h('h3', { class: 'quiz-prompt' }, it.prompt), it.detail && !keys ? h('blockquote', {}, it.detail) : null, input, h('div', { class: 'row' }, hintBtn, giveUp), h('div', { class: 'qz-after' }, h('div', {}, feedback, explain), next)), pad);
+        if (!still()) card.querySelector('.qz-ask').animate([{ opacity: 0, translate: '40px 0' }, { opacity: 1, translate: '0 0' }], { duration: 260, easing: 'cubic-bezier(.22, 1, .36, 1)' });
         input.focus();
 
         const updateLocks = () => {
@@ -66,7 +67,7 @@ export function inputGame({ meta, makeItems, load, attempts = 1, hintFor, render
 
         function finishItem(score, revealed) {
           done = true;
-          input.disabled = true;
+          input.disabled = true; pad?.off(); marks[i] = score >= 0.999 ? 'ok' : score > 0 ? 'now' : 'bad'; dots.children[i].className = marks[i]; sound(score > 0 ? 'note' : 'no', { note: 2 + Math.round(score * 4) }); input.classList.add(score >= 0.999 ? 'ok' : score > 0 ? 'part' : 'bad');
           updateLocks();
           credit += score;
           if (score >= 0.999) full += 1;
@@ -90,14 +91,14 @@ export function inputGame({ meta, makeItems, load, attempts = 1, hintFor, render
           if (score >= 0.999 || tries >= attempts || typeof r === 'number') return finishItem(score, false);
           feedback.textContent = `Not that. ${attempts - tries} more ${attempts - tries === 1 ? 'try' : 'tries'}.`;
           feedback.className = 'g-msg bad';
-          input.select();
+          input.select(); sound('no'); if (!still()) input.animate([0, -8, 8, -5, 5, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 240 });
         });
       }
 
       function advance() {
         i += 1;
         if (i < items.length) return show();
-        destroyed = true;
+        destroyed = true; stage?.celebrate(credit / items.length >= 0.6);
         clearInterval(lockTick);
         const accuracy = full / items.length;
         const performance = clamp01(credit / items.length - hints * 0.05);

@@ -15,7 +15,8 @@ export function start(root, ctx) {
   const time = clock();
   let destroyed = false;
   let onKey = null;
-  const card = h('div', { class: 'quiz-card wide' }, h('p', { class: 'muted' }, 'Loading the map…'));
+  const stage = ctx.stage; stage?.own(); stage?.wide(); const sound = (...a) => stage?.sound(...a); const marks = [];
+  const card = h('div', { class: 'quiz-card mapq' }, h('p', { class: 'muted' }, 'Loading the map…'));
   root.append(card);
 
   Promise.all([loadPack('world-map'), loadPack('countries')]).then(([map, info]) => {
@@ -45,16 +46,17 @@ export function start(root, ctx) {
     });
 
     const prompt = h('h3', { class: 'quiz-prompt' });
-    const options = h('div', { class: 'options' });
+    const options = h('div', { class: 'answers' });
     const msg = h('div', { class: 'g-msg', 'aria-live': 'polite' });
-    const count = h('div', { class: 'muted small' });
+    const count = h('div', { class: 'qz-dots', role: 'img' }, qs.map(() => h('i')));
     const next = h('button', { class: 'btn primary', type: 'button', hidden: true, onclick: advance }, 'Next (Enter)');
-    fill(card, count, prompt, h('div', { class: 'map-frame' }, svg), options, msg, next);
+    fill(card, h('div', { class: 'qz-top' }, count), h('div', { class: 'map-frame' }, svg), h('div', { class: 'mapq-side' }, prompt, options, h('div', { class: 'qz-after' }, msg, next)));
+    let view = null; let fly = 0; const look = (to) => { cancelAnimationFrame(fly); const from = view; view = to; if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches) { svg.setAttribute('viewBox', to.join(' ')); return; } const t0 = performance.now(); const step = (now) => { const q = Math.min(1, Math.max(0, (now - t0) / 520)); const e = 1 - (1 - q) ** 3; svg.setAttribute('viewBox', to.map((v, k) => from[k] + (v - from[k]) * e).join(' ')); if (q < 1 && !destroyed) fly = requestAnimationFrame(step); }; fly = requestAnimationFrame(step); };
 
     function show() {
       answered = false;
       const q = qs[i];
-      count.textContent = `${i + 1} / ${qs.length}`;
+      count.setAttribute('aria-label', `Question ${i + 1} of ${qs.length}`); [...count.children].forEach((x, k) => { x.className = marks[k] || (k === i ? 'now' : ''); });
       msg.textContent = '';
       next.hidden = true;
       paths.forEach((g) => g.classList.remove('target', 'right', 'wrong'));
@@ -62,14 +64,14 @@ export function start(root, ctx) {
       if (q.kind === 'find') {
         prompt.textContent = `Click ${q.name}`;
         const zoom = ctx.difficulty >= 4 && sizeOf(q.iso2) < 200;
-        svg.setAttribute('viewBox', (zoom ? continentBox(map.countries, info, q.continent, map.width, map.height) : worldBox(map.width, map.height)).join(' '));
+        look(zoom ? continentBox(map.countries, info, q.continent, map.width, map.height) : worldBox(map.width, map.height));
         svg.classList.add('clickable');
       } else {
         prompt.textContent = 'Which country is highlighted?';
-        svg.setAttribute('viewBox', (sizeOf(q.iso2) < 200 ? continentBox(map.countries, info, q.continent, map.width, map.height) : worldBox(map.width, map.height)).join(' '));
+        look(sizeOf(q.iso2) < 200 ? continentBox(map.countries, info, q.continent, map.width, map.height) : worldBox(map.width, map.height));
         svg.classList.remove('clickable');
         paths.get(q.iso2).classList.add('target');
-        q.options.forEach((o, k) => options.append(h('button', { class: 'btn option', type: 'button', onclick: () => choose(k) }, h('kbd', {}, String(k + 1)), ' ', o)));
+        q.options.forEach((o, k) => options.append(h('button', { class: 'answer', type: 'button', onclick: () => choose(k) }, h('kbd', {}, String(k + 1)), h('span', { class: 'answer-text' }, o), h('i', { class: 'answer-mark', 'aria-hidden': 'true' }))));
       }
     }
 
@@ -96,7 +98,7 @@ export function start(root, ctx) {
 
     function mark(ok, paint) {
       answered = true;
-      if (ok) correct += 1;
+      if (ok) correct += 1; marks[i] = ok ? 'ok' : 'bad'; count.children[i].className = marks[i]; sound(ok ? 'note' : 'no', { note: 1 + correct });
       msg.textContent = paint();
       msg.className = `g-msg ${ok ? 'ok' : 'bad'}`;
       next.hidden = false;
@@ -106,7 +108,7 @@ export function start(root, ctx) {
     function advance() {
       i += 1;
       if (i < qs.length) return show();
-      destroyed = true;
+      destroyed = true; stage?.celebrate(correct / qs.length >= 0.6);
       time.pause();
       const accuracy = correct / qs.length;
       ctx.onFinish({ score: Math.round(correct * 100 * (1 + ctx.difficulty / 10)), accuracy, performance: accuracy, timeMs: time.ms(), difficulty: ctx.difficulty });

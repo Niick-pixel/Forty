@@ -25,32 +25,28 @@ import { pageOn } from '../state.js';
 import { dayLoad, estimate } from '../../shared/realistic.js';
 import { eveningCheck } from './evening.js';
 import { dateFacts } from '../../shared/date-facts.js';
-import { drunk, drunkSay, drinkSheet, drinkDay, sleepSheet, usualTimes, moveSheet } from './measure.js';
+import { drunk, drunkSay, drinkSheet, drinkDay, moveSheet } from './measure.js';
 import { countCard } from './count.js';
+import { face, battery } from './feel.js';
+import { doneCard, feelCard, glance } from './home-cards.js';
 import { habitControl, habitPic, habitSay, amountSay } from './habit-parts.js';
 import { addDays } from '../../shared/recurrence.js';
 import { TODAY } from '../../shared/look.js';
 
 const life = window.api.life;
-export const NAMES = { hero: 'Date', meds: 'Medicine', plan: 'Your day', dump: 'Clear your head', water: 'Water', habits: 'Habits', list: 'The List', sleep: 'Sleep', move: 'Move', reading: 'Reading', streaks: 'Days since', line: 'One line a day', year: 'My year', three: 'The three that matter', tomorrow: 'Tomorrow', routine: 'Routines', soon: 'Next', countdown: 'Countdown', photo: 'A photo', words: 'A sentence of your own', count: 'What you count', ...Object.fromEntries(Object.entries(PROGRESS).map(([id, c]) => [id, c.name])) };
+export const NAMES = { hero: 'Done today', feel: 'How you are', meds: 'Medicine', plan: 'Your day', dump: 'Clear your head', water: 'Water', habits: 'Habits', list: 'The List', move: 'Move', reading: 'Reading', streaks: 'Days since', line: 'One line a day', year: 'My year', three: 'The three that matter', tomorrow: 'Tomorrow', routine: 'Routines', soon: 'Next', countdown: 'Countdown', photo: 'A photo', words: 'A sentence of your own', count: 'What you count', ...Object.fromEntries(Object.entries(PROGRESS).map(([id, c]) => [id, c.name])) };
 export const GROUPS = ['Day', 'Body', 'How it’s going', 'Goals', 'Looking back', 'Yours'];
-const GROUP = { hero: 'Day', plan: 'Day', three: 'Day', tomorrow: 'Day', soon: 'Day', routine: 'Day', dump: 'Day', list: 'Day', habits: 'Day', water: 'Body', sleep: 'Body', move: 'Body', year: 'Goals', reading: 'Goals', countdown: 'Goals', line: 'Looking back', streaks: 'Looking back', photo: 'Yours', words: 'Yours', count: 'Body', dates: 'Day', week3: 'Day', trend: 'How it’s going', score: 'How it’s going', week: 'How it’s going', heat: 'How it’s going', byhabit: 'How it’s going', memory: 'Looking back', goals: 'Goals', projects: 'Goals' };
+const GROUP = { hero: 'Day', feel: 'Body', plan: 'Day', three: 'Day', tomorrow: 'Day', soon: 'Day', routine: 'Day', dump: 'Day', list: 'Day', habits: 'Day', water: 'Body', move: 'Body', year: 'Goals', reading: 'Goals', countdown: 'Goals', line: 'Looking back', streaks: 'Looking back', photo: 'Yours', words: 'Yours', count: 'Body', dates: 'Day', week3: 'Day', trend: 'How it’s going', score: 'How it’s going', week: 'How it’s going', heat: 'How it’s going', byhabit: 'How it’s going', memory: 'Looking back', goals: 'Goals', projects: 'Goals' };
 const big = (text, size = 52) => h('div', { class: 'figure', 'data-roll': '1', style: { '--fs': `${size}px` } }, text);
 const small = (label, onclick, cls = '') => h('button', { class: `btn small ${cls}`, type: 'button', onclick: act(onclick) }, label);
 const none = (text) => h('p', { class: 'muted empty' }, text);
 
-export function dateHero(now = new Date(), d = null) {
-  const f = dateFacts(now);
-  const next = [d?.next && { at: d.next.time, text: `${d.next.time} ${d.next.title}` }, d?.dose && new Date(d.dose.at).toDateString() === now.toDateString() && { at: d.dose.local.slice(11), text: `${d.dose.local.slice(11)} ${d.dose.name}` }].filter(Boolean).sort((a, b) => (a.at < b.at ? -1 : 1))[0];
-  const planned = Boolean(d?.things); const soon = (d?.dates || []).filter((x) => x.days <= 7).slice(0, 2).map((x) => `${x.title}${x.turns ? ` turns ${x.turns}` : ''} ${inDays(x.days)}`).join(', ');
-  return h('section', { class: 'lg-card date-hero', 'aria-label': 'Date' },
-    h('div', { class: 'figure day' }, String(f.day)),
-    h('div', { class: 'when' },
-      h('h1', {}, `${f.weekday}, ${f.month}`), boardName(d),
-      h('p', { class: 'hello' }, h('span', { class: next ? 'hi' : null }, d?.me.name ? `${f.hello.replace(/[.?]$/, '')}, ${d.me.name}${f.hello.slice(-1)}` : f.hello), next ? ` Next: ${next.text}.` : ''),
-      soon ? h('p', { class: 'small soon-dates', style: { margin: '4px 0 0' } }, icon('flag'), ` ${soon}`) : d?.history && goingLine(d) ? h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, goingLine(d)) : planned ? h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, `${plural(f.left, 'day')} left in ${f.year}`) : null),
-    planned ? ring(d.share, 'Done today', h('div', { class: 'figure' }, `${Math.round(d.share * 100)}`, h('small', {}, '%')), h('div', { class: 'label' }, `${Math.round(d.share * d.things)} of ${d.things}`))
-      : ring(f.share, `${f.year} so far`, h('div', { class: 'figure' }, String(f.left)), h('div', { class: 'label' }, f.left === 1 ? 'day left' : 'days left')));
+/** The line below the title: the date, what comes next, and what's close. */
+export function dateLine(d = null, now = new Date()) {
+  const f = dateFacts(now); const here = (at) => new Date(at).toDateString() === now.toDateString();
+  const next = [d?.next && { at: d.next.time, text: `${d.next.title} at ${d.next.time}` }, d?.dose && here(d.dose.at) && { at: d.dose.local.slice(11), text: `${d.dose.name} at ${d.dose.local.slice(11)}` }].filter(Boolean).sort((a, b) => (a.at < b.at ? -1 : 1))[0];
+  const soon = (d?.dates || []).filter((x) => x.days <= 7).slice(0, 1).map((x) => `${x.title}${x.turns ? ` turns ${x.turns}` : ''} ${inDays(x.days)}`)[0];
+  return [`${f.weekday} ${f.day} ${f.month}.`, next ? ` Next: ${next.text}.` : ` ${d?.me.name ? `${f.hello.replace(/[.?]$/, '')}, ${d.me.name}${f.hello.slice(-1)}` : f.hello}`, soon ? ` ${soon}.` : ''].join('');
 }
 
 function top3(d) {
@@ -101,12 +97,14 @@ const count = (xs, say = '') => (xs.length ? `${xs.filter(Boolean).length} of ${
 export function waterTile() {
   const say = (d) => (d.waterBehind ? `${drunk(d, d.waterBehind)} behind` : d.water >= d.goals.water ? 'Goal reached' : `${drunk(d, d.goals.water - d.water)} to go`);
   return {
-    icon: 'drop', fact: say, sized: { S: [150, 190], L: [470, 330] }, part: (d) => [d.date, d.water, d.goals.water, d.waterBehind, d.drinks, d.drinkSettings, d.sleepTimes?.[d.date]],
+    icon: 'drop', fact: say, sized: { S: [150, 190], L: [470, 330] }, tall: 620, part: (d) => [d.date, d.water, d.goals.water, d.waterBehind, d.drinks, d.drinkSettings],
     actions: (d) => iconButton('more', 'Another size, coffee, and today’s drinks', () => drinkSheet(d), { class: 'icon-btn mini' }),
     draw(d, keep, size) {
       keep.date = d.date; const label = `${drunk(d, d.water)} of ${drunkSay(d, d.goals.water)} of water`;
       keep.glass ||= waterGlass({ level: d.water / d.goals.water, marks: d.goals.water, onDrag: (n) => act(() => life.metric(keep.date, 'water', n || null))() });
       keep.stop = () => keep.glass.stop(); keep.glass.set(d.water / d.goals.water, d.goals.water); keep.glass.el.setAttribute('aria-label', label);
+      if (size === 'S') return glance('Water', 'drop', keep.glass.el, [h('span', { class: 'figure', 'data-roll': '1', style: { '--fs': 'clamp(30px, 34cqh, 46px)' } }, drunk(d, d.water)), h('span', { class: 'of' }, `of ${drunkSay(d, d.goals.water)}`)], say(d),
+        h('div', { class: 'row' }, iconButton('minus', 'One less glass', act(() => life.addMetric(d.date, 'water', -1))), h('button', { class: 'btn primary', type: 'button', 'aria-label': 'One more glass', onclick: act(() => { uiSound('pour'); return life.addMetric(d.date, 'water', 1); }) }, icon('plus'), h('span', {}, 'Glass'))), h('button', { class: 'btn small ghost', type: 'button', 'aria-label': 'Another size, coffee, and today’s drinks', onclick: () => drinkSheet(d) }, 'Other drink'));
       return h('div', { class: 'drink' }, keep.glass.el, h('div', { class: 'drink-say' }, h('div', {}, big(drunk(d, d.water), 64), h('div', { class: 'label' }, `of ${drunkSay(d, d.goals.water)}`)),
         h('div', { class: 'row pour' }, iconButton('minus', 'One less glass', act(() => life.addMetric(d.date, 'water', -1))), h('button', { class: 'btn primary', type: 'button', 'aria-label': 'One more glass', onclick: act(() => { uiSound('pour'); return life.addMetric(d.date, 'water', 1); }) }, icon('plus'), h('span', {}, 'Glass'))),
         size === 'L' && d.drinks?.some((x) => x.at) ? drinkDay(d) : null));
@@ -120,21 +118,21 @@ const hasThree = (d) => d.layout.some((t) => t.id === 'three');
 
 const TILES = {
   ...PROGRESS,
-  hero: { part: (d) => [d.date, goingLine(d), d.share, d.things, d.next, d.dose, d.me.name, d.dates, d.boards, dateFacts(new Date()).hello], draw: (d) => dateHero(new Date(), d), bare: true },
+  hero: doneCard, feel: feelCard({ face, battery, open: openCheckin }),
 
   // the whole day as one checklist. With the three that matter on their own card, they aren't in here twice.
   plan: {
     icon: 'today', fact: (d) => (isClosed(d) ? '' : listCount(d, !hasThree(d), hidden(d))),
     part: (d) => [d.closed, isClosed(d) && [d.did, d.tomorrow, d.line, d.yearAgo], listPart(d), hasThree(d), hidden(d), todayLoad(d).why && loadText(todayLoad(d))],
-    actions: (d) => [closeAgain(d), h('span', { class: 'low-only' }, iconButton('moon', 'Evening check', act(() => eveningCheck())), iconButton('sliders', 'Customize', () => document.querySelector('.customize').click())), h('button', { class: 'btn small', type: 'button', onclick: act(newTodo) }, icon('plus'), 'Add')],
+    actions: (d) => [closeAgain(d), h('button', { class: 'btn small', type: 'button', onclick: act(newTodo) }, icon('plus'), 'Add')],
     draw(d, keep) {
       if (isClosed(d)) { keep.size?.disconnect(); const box = h('div', { class: 'closed-box' }); const redraw = () => box.dispatchEvent(new Event('today:draw', { bubbles: true })); box.append(closedDay(d, openDoses(d, redraw))); return box; }
       const quick = h('input', { type: 'text', placeholder: 'Or write it: lunch with Sam 1pm', 'aria-label': 'Add to today', maxlength: 300, 'data-keep': 'quick' });
-      const full = loadText(todayLoad(d)); const three = hasThree(d); const { el: list } = dayList(d, { top: false, hide: hidden(d), redraw: () => list.dispatchEvent(new Event('today:draw', { bubbles: true })) });
+      const full = loadText(todayLoad(d)); const three = hasThree(d); const { el: list } = dayList(d, { top: false, hide: hidden(d), all: true, redraw: () => list.dispatchEvent(new Event('today:draw', { bubbles: true })) });
       const box = h('div', { class: 'scroll-in' }, three ? null : top3(d), full ? h('div', { class: 'day-full' }, h('span', { class: 'grow' }, full), small('Make room', () => makeRoom(d))) : null, list);
       // a long day goes into two columns before anything has to scroll
-      const fit = () => { list.classList.remove('two'); if (box.scrollHeight > box.clientHeight + 2 && list.clientWidth > 620) list.classList.add('two'); };
-      keep.size?.disconnect(); keep.size = new ResizeObserver(fit); keep.size.observe(box); keep.stop = () => keep.size.disconnect();
+      const fit = () => { list.classList.remove('two'); list.classList.toggle('three', box.clientWidth >= 900); if (list.classList.contains('three')) return; if (box.scrollHeight > box.clientHeight + 2 && list.clientWidth > 620) list.classList.add('two'); };
+      keep.size?.disconnect(); keep.size = new ResizeObserver(() => requestAnimationFrame(fit)); keep.size.observe(box); keep.stop = () => keep.size.disconnect();
       return [box, h('form', { class: 'quick', onsubmit: act(async (e) => {
         e.preventDefault();
         const t = quick.value.trim(); if (!t) return;
@@ -196,17 +194,6 @@ const TILES = {
       return [h('form', { class: 'quick', onsubmit: act(async (e) => { e.preventDefault(); const t = input.value.trim(); if (!t) return; input.value = ''; await life.addItem(t); }) }, input, h('button', { class: 'btn', type: 'submit' }, 'Add')),
         h('div', { class: 'scroll-in' }, d.list.length ? h('div', { class: 'items' }, d.list.map((x) => h('div', { class: `item ${x.done_at ? 'done' : ''}` }, checkCircle(`${x.text}, done`, x.done_at, act((on) => life.editItem(x.id, { done: on }))), h('span', { class: 'name' }, x.text),
           x.done_at ? null : iconButton('arrow', `Send “${x.text}” to today`, act(() => life.editItem(x.id, { sendTo: d.date })), { class: 'icon-btn mini' }), iconButton('close', `Delete “${x.text}”`, act(async () => { const r = await life.removeItem(x.id); undoToast('Deleted.', () => life.restoreItem(r)); }), { class: 'icon-btn mini' })))) : nothing('Things that can wait for a day.', null, 'list'))];
-    },
-  },
-
-  sleep: {
-    icon: 'moon', fact: (d) => { const n = d.sleepWeek.map((x) => x.value).filter((v) => v !== null); return n.length > 1 ? `${(n.reduce((a, b) => a + b, 0) / n.length / 60).toFixed(1)} h on average` : ''; },
-    part: (d) => [d.sleepWeek, d.recent.map((x) => x.sleep), d.goals.sleepMin, d.sleepTimes, d.bedtime], sized: { S: [180, 130], L: [360, 300] },
-    draw(d, keep, size) {
-      const week = size === 'L' ? d.recent.map((x) => ({ date: x.date, value: x.sleep })) : d.sleepWeek; const nights = week.map((x) => x.value).filter((v) => v !== null); const top = Math.max(d.goals.sleepMin * 1.15, ...nights);
-      const by = (n) => act(() => life.metric(d.date, 'sleep_min', (d.sleep ?? d.goals.sleepMin) + n)); const [bed, up] = usualTimes(d);
-      return [h('div', { class: 'nap' }, h('div', { class: 'row side' }, d.sleep === null ? null : big(`${Math.floor(d.sleep / 60)}:${String(d.sleep % 60).padStart(2, '0')}`), h('div', {}, h('div', { class: 'label' }, d.sleep === null ? 'How long did you sleep?' : 'last night'), h('div', { class: 'row', style: { gap: '4px' } }, iconButton('minus', '15 minutes less', by(-15)), d.sleep === null ? small(`${d.goals.sleepMin / 60} h`, by(0)) : null, iconButton('plus', '15 minutes more', by(15)), iconButton('clock', 'Say when you went to bed and got up', () => sleepSheet(d.date, { bed, up, goal: d.goals.sleepMin, sleep: d.sleep }))))),
-        nights.length && size !== 'S' ? h('div', { class: 'grow' }, h('div', { class: 'nights', role: 'img', 'aria-label': `The last ${week.length === 7 ? 'seven' : week.length} nights: ${week.map((x) => (x.value === null ? 'no data' : `${(x.value / 60).toFixed(1)} hours`)).join(', ')}`, style: { '--goal': `${(1 - d.goals.sleepMin / top) * 100}%` } }, week.map((x) => h('i', { title: x.value === null ? nice(x.date) : `${nice(x.date)}: ${(x.value / 60).toFixed(1)} h`, class: x.value === null ? 'no' : null, style: { height: `${((x.value || 0) / top) * 100}%` } }))), h('div', { class: 'night-days label', 'aria-hidden': 'true' }, week.map((x) => h('span', {}, new Date(`${x.date}T12:00`).toLocaleDateString('en', { weekday: 'narrow' }))))) : null)];
     },
   },
 
@@ -282,26 +269,16 @@ function counterSheet(c) {
 /** Five weeks of a habit, a column a week. */
 const fiveWeeks = (d, x) => { const done = new Set(d.habitDays[x.id]?.days || []); const days = Array.from({ length: 35 }, (_, i) => addDays(d.date, i - 34)); return h('span', { class: 'weeks5', role: 'img', 'aria-label': `${days.filter((q) => done.has(q)).length} of the last 35 days` }, days.map((q) => h('i', { class: [done.has(q) && 'on', q === d.date && 'today'].filter(Boolean).join(' ') || null, title: nice(q) }))); };
 
-const svg = (inner) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'icon'); s.setAttribute('aria-hidden', 'true'); for (const d of inner) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); s.append(p); } return s; };
-export const face = (i) => svg(['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', 'M9 9.5v.5', 'M15 9.5v.5', `M8 ${[16.5, 16, 15, 14.2, 13.6][i]} Q12 ${[12.5, 14, 15, 17, 19][i]} 16 ${[16.5, 16, 15, 14.2, 13.6][i]}`]);
-export const battery = (i) => svg(['M3 8h16v8H3z', 'M22 11v2', ...(i ? [`M6 12h${[0, 2, 5, 7.5, 10][i]}`] : [])]);
-
 /** What wants an answer: reminders that are nagging, and things put off three times. */
 export function asks(d) {
   const did = (n) => act(async () => { const [kind, a, b] = n.done; if (kind === 'plan') await life.donePlan(a, b, true); else if (kind === 'habit') await life.habit(a, b, true); else if (kind === 'water') await life.addMetric(b, 'water', a); else if (kind === 'bed') await life.inBed(); else if (kind === 'date') await life.dateSeen(a); else if (kind === 'routine') location.hash = `#/life/routine/${a}?play=1`; else if (kind === 'review') location.hash = `#/life/review?week=${a}`; else if (kind === 'checkin') await openCheckin(); else if (kind === 'midday') { await life.snoozeNag(n.key, 600); location.hash = '#/life/today'; } else await eveningCheck(); });
   return [d.nags.map((n) => h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, n.title), h('div', { class: 'small muted' }, n.body)), h('button', { class: 'btn small primary', type: 'button', onclick: did(n) }, nagWord(n.done[0])), n.done[0] === 'date' ? null : n.done[0] === 'review' ? small('Not this week', () => life.skipReview(n.done[1])) : small('In 30 minutes', () => life.snoozeNag(n.key, 30)))),
     d.month ? h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, `Your ${new Date(`${d.month}-15T12:00`).toLocaleDateString('en', { month: 'long' })} on one page`), h('div', { class: 'small muted' }, 'Best day, longest run, and one thing to change.')), small('Not this month', () => life.skipMonth(d.month)), h('a', { class: 'btn small primary', href: `#/life/review/month?m=${d.month}` }, 'Look at it')) : [],
-    d.forgotten ? h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, 'Nothing was noted yesterday.'), h('div', { class: 'small muted' }, 'Sleep, water, habits, a line: fill it in, or leave it.')), small('It’s fine', () => life.letGo(d.forgotten)), h('button', { class: 'btn small primary', type: 'button', onclick: act(async () => (await import('./day.js')).fillDay(d.forgotten)) }, 'Fill it in')) : [],
+    d.forgotten ? h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, 'Nothing was noted yesterday.'), h('div', { class: 'small muted' }, 'Water, habits, how you felt, a line: fill it in, or leave it.')), small('It’s fine', () => life.letGo(d.forgotten)), h('button', { class: 'btn small primary', type: 'button', onclick: act(async () => (await import('./day.js')).fillDay(d.forgotten)) }, 'Fill it in')) : [],
     d.stuck.map((s) => h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, s.title), h('div', { class: 'small muted' }, `Put off ${plural(s.n, 'time')}. What do you really want to do with it?`)),
       small('Make it smaller', () => makeSmaller(s)),
       small('Give it a day', async () => { if (s.kind === 'plan') { const p = d.plans.find((x) => x.id === s.id); if (p && await planForm(p)) await life.editPlan(s.id, s.date, { fresh: true }, 'all'); } else if (await planForm({ date: d.date, title: s.title })) await life.removeItem(s.id); }),
       small('Drop it', async () => { if (s.kind === 'plan') { const n = await life.removePlan(s.id, s.date, 'all'); undoToast('Dropped.', () => life.undo(n)); } else { const r = await life.removeItem(s.id); undoToast('Deleted.', () => life.restoreItem(r)); } })))];
-}
-
-/** Home and Today became one page. Who had arranged Today sees the new one first, and theirs is a tap away. */
-function everything(d) {
-  if (d.offer !== 'trying') return null; const back = async () => { await life.todayAll('back'); toast('Yours is back.', 3000); };
-  return h('div', { class: 'lg-card ask-card', 'data-offer': d.offer }, h('div', { class: 'grow' }, h('b', {}, 'Home and Today are one page now.'), h('div', { class: 'small muted' }, 'Medicine, water and your day are in front, the charts are below them: point at a card with dots and turn the wheel. You can still move and hide everything under Customize.')), small('Put mine back', back), small('Keep this', async () => { await life.todayAll('keep'); undoToast('Kept.', back); }, 'primary'));
 }
 
 /** Today's doses as a card. It's hidden only when there is nothing to take. */
@@ -312,19 +289,19 @@ export function medCard(emptyText = null, { home = false, narrow } = {}) {
 }
 
 // How low a card may get before it goes to the next page.
-const MIN = { count: 5, routine: 5, countdown: 4, photo: 4, words: 3, soon: 3, plan: 9, water: 6, habits: 5, sleep: 4, list: 6, reading: 5, move: 5, streaks: 4, year: 5 };
-const SIZE = { count: [6, 7], routine: [5, 7], soon: [4, 5], countdown: [4, 5], photo: [5, 8], words: [6, 4], plan: [8, 13], water: [4, 9], line: [7, 7], streaks: [7, 7] };
-const UNDER = { three: ['habits'], dates: ['hero'], week: ['hero'], score: ['water'], memory: ['water'], heat: ['habits'], trend: ['habits'], byhabit: ['habits'], sleep: ['water'], move: ['water'], count: ['water'], week3: ['hero'], soon: ['hero'], countdown: ['hero'], tomorrow: ['three', 'hero'], goals: ['three'], projects: ['three'], line: ['three'] }; // where a card goes when the window is too small for it
-export const CARDS = Object.fromEntries(Object.entries(NAMES).map(([id, name]) => [id, { name, w: id === 'hero' ? 20 : id === 'meds' ? 20 : (SIZE[id] || [5])[0], h: id === 'hero' ? 4 : id === 'meds' ? 3 : (SIZE[id] || [0, 7])[1], must: id === 'meds', stay: ['meds', 'plan'].includes(id), under: UNDER[id], min: MIN[id], ...TILES[id], group: GROUP[id] }]));
+const MIN = { count: 5, routine: 5, countdown: 4, photo: 4, words: 3, soon: 3, plan: 9, water: 6, habits: 5, list: 6, reading: 5, move: 5, streaks: 4, year: 5 };
+const SIZE = { hero: [5, 3], feel: [5, 3], count: [6, 7], routine: [5, 7], soon: [4, 5], countdown: [4, 5], photo: [5, 8], words: [6, 4], plan: [8, 13], water: [4, 9], line: [7, 7], streaks: [7, 7] };
+const UNDER = { three: ['habits'], dates: ['three'], line: ['three'], week3: ['three'], tomorrow: ['three'], goals: ['three'], projects: ['three'], soon: ['three'], countdown: ['three'], memory: ['three'], week: ['habits'], move: ['habits'], count: ['habits'], score: ['habits'], heat: ['habits'], trend: ['habits'], byhabit: ['habits'], hero: ['feel'] }; // where a card goes when the window is too small for it
+export const CARDS = Object.fromEntries(Object.entries(NAMES).map(([id, name]) => [id, { name, w: id === 'meds' ? 20 : (SIZE[id] || [5])[0], h: id === 'meds' ? 3 : (SIZE[id] || [0, 7])[1], must: id === 'meds', stay: ['meds', 'plan'].includes(id), under: UNDER[id], min: MIN[id], ...TILES[id], group: GROUP[id] }]));
 // a card's name opens the page behind it
-for (const [id, to] of Object.entries({ habits: 'habits', water: 'body/water', sleep: 'body/sleep_min', move: 'body/move_min', reading: 'books', count: 'body', plan: 'plan?view=day', list: 'plan?view=todo', heat: 'story' })) CARDS[id].href ||= `#/life/${to}`;
+for (const [id, to] of Object.entries({ habits: 'habits', water: 'body/water', move: 'body/move_min', reading: 'books', count: 'body', plan: 'plan?view=day', list: 'plan?view=todo', heat: 'story' })) CARDS[id].href ||= `#/life/${to}`;
 /** What Today can show. Goals and projects only while their page is switched on. */
 const cardsNow = () => { const on = progressCards(); return Object.fromEntries(Object.entries(CARDS).filter(([id]) => (PROGRESS[id] ? on[id] : id !== 'year' || pageOn('year')))); };
 
 export function renderToday(view, params) {
   const nags = h('div', { class: 'asks' });
   let d = null; let gone = false; let turn = 0; let asked = '';
-  const thin = () => { const w = strip.offsetWidth; return w > 0 && w < 420; }; const { el: strip, stop: stopMeds, draw: drawMeds } = medCard(null, { narrow: () => thin() }); const wide = new ResizeObserver(() => drawMeds()); wide.observe(strip);
+  const thin = () => { const w = strip.offsetWidth; return w > 0 && w < 620; }; const { el: strip, stop: stopMeds, draw: drawMeds } = medCard(null, { narrow: () => thin() }); const wide = new ResizeObserver(() => requestAnimationFrame(() => { if (!gone) drawMeds(); })); wide.observe(strip);
   // A dose is never cut off or hidden: when they don't fit beside the date, medicine gets the full width, first of all.
   let dose = 0; const need = () => { for (const x of strip.querySelectorAll('.dose')) { const w = (q) => Math.max(0, ...[...x.querySelectorAll(q)].map((e) => e.scrollWidth)); if (x.offsetWidth) dose = Math.max(dose, w('.label, .figure') + w('b, .muted') + w('.btn') + 66); } return dose || 310; };
   const doses = (o) => { if (o.w < 6) return {}; /* a narrow card: the next dose, and the others as lines */ strip.style.setProperty('--dose', `${need() - 10}px`); const n = Number(strip.dataset.n) || 0; const W = board.el.clientWidth; const fit = (w) => Math.floor((W * (W <= 560 ? 1 : W <= 1080 ? (w <= 7 ? 0.5 : 1) : w / 20) - 28) / need()); const rows = (w) => 3 * Math.max(1, Math.ceil(n / Math.max(1, fit(w))));
@@ -332,24 +309,23 @@ export function renderToday(view, params) {
   const board = makeBoard({ id: 'life-today', cards: { ...cardsNow(), meds: { ...CARDS.meds, el: strip, size: doses } }, first: TODAY, least: 34, groups: GROUPS, extra: (d) => boardsRow(d), save: act((l) => life.layout(l)) });
   board.el.addEventListener('today:draw', () => draw());
   const evening = h('button', { class: 'btn small', type: 'button', onclick: act(() => eveningCheck()) }, 'Evening check');
-  const due = dueSet(); const low = dueSet(); const dueRow = h('div', { class: 'low-only due-row' }, low.all); const offer = h('div', { class: 'offer' }); const head = h('div', { class: 'today-pills' }, offer, toolbar(due.all, evening, board.button));
-  const page = h('div', { class: 'life' }, head, nags, board.el);
+  const due = dueSet(); const offer = h('div', { class: 'offer' }); const board_ = h('span', {}); const line = h('p', { class: 'muted' }, dateLine()); const head = h('header', { class: 'top' }, h('div', { class: 'grow' }, h('h1', {}, 'Home'), line, board_), toolbar(due.all, evening, board.button));
+  const page = h('div', { class: 'life home-page' }, head, offer, nags, board.el);
 
   async function draw() {
     const mine = ++turn;
     let next;
-    try { const [now, pills] = await Promise.all([life.home(), window.api.meds.page().catch(() => null)]); next = { ...now, pills }; } catch (err) { if (!gone) { fill(page, dateHero(), h('div', { class: 'lg-card', style: { marginTop: '16px' } }, h('p', { class: 'g-msg bad', style: { margin: 0 } }, err.message.replace(/^.*?Error: /, ''))), strip); } return; }
+    try { const [now, pills] = await Promise.all([life.home(), window.api.meds.page().catch(() => null)]); next = { ...now, pills }; } catch (err) { if (!gone) { fill(page, head, h('div', { class: 'lg-card', style: { marginTop: '16px' } }, h('p', { class: 'g-msg bad', style: { margin: 0 } }, err.message.replace(/^.*?Error: /, ''))), strip); } return; }
     if (gone || mine !== turn) return;
     d = next;
-    const dense = d.layout.find((t) => t.id === 'hero')?.w < 20; page.classList.toggle('dense', dense);
+    const say = dateLine(d); if (line.textContent !== say) line.textContent = say; fill(board_, boardName(d));
     // with everything on one screen, what wants an answer goes on top of the plan and takes no room from the rest
-    const inPlan = dense && d.layout.some((t) => t.id === 'plan') && !doses(d.layout.find((t) => t.id === 'meds') || { w: 6, h: 3 }).lead; page.classList.toggle('packed', inPlan); const has = (id) => d.layout.some((t) => t.id === id);
+    const inPlan = d.layout.some((t) => t.id === 'plan') && !doses(d.layout.find((t) => t.id === 'meds') || { w: 6, h: 3 }).lead; page.classList.toggle('packed', inPlan); const has = (id) => d.layout.some((t) => t.id === id);
     d.nags = d.nags.filter(({ done: [k] }) => !(k === 'checkin' || (has('plan') && ['plan', 'midday', 'routine'].includes(k)) || (k === 'habit' && (has('plan') || has('habits'))) || (has('water') && k === 'water'))); // these are shown where they are ticked
-    const year = pageOn('year') ? d.newYear : null; const a = JSON.stringify([d.back, year, d.nags, d.forgotten, d.stuck, d.offer, inPlan]);
-    if (a !== asked) { asked = a; fill(nags, asks(d).flat()); if (inPlan) nags.querySelectorAll('.lg-card').forEach((x) => x.classList.replace('lg-card', 'lg-inset')); const more = nags.childElementCount - 1; nags.classList.remove('all'); if (more > 0) nags.append(h('button', { class: 'asks-more', type: 'button', onclick: (e) => { nags.classList.add('all'); e.currentTarget.remove(); } }, `${more} more like this`)); fill(offer, backCard(d.back) || everything(d) || newYearCard(year)); }
-    due.show(d); low.show(d); evening.classList.toggle('now', new Date().getHours() >= 17 && !d.closed); board.update(d, d.layout);
+    const year = pageOn('year') ? d.newYear : null; const a = JSON.stringify([d.back, year, d.nags, d.forgotten, d.stuck, inPlan]);
+    if (a !== asked) { asked = a; fill(nags, asks(d).flat()); if (inPlan) nags.querySelectorAll('.lg-card').forEach((x) => x.classList.replace('lg-card', 'lg-inset')); const more = nags.childElementCount - 1; nags.classList.remove('all'); if (more > 0) nags.append(h('button', { class: 'asks-more', type: 'button', onclick: (e) => { nags.classList.add('all'); e.currentTarget.remove(); } }, `${more} more like this`)); fill(offer, backCard(d.back) || newYearCard(year)); offer.hidden = !offer.childElementCount; }
+    due.show(d); evening.hidden = new Date().getHours() < 17 && !d.closed; evening.classList.toggle('now', !d.closed); board.update(d, d.layout);
     const slab = inPlan ? board.el.querySelector('[data-tile="plan"]') : null; if (slab) { if (nags.parentElement !== slab) slab.querySelector(':scope > .body').before(nags); } else if (nags.parentElement !== page) board.el.before(nags);
-    if (slab && dueRow.parentElement !== slab) nags.before(dueRow); else if (!slab) dueRow.remove();
     board.fit(); // the asks may have moved in or out: measure again now, not a frame later
   }
 

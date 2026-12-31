@@ -5,7 +5,7 @@ import { weekday } from './recurrence.js';
 export const FEW = 5;
 const range = (k, edges, names) => ({ key: k, of: (d) => (d[k] == null ? null : edges.filter((e) => d[k] >= e).length), names });
 export const CAUSES = [
-  { id: 'sleep', name: 'Sleep', ...range('sleep_min', [360, 420], ['Under 6 h', '6 to 7 h', '7 h or more']) },
+  { id: 'rested', name: 'How rested', ...range('sleep_q', [2, 3], ['Tired', 'Okay', 'Rested']) },
   { id: 'move', name: 'Moving', ...range('move_min', [10, 30], ['Under 10 min', '10 to 30 min', '30 min or more']) },
   { id: 'water', name: 'Water', ...range('water', [4, 7], ['Under 4 glasses', '4 to 6 glasses', '7 or more']) },
   { id: 'energy', name: 'Energy', ...range('energy', [3, 4], ['Low (1–2)', 'Okay (3)', 'High (4–5)']) },

@@ -5,18 +5,17 @@ import { addDays } from './recurrence.js';
 const NOW = 7; const BEFORE = 28; const FEW = 4; const BASE = 8;
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const time = (m) => (m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}`);
 
 // least: the smallest difference worth a word. today: counts today too, because it's noted once and not still growing.
 const KINDS = [
-  { id: 'sleep_min', least: 15, today: true, say: (d) => `slept ${time(Math.round(Math.abs(d) / 5) * 5)} ${d > 0 ? 'more' : 'less'} a night` },
+  { id: 'sleep_q', least: 0.4, today: true, say: (d) => `got up ${d > 0 ? 'more' : 'less'} rested` },
   { id: 'move_min', least: 8, say: (d) => `moved ${Math.round(Math.abs(d))} minutes ${d > 0 ? 'more' : 'less'} a day` },
   { id: 'water', least: 1, say: (d) => `drank ${count(Math.round(Math.abs(d)), 'glass', 'glasses')} ${d > 0 ? 'more' : 'less'} a day` },
   { id: 'mood', least: 0.5, today: true, say: (d) => `felt ${d > 0 ? 'better' : 'lower'}` },
   { id: 'habits', least: 0.12, say: (d, now) => `kept ${d > 0 ? 'more' : 'fewer'} of your habits (${Math.round(now * 100)} %)` },
 ];
 
-/** days: { 'YYYY-MM-DD': { sleep_min?, mood?, habits?, done } } → { text, kinds }, text '' while there's too little to compare. */
+/** days: { 'YYYY-MM-DD': { sleep_q?, mood?, habits?, done } } → { text, kinds }, text '' while there's too little to compare. */
 export function whatChanged(days, today) {
   const span = (from, n) => Array.from({ length: n }, (_, i) => days[addDays(from, i)] || null);
   const found = []; let compared = 0;

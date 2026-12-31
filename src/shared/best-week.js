@@ -1,11 +1,11 @@
-// "Your best week for sleep since October." Said only when it's true, and only with enough weeks behind it.
+// "Your best week for moving since October." Said only when it's true, and only with enough weeks behind it.
 import { addDays } from './recurrence.js';
 
-const NAMES = { sleep_min: 'sleep', move_min: 'moving', water: 'water', mood: 'your mood', habits: 'habits', done: 'getting things done' };
+const NAMES = { sleep_q: 'feeling rested', move_min: 'moving', water: 'water', mood: 'your mood', habits: 'habits', done: 'getting things done' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const ENOUGH = 5; const WEEKS = 5; // noted days in a week, and weeks before it means something
 
-/** days: { date: { sleep_min?, … } } → { text, kind } or null. The last seven days against every week before them. */
+/** days: { date: { sleep_q?, … } } → { text, kind } or null. The last seven days against every week before them. */
 export function bestWeek(days, today) {
   const week = (k, end) => { const v = Array.from({ length: 7 }, (_, i) => days[addDays(end, -i)]?.[k]).filter((x) => x != null); return v.length >= ENOUGH ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   let best = null;

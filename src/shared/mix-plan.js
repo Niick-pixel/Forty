@@ -27,8 +27,9 @@ export function weakness(ratings, skill) {
 }
 
 /** Weight for playing a game now. Exported for tests. */
-export function gameWeight(meta, { ratings, recent, now }) {
-  let w = weakness(ratings, meta.skills[0]);
+export function gameWeight(meta, { ratings, recent, now, lean = 'weak', favourites = [] }) {
+  let w = lean === 'weak' ? weakness(ratings, meta.skills[0]) : 1;
+  if (lean === 'fav' && favourites.includes(meta.id)) w *= 12;
   const last = recent.filter((r) => r.gameId === meta.id).reduce((m, r) => Math.max(m, r.at), 0);
   if (last && now - last < RECENT_DAYS * DAY) w *= 0.1;
   if (meta.id.startsWith('tatham-')) w *= 3 / 24;
@@ -66,10 +67,12 @@ function pickFor(rng, pool, ctx, used, slotSec = 0) {
  * @param {boolean} [a.offline=false]
  * @param {boolean} [a.hasCards=false]
  * @param {string[]} [a.exclude=[]]
+ * @param {'weak'|'all'|'fav'} [a.lean] towards weaker skills, everything alike, or your favourites
+ * @param {boolean} [a.keyword=true] false leaves the keyword and the videos about it out
  * @returns {{ steps: object[], estimatedSec: number }}
  */
-export function planMix({ metas, ratings, recent, now, rng, minutes = 10, reviewsDue = 0, offline = false, hasCards = false, exclude = [] }) {
-  const ctx = { ratings, recent, now, offline, hasCards, exclude: new Set(exclude) };
+export function planMix({ metas, ratings, recent, now, rng, minutes = 10, reviewsDue = 0, offline = false, hasCards = false, exclude = [], lean = 'weak', favourites = [], keyword = true }) {
+  const ctx = { ratings, recent, now, offline, hasCards, lean, favourites, exclude: new Set(exclude) };
   const pool = eligible(metas, ctx);
   const bySkill = (skill) => pool.filter((m) => m.skills[0] === skill);
   const used = new Set();
@@ -82,7 +85,7 @@ export function planMix({ metas, ratings, recent, now, rng, minutes = 10, review
     steps.push({ kind: 'review', label: 'Review', count: n });
     sec += n * SEC_PER_CARD;
   }
-  const tail = KEYWORD_SEC + VIDEOS_SEC + 180; // keyword + videos + a short think prompt
+  const tail = keyword ? KEYWORD_SEC + VIDEOS_SEC + 180 : 0; // keyword + videos + a short think prompt
   const slot = Math.max(45, (budget - sec - tail) / 3); // the three core rounds share what's left
   const add = (skill, label) => {
     const g = pickFor(rng, bySkill(skill), ctx, used, slot);
@@ -106,6 +109,7 @@ export function planMix({ metas, ratings, recent, now, rng, minutes = 10, review
     sec += estimateSec(g);
   }
 
+  if (!keyword) return { steps, estimatedSec: Math.round(sec) };
   steps.push({ kind: 'keyword', label: 'Keyword of the day' });
   sec += KEYWORD_SEC;
   // the keyword step already ends with explain-it-back; a separate think prompt only if it fits
@@ -116,8 +120,8 @@ export function planMix({ metas, ratings, recent, now, rng, minutes = 10, review
 }
 
 /** Next game for Marathon mode: the same weighting, any skill, never the last few games. */
-export function nextMarathonGame({ metas, ratings, recent, now, rng, offline = false, hasCards = false, lastIds = [] }) {
-  const ctx = { ratings, recent, now, offline, hasCards, exclude: new Set(lastIds.slice(-5)) };
+export function nextMarathonGame({ metas, ratings, recent, now, rng, offline = false, hasCards = false, lastIds = [], lean = 'weak', favourites = [] }) {
+  const ctx = { ratings, recent, now, offline, hasCards, lean, favourites, exclude: new Set(lastIds.slice(-5)) };
   const pool = eligible(metas, ctx);
   return pool.length ? rng.weighted(pool, (m) => gameWeight(m, ctx)).id : null;
 }

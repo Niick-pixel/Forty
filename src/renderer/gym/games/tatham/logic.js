@@ -14,6 +14,7 @@ const P = (id, name, skills, blurb, extra = {}) => ({
     offline: true,
     lang: [],
     credit: 'Simon Tatham\'s Portable Puzzle Collection',
+    licence: 'From Simon Tatham’s Portable Puzzle Collection, MIT licence.',
   },
   puzzle: id,
 });

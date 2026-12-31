@@ -217,11 +217,11 @@ test('"Never stop" uses the medicine alarm: it rings until done, from either sid
 
 test('Home and Today became one page: yours is a tap away, and it happens once', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-one-')); let life; t.after(() => life.close()); const open = () => { life?.close(); life = new lifeDb.LifeDb(dir); return new spaceModule.LifeSpace({ life, meds: null, now: () => T(10, 12) }); };
-  let s = open(); assert.deepEqual([all(s), s.today().offer], [12, null], 'never arranged: no question'); assert.throws(() => s.todayAll('back'));
-  const old = () => { life.setSetting('todayFor', 0); life.setSetting('today', [{ id: 'water', w: 5, h: 7 }, { id: 'checkin', w: 5, h: 7 }, { id: 'meds', w: 20, h: 0 }]); return open(); };
-  s = old(); assert.deepEqual([all(s), s.today().offer], [12, 'trying']); s.todayAll('back'); assert.deepEqual([s.layout(), s.today().offer], [[{ id: 'water', w: 5, h: 7 }, { id: 'meds', w: 20, h: 0 }], null], 'the check-in is a window now, not a card');
+  let s = open(); assert.deepEqual([all(s), s.today().offer], [19, null], 'never arranged: no question'); assert.throws(() => s.todayAll('back'));
+  const old = () => { life.setSetting('todayFor', 41); life.setSetting('today', [{ id: 'water', w: 5, h: 7 }, { id: 'checkin', w: 5, h: 7 }, { id: 'meds', w: 20, h: 0 }]); return open(); };
+  s = old(); assert.deepEqual([all(s), s.today().offer], [19, 'trying']); s.todayAll('back'); assert.deepEqual([s.layout(), s.today().offer], [[{ id: 'water', w: 5, h: 7 }, { id: 'meds', w: 20, h: 0 }], null], 'the check-in is a window now, not a card');
   s = open(); assert.equal(s.layout().length, 2, 'not asked a second time');
-  s = old(); s.todayAll('keep'); assert.deepEqual([all(s), s.today().offer], [12, null]); s.todayAll('back'); assert.equal(s.layout().length, 2, 'Undo after Keep');
+  s = old(); s.todayAll('keep'); assert.deepEqual([all(s), s.today().offer], [19, null]); s.todayAll('back'); assert.equal(s.layout().length, 2, 'Undo after Keep');
 });
 
 test('Done today counts plans and the habits due today, not the ones that rest', (t) => {
@@ -231,7 +231,7 @@ test('Done today counts plans and the habits due today, not the ones that rest',
 
 test('Today’s tiles: all at first, medicine can’t be hidden, odd layouts are cleaned', (t) => {
   const s = space(t);
-  assert.equal(all(s), 12);
+  assert.equal(all(s), 19);
   assert.deepEqual(s.setLayout([{ id: 'water', size: 'XL' }, { id: 'water' }, { id: 'nope' }, { id: 'list', size: 'S' }]), [{ id: 'water', w: 5, h: 7 }, { id: 'meds', w: 20, h: 0 }, { id: 'list', w: 5, h: 7 }]);
   assert.deepEqual(s.setLayout([{ id: 'meds' }, { id: 'plan', w: 99, h: 1 }]).find((x) => x.id === 'plan').w, 20);
 });

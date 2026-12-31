@@ -74,7 +74,7 @@ export async function renderRoutine(view, params) {
   const id = params.id; const page = h('div', { class: 'life routine-page fills' }); view.append(page); let gone = false; let run = null; let sig = '';
   async function draw() {
     const { today, list, current, days } = await life.routines(); if (gone) return; const r = list.find((x) => x.id === id);
-    if (!r) { run?.stop(); fill(page, pageHead('Routine', null), h('section', { class: 'lg-card grow-card' }, nothing('That routine isn’t here any more.', h('a', { class: 'btn', href: '#/life/today' }, 'Open Today'), 'list'))); return; }
+    if (!r) { run?.stop(); fill(page, pageHead('Routine', null), h('section', { class: 'lg-card grow-card' }, nothing('That routine isn’t here any more.', h('a', { class: 'btn', href: '#/life/today' }, 'Open Home'), 'list'))); return; }
     const on = current?.id === id ? current : null; const now = JSON.stringify([r, on && { ...on, now: 0 }, days[id]]); if (now === sig) return; sig = now; run?.stop(); run = on ? stepCard(on) : null;
     const did = new Set(days[id] || []); const two = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13)); const top = Math.max(r.min, ...r.last, 1);
     fill(page, pageHead(r.name, [when(r), about(r)].filter(Boolean).join(', '), pill('Change', () => routineForm(r)), on ? pill('Stop here', act(async () => over(await life.stopRoutine({ keep: true })))) : null),

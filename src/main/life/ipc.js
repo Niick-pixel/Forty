@@ -84,6 +84,10 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile, safety = 
   const { morning } = space || {};
   read('morning', () => { const m = { ...morning.page(), ...space.body.today(day.today()) }; const had = new Set([...m.top.map((t) => t.text), ...m.ideas.map((x) => x.text)]); return { ...m, load: space.load(m.date), events: space.events(m.date, m.date), ideas: [...m.ideas, ...space.projects.next(m.date).filter((t) => !t.planned && !had.has(t.title)).map((t) => ({ text: t.title, from: t.project }))].slice(0, 10) }; });
   read('morningDue', () => morning.due());
+  read('morningOpens', () => morning.opens());
+  read('morningLater', () => morning.later());
+  on('answer', (d, q, v) => { morning.answer(str(d, 10), str(q, 12), v ?? null); if (q === 'best' && v && v !== 'unsure') space.life.setSetting('bestTime', v); });
+  on('undoStartDay', () => morning.undoStart());
   on('startDay', (x) => morning.start(obj(x)));
   on('skipMorning', () => morning.skip());
   on('addActivity', (x) => morning.addActivity(obj(x)));

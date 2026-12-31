@@ -2,7 +2,7 @@
 //   stats.json     per-day totals, personal bests, explored keywords
 //   history.jsonl  one line per finished game (the raw record; everything else can be rebuilt from it)
 const path = require('path');
-const { readJson, writeJson, appendJsonl, readJsonl } = require('../core/json-file');
+const { readJson, writeJson, appendJsonl, readJsonl, writeAtomic } = require('../core/json-file');
 
 const SESSION_GAP_MS = 30 * 60 * 1000; // plays closer together than this are one session
 
@@ -45,7 +45,7 @@ class Stats {
     day.byGame[result.gameId] = (day.byGame[result.gameId] || 0) + 1;
 
     const best = this.data.bests[result.gameId];
-    const newBest = !best || result.score > best.score;
+    const newBest = result.score > (best?.score || 0); // a round without a point is never a best
     if (newBest) {
       this.data.bests[result.gameId] = {
         score: result.score, accuracy: result.accuracy, difficulty: result.difficulty, timeMs: result.timeMs, at,
@@ -59,6 +59,13 @@ class Stats {
     return { newBest, at };
   }
 
+  /** What a game's own page needs: the last rounds, the best before them and the usual time of a good one. */
+  ofGame(id, n = 12) {
+    const all = this.history().filter((r) => r.gameId === id); const good = all.filter((r) => r.performance >= 0.6).map((r) => r.timeMs).sort((a, b) => a - b);
+    const last = all.slice(-n).map((r) => ({ at: r.at, score: r.score, performance: r.performance, accuracy: r.accuracy, timeMs: r.timeMs, difficulty: r.difficulty }));
+    return { rounds: all.length, wins: good.length, last, best: this.data.bests[id] || null, usualMs: good.length >= 3 ? good[Math.floor(good.length / 2)] : null };
+  }
+
   /** A spaced-repetition review counts as training time too (it's recall without help). */
   recordReview(elapsedMs) {
     const at = this.now();
@@ -68,6 +75,19 @@ class Stats {
     day.ms += ms;
     day.noAiMs += ms;
     writeJson(this.file, this.data);
+  }
+
+  /** One chess puzzle solved: what it was about, and whether it went right the first time. Kept with its day, like the games. */
+  recordThemes(themes, clean) {
+    const day = this.#day(this.dateKey(this.now())); day.themes ||= {}; day.themesClean ||= {};
+    for (const t of new Set(themes)) { day.themes[t] = (day.themes[t] || 0) + 1; if (clean) day.themesClean[t] = (day.themesClean[t] || 0) + 1; }
+    writeJson(this.file, this.data);
+  }
+
+  /** { theme: { n, clean } }, all time. */
+  themes() {
+    const out = {}; for (const d of Object.values(this.data.days)) for (const [t, n] of Object.entries(d.themes || {})) { out[t] ||= { n: 0, clean: 0 }; out[t].n += n; out[t].clean += d.themesClean?.[t] || 0; }
+    return out;
   }
 
   /** Practice outside the game catalogue (Chess Academy lessons): counts as training time. */
@@ -146,6 +166,18 @@ class Stats {
     const out = {};
     for (const d of Object.values(this.data.days)) for (const [g, n] of Object.entries(d.byGame || {})) out[g] = (out[g] || 0) + n;
     return out;
+  }
+
+  /** Puts what was kept aside together with what came since: days add up, the better best counts. */
+  bringBack(old, history = []) {
+    const now = this.data; const days = structuredClone(old.days || {});
+    const add = (a, b) => { for (const [k, v] of Object.entries(b)) a[k] = v && typeof v === 'object' ? add(a[k] || {}, v) : typeof v === 'number' ? (Number(a[k]) || 0) + v : v; return a; };
+    for (const [d, x] of Object.entries(now.days)) days[d] = add(days[d] || emptyDay(), x);
+    const bests = { ...old.bests }; for (const [g, b] of Object.entries(now.bests)) if (!(bests[g]?.score >= b.score)) bests[g] = b;
+    const keywords = { ...old.keywords }; for (const [k, x] of Object.entries(now.keywords)) { const o = keywords[k]; keywords[k] = o ? { ...o, ...x, first: Math.min(o.first, x.first), count: o.count + x.count, ...((o.sessions || x.sessions) && { sessions: (o.sessions || 0) + (x.sessions || 0), bestQuiz: Math.max(o.bestQuiz || 0, x.bestQuiz || 0), bestExplain: Math.max(o.bestExplain || 0, x.bestExplain || 0) }) } : x; }
+    const lines = [...history, ...this.history()].sort((a, b) => a.at - b.at);
+    this.data = { ...now, days, bests, keywords, lastPlayAt: Math.max(old.lastPlayAt || 0, now.lastPlayAt || 0) }; writeJson(this.file, this.data);
+    if (this.historyFile) writeAtomic(this.historyFile, lines.map((l) => `${JSON.stringify(l)}\n`).join('')); else this.memoryHistory = lines;
   }
 
   /** Everything, for export. */

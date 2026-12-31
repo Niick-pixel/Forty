@@ -13,6 +13,8 @@ const ID = /^[a-z0-9-]{1,80}$/;
  * @param {object} deps
  * @param {Electron.IpcMain} deps.ipcMain
  */
+const { Aside } = require('./aside');
+
 function registerGymIpc({
   ipcMain, dialog, store, stats, ratings, bank, dateKey, getWindow, engines, knowledge, media, srs, ai, reminders,
   onActivity = () => {}, testReminder = () => {}, providers, learning, sessions, daily, ownChess,
@@ -43,6 +45,12 @@ function registerGymIpc({
     const k = ID.test(id || '') ? bank.get(id) : null;
     if (k) stats.exploreKeyword(k.id, k.domain);
     return Boolean(k);
+  });
+  /** Every topic in a compact form, for the sky on Learn and the list of topics: [id, name, domain's number, level, numbers of related topics, yours?] */
+  handle('keywords:sky', () => {
+    const at = new Map(bank.keywords.map((k, i) => [k.id, i])); const dom = new Map(bank.domains.map((d, i) => [d.id, i])); const mine = {};
+    for (const [id, k] of Object.entries(stats.data.keywords)) if (at.has(id)) mine[id] = { first: k.first, last: k.last || k.first, sessions: k.sessions || 0, quiz: k.bestQuiz || 0 };
+    return { domains: bank.domains.map(({ id, label }) => ({ id, label })), topics: bank.keywords.map((k) => [k.id, k.term, dom.get(k.domain), k.difficulty, k.related.map((r) => at.get(r)).filter((x) => x !== undefined), k.user ? 1 : 0]), mine, today: bank.ofTheDay(dateKey())?.id || null };
   });
   handle('keywords:count', () => bank.keywords.length);
   handle('keywords:user', () => learning.userKeywords());
@@ -153,7 +161,9 @@ function registerGymIpc({
     return r;
   });
   handle('srs:stats', () => srs.stats());
-  handle('srs:cards', () => learning.allCards().map((c) => ({ id: c.id, front: c.front, back: c.back, createdAt: c.createdAt, due: c.fsrs?.due || null, keywordId: c.keywordId })).reverse());
+  handle('srs:cards', () => learning.allCards().map((c) => ({ id: c.id, front: c.front, back: c.back, createdAt: c.createdAt, due: c.fsrs?.due || null, keywordId: c.keywordId, source: c.source || null, lapses: c.fsrs?.lapses || 0, days: c.fsrs?.scheduled_days || 0, hard: Boolean(c.fsrs && (c.fsrs.lapses > 1 || c.fsrs.difficulty >= 7)) })).reverse());
+  handle('srs:undelete', (id) => learning.undeleteCard(cardId(id)));
+  handle('srs:edit', (id, front, back) => learning.editCard(cardId(id), str(front, 500), str(back, 1000)));
   handle('srs:delete', (id) => learning.deleteCard(cardId(id)));
 
   // --- adaptivity: what the Daily Mix planner needs, streaks, the curiosity map
@@ -166,6 +176,7 @@ function registerGymIpc({
     const s = store.get();
     return { now, recent, ratings: ratings.all(), reviewsDue: srs.stats().dueNow, hasCards: learning.cardCount() > 0, recentDomains, offline: s.offlineMode, minutes: s.sessionMinutes };
   });
+  handle('stats:game', (id) => stats.ofGame(str(id, 40)));
   handle('stats:days', (n) => stats.recentDays(num(n, 7, 365, 30)));
   handle('stats:extra', () => ({ gameCounts: stats.gameCounts(), watched: media.list().filter((v) => v.watchedAt).length, recalled: media.list().filter((v) => v.recall?.main).length, queued: media.list().filter((v) => !v.watchedAt).length }));
   handle('stats:home', () => ({ // the last rounds and a year of days, for Mind's Home, score and calendar
@@ -178,6 +189,8 @@ function registerGymIpc({
     keywords: Object.values(stats.data.keywords).map((k) => k.first).filter(Number.isFinite), watched: media.list().filter((v) => v.watchedAt && v.recall?.main).map((v) => v.watchedAt),
     reviews: Object.entries(stats.data.days).filter(([, d]) => d.reviews).sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, d]) => ({ date, n: d.reviews })), lessons: Object.values(store.get().chessProgress || {}).filter((x) => x?.done).length,
   }));
+  handle('chess:puzzle', (themes, clean) => { stats.recordThemes((Array.isArray(themes) ? themes : []).filter((t) => /^[A-Za-z0-9]{2,30}$/.test(t)).slice(0, 20), clean === true); return true; });
+  handle('chess:themes', () => stats.themes());
   handle('chess:moments', () => ownChess.all());
   handle('chess:reviewed', (list) => ownChess.add(list));
   handle('chess:solved', (id) => ownChess.solved(str(id, 40)));
@@ -214,12 +227,16 @@ function registerGymIpc({
   });
   handle('stats:practice', (ms) => { stats.recordPractice(num(ms, 0, 30 * 60 * 1000, 0)); onActivity(); return true; });
   handle('stats:summary', () => ({ ...stats.summary(), ratings: ratings.all() }));
+  const aside = new Aside({ stats, ratings, daily, ownChess });
   handle('stats:reset', () => {
+    aside.keep(); // nothing is deleted: it's kept next to the other files, and can come back
     stats.reset();
     ratings.reset();
     daily.reset(); ownChess.reset();
     return true;
   });
+  handle('stats:aside', () => aside.since());
+  handle('stats:bringBack', () => aside.bringBack());
   handle('stats:export', async (format) => {
     const csv = format === 'csv';
     const { canceled, filePath } = await dialog.showSaveDialog(getWindow(), {

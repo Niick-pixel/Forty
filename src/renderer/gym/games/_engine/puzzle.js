@@ -15,8 +15,15 @@
 //   lost(p, s) → text                the game is over and lost
 //   once: true                       no undo and no start over (guessing games)
 //   best?(p) → fewest moves; otherwise par(p) → seconds
+//   mount(board, ui) → { draw(s, before), fit?(stage), refuse?(dir), end?(ok), stop? }   a board that stays and moves its own
+//       pieces (stage/pieces.js) · ui: { p, d, act, say, ctx, sound, stage, done, held() }
+//   pieces: { make(p) → el, face(el, p), list(p, s, before) → [{ key, x, y, face }], … }   things that lie on the cells of a grid and slide
+//   sound?(p, before, now) → name or [name, options] · skin: 'paper' (the start), 'plain' or another material · cap: the biggest cell in px
+//   beside?(p, s, act) → node for the right rail · quiet: the game makes its own end
 import { h, fill } from '../../../ui/dom.js';
 import { clock, clamp01 } from './common.js';
+import { places, showHud, tool } from '../../stage/stage.js';
+import { pieces, refuse, still } from '../../stage/pieces.js';
 
 /** How well it went: fewest moves if the puzzle knows them, otherwise time against par. */
 export function scorePuzzle({ solved, d, seconds, moves, best = null, par = 120, checks = 0 }) {
@@ -32,53 +39,60 @@ export function puzzleGame(G) {
   return {
     meta: G.meta,
     start(root, ctx) {
-      const d = ctx.difficulty; const p = G.make(ctx.rng, d); const time = clock();
-      let past = []; let s = G.init(p); let done = false; let paused = false; let checks = 0; let cur = 0; let from = null; let dragged = false; let marks = new Set(); let end = 0; let send = null; let wait = 0;
-      const [cols, rows] = G.size ? G.size(p) : [0, 0]; const px = Math.max(30, Math.min(G.big || 66, Math.floor((G.room || 580) / Math.max(cols, rows, 1))));
-      const msg = h('div', { class: 'g-msg', 'aria-live': 'polite' }); const count = h('span', { class: 'muted small' });
+      const d = ctx.difficulty; const p = G.make(ctx.rng, d); const time = clock(); const at = places(root, ctx, 'pz'); const { s: stage, msg, note, sound } = at;
+      let past = []; let s = G.init(p); let done = false; let paused = false; let checks = 0; let cur = 0; let from = null; let dragged = false; let marks = new Set(); let end = 0; let send = null; let wait = 0; let shown = null;
+      const [cols, rows] = G.size ? G.size(p) : [0, 0]; const px = Math.max(30, Math.min(G.big || 66, Math.floor((G.room || 580) / Math.max(cols, rows, 1)))); const skin = G.skin || 'paper';
       const cells = Array.from({ length: cols * rows }, (_, i) => h('button', { type: 'button', class: 'pz-cell', tabindex: '-1',
         onpointerdown: (e) => { if (e.button) return; from = i; dragged = false; e.currentTarget.releasePointerCapture?.(e.pointerId); },
         onpointerenter: () => { if (from === null || from === i || done || paused) return; if (G.step) { dragged = true; const n = G.step(p, s, from, i); if (n) { act(n); from = i; } } else if (G.rect) { dragged = true; preview(from, i); } },
         onpointerup: () => { if (from !== null && from !== i && G.rect) act(G.rect(p, s, from, i)); from = null; },
-        onclick: () => { if (dragged) { dragged = false; return; } cur = i; act(G.tap?.(p, s, i)); },
+        onclick: () => { if (dragged) { dragged = false; return; } cur = i; const n = G.tap?.(p, s, i); if (n || !G.tap) act(n); else if (n === null) refuse(cells[i].firstElementChild); },
         oncontextmenu: (e) => { e.preventDefault(); cur = i; act(G.alt?.(p, s, i)); } }));
-      const board = G.size ? h('div', { class: `pz-board ${G.cls || ''}`, tabindex: '0', role: 'group', 'aria-label': `${G.meta.name}, ${cols} by ${rows}. Arrow keys move, Enter acts.`, style: { gridTemplateColumns: `repeat(${cols}, ${px}px)`, gridAutoRows: `${px}px`, fontSize: `${Math.round(px * 0.44)}px` } }, cells) : h('div', { class: `pz-free ${G.cls || ''}`, tabindex: '0', role: 'group', 'aria-label': G.meta.name });
-      const n = G.digits?.(p) || 0;
-      const btn = (label, fn) => h('button', { class: 'btn small', type: 'button', onclick: () => { fn(); board.focus(); } }, label);
-      const undo = btn('Undo', back); const again = btn('Start over', () => { if (!done && past.length) { past.push(s); s = G.init(p); marks.clear(); draw(); } });
-      const check = G.wrong ? btn('Check', () => { if (done) return; checks++; marks = new Set(G.wrong(p, s)); say(marks.size ? `${marks.size} marked: ${marks.size === 1 ? 'it breaks' : 'they break'} a rule.` : 'Nothing wrong so far.', marks.size ? 'bad' : 'ok'); draw(); }) : null;
-      const show = G.answer ? btn('Show solution', () => { if (done || ctx.hints.lockedFor() > 0) return; s = G.answer(p); marks.clear(); finish(false, 'This is the solution.'); }) : null;
-      const pad = n ? h('div', { class: 'pz-pad' }, Array.from({ length: n + 1 }, (_, k) => btn(k === n ? 'Clear' : String(k + 1), () => act(G.digit(p, s, cur, k === n ? 0 : k + 1))))) : null;
-      const note = h('div', { class: 'pz-note' }); const extra = h('div', { class: 'row pz-extra' });
-      const giveUp = G.answer ? null : btn('Give up', () => { if (!done && ctx.hints.lockedFor() <= 0) finish(false, 'Not this time.'); });
-      root.append(h('div', { class: 'g-center pz' }, note, board, pad, extra, h('div', { class: 'row pz-tools' }, G.once ? null : undo, G.once ? null : again, check, show, giveUp, count), msg));
+      const board = G.size ? h('div', { class: `pz-board s-${skin} ${skin === 'paper' ? 'm-paper' : ''} ${G.cls || ''}`, tabindex: '0', role: 'group', 'aria-label': `${G.meta.name}, ${cols} by ${rows}. Arrow keys move, Enter acts.`, style: { '--cols': String(cols), '--rows': String(rows), '--px': `${px}px` } }, cells)
+        : h('div', { class: `pz-free ${G.cls || ''}`, tabindex: '0', role: 'group', 'aria-label': G.meta.name });
+      const layer = G.pieces ? pieces(board, G.pieces) : null; const n = G.digits?.(p) || 0;
+      const btn = (label, fn, name) => (stage && name ? tool(name, label, () => { fn(); board.focus({ preventScroll: true }); }) : h('button', { class: 'btn small', type: 'button', onclick: () => { fn(); board.focus({ preventScroll: true }); } }, label)); const word = (b, t) => { (b.querySelector('span') || b).textContent = t; };
+      const undo = btn('Undo', back, 'undo'); const again = btn('Start over', () => { if (!done && past.length) { past.push(s); s = G.init(p); marks.clear(); draw(); sound('paper'); } }, 'refresh');
+      const check = G.wrong ? btn('Check', () => { if (done) return; checks++; marks = new Set(G.wrong(p, s)); say(marks.size ? `${marks.size} marked: ${marks.size === 1 ? 'it breaks' : 'they break'} a rule.` : 'Nothing wrong so far.', marks.size ? 'bad' : 'ok'); sound(marks.size ? 'no' : 'bead', { note: 2 }); draw(); }, 'search') : null;
+      const show = G.answer ? btn('Show solution', () => { if (done || ctx.hints.lockedFor() > 0) return; s = G.answer(p); marks.clear(); finish(false, 'This is the solution.'); }, 'key') : null;
+      const pad = n ? h('div', { class: 'pz-pad' }, Array.from({ length: n + 1 }, (_, k) => h('button', { class: 'btn small', type: 'button', onclick: () => { act(G.digit(p, s, cur, k === n ? 0 : k + 1)); board.focus({ preventScroll: true }); } }, k === n ? 'Clear' : String(k + 1)))) : null;
+      const giveUp = G.answer ? null : btn('Give up', () => { if (!done && ctx.hints.lockedFor() <= 0) finish(false, 'Not this time.'); }, 'flag');
+      const extra = h('div', { class: 'pz-more' }); at.board.append(board); if (pad) at.extra.append(pad); at.extra.append(extra); at.tools.append(...[G.once ? null : undo, G.once ? null : again, check, show, giveUp].filter(Boolean));
       const say = (t, cls = '') => { msg.textContent = t || ''; msg.className = `g-msg ${cls}`; };
-      const act = (next) => { if (done || paused || !next || next === s) return; past.push(s); s = next; marks.clear(); say(''); draw(); if (G.solved(p, s)) finish(true, G.won?.(p, s, past.length) || 'Solved!'); else if (G.lost?.(p, s)) { const last = G.answer?.(p); if (last) s = last; finish(false, G.lost(p, s) || 'Not this time.'); } else { const stuck = G.over?.(p, s); if (stuck) say(stuck, 'bad'); } };
-      function back() { if (done || G.once || !past.length) return; s = past.pop(); marks.clear(); say(''); draw(); }
+      const act = (next) => {
+        if (done || paused || !next || next === s) return; const before = s; past.push(s); s = next; marks.clear(); say(''); draw(before);
+        const noise = G.sound?.(p, before, s) ?? (skin === 'paper' ? 'pencil' : 'tap'); if (noise) sound(...[noise].flat());
+        if (G.solved(p, s)) finish(true, G.won?.(p, s, past.length) || 'Solved!'); else if (G.lost?.(p, s)) { const last = G.answer?.(p); if (last) s = last; finish(false, G.lost(p, s) || 'Not this time.'); } else { const stuck = G.over?.(p, s); if (stuck) say(stuck, 'bad'); }
+      };
+      const ui = { p, d, act, say, ctx, sound, stage, redraw: () => draw(), over: () => done, get done() { return done; }, held: () => paused }; const view = G.mount?.(board, ui);
+      if (stage) { if (G.size) stage.grid(cols, rows, { cap: G.cap, frame: G.frame ?? 14, under: G.under || 0 }); else if (view?.fit) view.fit(stage); G.stage?.(stage, p); }
+      function back() { if (done || G.once || !past.length) return; const before = s; s = past.pop(); marks.clear(); say(''); draw(before); sound(skin === 'paper' ? 'paper' : 'slide'); }
       function preview(a, b) { const box = new Set(boxCells(cols, a, b)); cells.forEach((c, i) => c.classList.toggle('pre', box.has(i))); }
-      function draw() {
+      function draw(before = null) {
         cells.forEach((el, i) => {
-          const c = G.cell(p, s, i); el.className = `pz-cell ${c.cls || ''}${i === cur ? ' cur' : ''}${marks.has(i) ? ' bad' : ''}`;
-          fill(el, [...(c.arms || '')].map((a) => h('i', { class: `arm ${a}` })), c.corner ? h('small', {}, c.corner) : null, c.text ?? null, c.notes ? h('em', {}, c.notes) : null);
+          const c = G.cell(p, s, i); el.className = `pz-cell ${c.cls || ''}${i === cur ? ' cur' : ''}${marks.has(i) ? ' bad' : ''}`; const look = `${c.cls || ''}|${c.arms || ''}|${typeof c.text === 'string' ? c.text : ''}`;
+          fill(el, [...(c.arms || '')].map((a) => h('i', { class: `arm ${a}` })), c.corner ? h('small', {}, c.corner) : null, typeof c.text === 'string' && c.text ? h('b', {}, c.text) : c.text ?? null, c.notes ? h('em', {}, c.notes) : null);
           if (c.tone != null) el.style.setProperty('--tone', typeof c.tone === 'string' ? c.tone : TONES[c.tone % TONES.length]); else el.style.removeProperty('--tone');
           el.setAttribute('aria-label', `Row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}: ${c.label ?? c.text ?? 'empty'}`);
+          if (before && shown && shown[i] !== look && !still() && !layer) el.animate([{ scale: '.86' }, { scale: '1.05', offset: 0.6 }, { scale: '1' }], { duration: 170, easing: 'ease-out' }); (shown ||= [])[i] = look;
         });
+        layer?.show(G.pieces.list(p, s, before), { quick: !before }); view?.draw(s, before);
         if (G.draw) { const key = board.contains(document.activeElement) ? document.activeElement.dataset.k : null; fill(board, G.draw(p, s, act, { d, say, redraw: draw, done })); if (key) (board.querySelector(`[data-k="${key}"]`) || board).focus({ preventScroll: true }); }
         fill(note, G.note?.(p, s) ?? null); fill(extra, G.extra?.(p, s, act) ?? null); undo.disabled = done || !past.length;
-        const best = G.best?.(p); count.textContent = best ? `${past.length} moves · can be done in ${best}` : '';
+        const best = G.best?.(p); showHud(at.hud, [...(G.hud?.(p, s) || []), ...(best ? [['Moves', past.length], ['Fewest', best]] : [])]); if (stage && G.beside) fill(at.side, G.beside(p, s, act));
       }
       function finish(ok, text) {
-        done = true; clearInterval(tick); draw(); say(text, ok ? 'ok' : ''); board.classList.add('done');
+        done = true; clearInterval(tick); draw(ok ? null : s); say(text, ok ? 'ok' : ''); board.classList.add('done'); view?.end?.(ok); if (!G.quiet) stage?.celebrate(ok, { cells: ok && cells.length ? cells : [], from: cells[cur], colors: G.colors });
         const r = (G.score || scorePuzzle)({ solved: ok, d, seconds: time.ms() / 1000, moves: past.length, best: G.best?.(p), par: G.par?.(p, d), checks, p, s });
-        send = () => { send = null; ctx.onFinish({ ...r, timeMs: time.ms(), difficulty: d }); }; wait = ok ? 1100 : 2600; if (!paused) end = setTimeout(send, wait); time.pause();
+        send = () => { send = null; ctx.onFinish({ ...r, timeMs: time.ms(), difficulty: d }); }; wait = ok ? G.ending || 1400 : 2600; if (!paused) end = setTimeout(send, wait); time.pause();
       }
-      const lock = () => { const left = Math.ceil(ctx.hints.lockedFor() / 1000); for (const [b, t] of [[show, 'Show solution'], [giveUp, 'Give up']]) if (b) { b.disabled = done || left > 0; b.textContent = left > 0 ? `${t} (${left}s)` : t; } };
+      const lock = () => { const left = Math.ceil(ctx.hints.lockedFor() / 1000); for (const [b, t] of [[show, 'Show solution'], [giveUp, 'Give up']]) if (b) { b.disabled = done || left > 0; word(b, left > 0 ? `${t} (${left}s)` : t); } };
       const tick = setInterval(lock, 250); lock();
       const onKey = (e) => {
         if (paused || done || e.altKey || e.metaKey || e.target.closest?.('input, textarea, select, dialog')) return;
         if (e.ctrlKey) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); back(); } return; }
         const v = DIR[e.key];
-        if (v && G.key) { e.preventDefault(); act(G.key(p, s, e.key.slice(5).toLowerCase())); return; }
+        if (v && G.key) { e.preventDefault(); const to = G.key(p, s, e.key.slice(5).toLowerCase()); if (to) act(to); else view?.refuse?.(e.key.slice(5).toLowerCase()); return; }
         if (G.keys && !v) { const next = G.keys(p, s, e.key.toLowerCase()); if (next) { e.preventDefault(); act(next); return; } }
         if (!cols) return;
         if (v) { e.preventDefault(); const x = (cur % cols) + v[0]; const y = Math.floor(cur / cols) + v[1]; if (x < 0 || y < 0 || x >= cols || y >= rows) return; const to = y * cols + x; if (e.shiftKey && G.step) act(G.step(p, s, cur, to)); cur = to; if (from !== null && G.rect) { draw(); preview(from, cur); } else draw(); return; }
@@ -93,7 +107,7 @@ export function puzzleGame(G) {
         pause() { paused = true; clearTimeout(end); time.pause(); // the result waits too
           root.style.visibility = 'hidden'; },
         resume() { paused = false; if (!done) time.resume(); else if (send) end = setTimeout(send, wait); root.style.visibility = ''; },
-        destroy() { done = true; send = null; clearInterval(tick); clearTimeout(end); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerup', up); },
+        destroy() { done = true; send = null; view?.stop?.(); clearInterval(tick); clearTimeout(end); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerup', up); },
       };
     },
   };

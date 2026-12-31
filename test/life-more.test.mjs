@@ -26,10 +26,10 @@ const T = '2026-12-22';
 
 test('what changed: one sentence, the biggest two, and nothing at all without enough days', () => {
   const days = {}; const set = (from, n, x) => { for (let i = 0; i < n; i++) days[addDays(from, i)] = { done: 0, ...days[addDays(from, i)], ...x }; };
-  assert.equal(whatChanged({}, T).text, ''); set(addDays(T, -6), 7, { sleep_min: 400 }); assert.equal(whatChanged(days, T).text, '', 'nothing to compare with');
-  set(addDays(T, -34), 28, { sleep_min: 440 }); assert.equal(whatChanged(days, T).text, 'Over the last 7 days you slept 40 minutes less a night than in the weeks before.');
-  set(addDays(T, -6), 7, { sleep_min: 435 }); assert.equal(whatChanged(days, T).text, 'Your last 7 days were much like the weeks before.');
-  set(addDays(T, -6), 7, { sleep_min: 520, mood: 5 }); set(addDays(T, -34), 28, { mood: 3 }); assert.match(whatChanged(days, T).text, /slept 1 h 20 more a night and felt better than/);
+  assert.equal(whatChanged({}, T).text, ''); set(addDays(T, -6), 7, { sleep_q: 1 }); assert.equal(whatChanged(days, T).text, '', 'nothing to compare with');
+  set(addDays(T, -34), 28, { sleep_q: 3 }); assert.equal(whatChanged(days, T).text, 'Over the last 7 days you got up less rested than in the weeks before.');
+  set(addDays(T, -6), 7, { sleep_q: 3 }); assert.equal(whatChanged(days, T).text, 'Your last 7 days were much like the weeks before.');
+  set(addDays(T, -6), 7, { sleep_q: 3, mood: 5 }); set(addDays(T, -34), 28, { sleep_q: 1, mood: 3 }); assert.match(whatChanged(days, T).text, /got up more rested and felt better than/);
   set(addDays(T, -35), 28, { done: 2 }); set(addDays(T, -7), 7, { done: 4 }); assert.ok(whatChanged(days, T).kinds.length <= 2);
 });
 

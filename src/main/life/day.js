@@ -187,14 +187,17 @@ class Day {
 
   dropDaysOff(from, to) { return Number(this.#q('DELETE FROM days_off WHERE date BETWEEN ? AND ?').run(date(from), date(to)).changes); }
 
+  /** Days a single habit rested, as you chose in the check-in: { habitId: [dates] }. */
+  #rests() { const out = {}; const last = new Map(); for (const r of this.#q("SELECT date, v FROM day_answers WHERE q = 'rests' ORDER BY at").all()) last.set(r.date, r.v); for (const [d, v] of last) for (const id of JSON.parse(v) || []) (out[id] ||= []).push(d); return out; }
+
   habits(day = this.today()) {
-    const off = this.off();
+    const all = this.off(); const rests = this.#rests();
     return this.#q('SELECT * FROM habits WHERE archived_at IS NULL ORDER BY position').all().map((r) => {
-      const rule = JSON.parse(r.rule_json);
+      const rule = JSON.parse(r.rule_json); const off = rests[r.id] ? new Set([...all, ...rests[r.id]]) : all;
       const done = new Set(this.#q('SELECT date FROM habit_log WHERE habit_id = ?').all(r.id).map((x) => x.date));
       const start = [keyOf(new Date(r.created_at)), ...done].sort()[0];
       const week = [...Array(7)].map((_, i) => addDays(weekStart(day), i)).filter((d) => done.has(d)).length;
-      return { id: r.id, name: r.name, rule, kind: r.kind, target: r.target, unit: r.unit, step: r.step, icon: r.icon, colour: r.colour, part: r.part, value: r.kind === 'tick' ? null : this.habitValue(r.id, day), annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, small: r.small, didSmall: Boolean(r.small && this.#q('SELECT 1 FROM habit_small WHERE habit_id = ? AND date = ?').get(r.id, day)), done: done.has(day), due: isDue(rule, start, day) && !off.has(day), since: start, week, last7: [...Array(7)].map((_, i) => done.has(addDays(day, i - 6))), run: runOf(rule, start, done, day, off) };
+      return { id: r.id, name: r.name, rule, kind: r.kind, target: r.target, unit: r.unit, step: r.step, icon: r.icon, colour: r.colour, part: r.part, value: r.kind === 'tick' ? null : this.habitValue(r.id, day), annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, small: r.small, didSmall: Boolean(r.small && this.#q('SELECT 1 FROM habit_small WHERE habit_id = ? AND date = ?').get(r.id, day)), done: done.has(day), due: isDue(rule, start, day) && !off.has(day), since: start, week, rests: Boolean(rests[r.id]?.includes(day)), last7: [...Array(7)].map((_, i) => done.has(addDays(day, i - 6))), run: runOf(rule, start, done, day, off) };
     });
   }
 
@@ -202,7 +205,7 @@ class Day {
   habitPage(id, today = this.today()) {
     const r = this.#q('SELECT * FROM habits WHERE id = ?').get(id); if (!r) throw new Error('That habit isn’t here any more.');
     const rule = JSON.parse(r.rule_json); const done = this.#q('SELECT date FROM habit_log WHERE habit_id = ? ORDER BY date').all(id).map((x) => x.date); const small = this.#q('SELECT date FROM habit_small WHERE habit_id = ? ORDER BY date').all(id).map((x) => x.date);
-    const start = [keyOf(new Date(r.created_at)), ...done].sort()[0]; const set = new Set(done); const off = this.off();
+    const start = [keyOf(new Date(r.created_at)), ...done].sort()[0]; const set = new Set(done); const off = new Set([...this.off(), ...(this.#rests()[id] || [])]);
     return { id, name: r.name, rule, kind: r.kind, target: r.target, unit: r.unit, step: r.step, icon: r.icon, colour: r.colour, part: r.part, value: r.kind === 'tick' ? null : this.habitValue(id, today), values: r.kind === 'tick' ? null : this.#q('SELECT date, value FROM habit_values WHERE habit_id = ? AND date >= ? ORDER BY date').all(id, addDays(today, -89)).map((x) => ({ ...x })), annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, small: r.small, archived: Boolean(r.archived_at), today, start, days: done, smallDays: small, done: set.has(today), due: isDue(rule, start, today) && !off.has(today), offDays: [...off], run: runOf(rule, start, set, today, off), stats: habitStats({ rule, start, done, small, today, off: [...off] }) };
   }
 

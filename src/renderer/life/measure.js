@@ -1,8 +1,7 @@
-// What you note about yourself, in taps: drinks, sleep, moving, what was part of a day. Today, Body and a
+// What you note about yourself, in taps: drinks, moving, what was part of a day. Today, Body and a
 // day's own page share it. d is today's data (life.today() or life.home()).
 import { h, fill, plural } from '../ui/dom.js';
 import { sheet, choices, iconButton, ring, segmented } from '../ui/kit.js';
-import { sleepClock, lasts, hoursOf } from '../ui/clock.js';
 import { weekSpark } from '../ui/charts.js';
 import { act, undoToast, nice, howLong } from './forms.js';
 import { uiSound } from '../ui/sounds.js';
@@ -43,7 +42,7 @@ export const sizeChoices = (d, after = () => {}) => { const s = d.drinkSettings;
 /** When you drank, on a line from getting up to bed, and the longest gap in it. */
 export function drinkDay(d) {
   const list = (d.drinks || []).filter((x) => x.at).sort((a, b) => a.at - b.at); if (!list.length) return null;
-  const up = minutes(d.sleepTimes?.[d.date]?.up || d.me.wake); let bed = minutes(d.me.bed); if (bed <= up) bed += 1440; const from = Math.min(up, minutes(hm(list[0].at))); const to = Math.max(bed, minutes(hm(list.at(-1).at)) + 1); const x = (m) => ((m - from) / (to - from)) * 100;
+  const up = minutes(d.me.wake); let bed = minutes(d.me.bed); if (bed <= up) bed += 1440; const from = Math.min(up, minutes(hm(list[0].at))); const to = Math.max(bed, minutes(hm(list.at(-1).at)) + 1); const x = (m) => ((m - from) / (to - from)) * 100;
   const now = minutes(hm(Date.now())); const stops = [Math.min(up, minutes(hm(list[0].at))), ...list.map((q) => minutes(hm(q.at))), Math.max(now, minutes(hm(list.at(-1).at)))]; let gap = 0; let at = 0; for (let i = 1; i < stops.length; i++) if (stops[i] - stops[i - 1] > gap) { gap = stops[i] - stops[i - 1]; at = stops[i - 1]; }
   return h('div', { class: 'drink-day' }, h('div', { class: 'day-track', role: 'img', 'aria-label': `Drinks at ${list.map((q) => hm(q.at)).join(', ')}` }, list.map((q) => h('i', { class: q.kind, title: `${hm(q.at)}${q.ml ? `, ${q.ml} ml` : ''}`, style: { left: `${x(minutes(hm(q.at)))}%` } }))), h('div', { class: 'day-ends muted' }, h('span', {}, clock(from)), h('span', {}, gap >= 90 ? `Longest gap: ${howLong(gap)}, from ${clock(at)}` : 'Nicely spread'), h('span', {}, clock(to))));
 }
@@ -53,36 +52,6 @@ export function drinkSheet(d) {
   return sheet((close) => { const list = (d.drinks || []).toReversed(); return [h('h2', {}, 'What did you drink?'), sizeChoices(d, () => close(true)), drinkDay(d),
     list.length ? h('div', { class: 'items scroll drink-list', style: { marginTop: '12px', maxHeight: '260px' } }, list.map((x) => { const row = h('div', { class: 'item' }, h('span', { class: 'figure' }, x.at ? hm(x.at) : '–'), h('span', { class: 'name' }, x.kind === 'coffee' ? 'Coffee or tea' : 'Water', h('span', { class: 'label' }, x.ml ? `${x.ml} ml` : `${say1(x.glasses)} glass`)), iconButton('close', `Take away the one ${x.at ? `at ${hm(x.at)}` : 'without a time'}`, act(async () => { await life.undrink(x.id); row.remove(); }), { class: 'icon-btn mini' })); return row; })) : null,
     h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', style: { marginRight: 'auto' }, onclick: () => { close(); drinkSettings(d); } }, 'Sizes and goal'), h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Done'))]; }, { label: 'What did you drink?' });
-}
-
-// --- sleep
-export const usualTimes = (d) => { const t = d.sleepTimes?.[d.date]; if (t) return [t.bed, t.up]; const usual = d.bedtime?.usual || d.me.bed; const up = d.sleep != null ? clock(minutes(usual) + d.sleep) : d.me.wake; return [usual, up]; };
-
-/** The clock for one day. The day is the one you woke up on. */
-export function sleepSheet(date, { bed, up, goal, sleep = null }) {
-  let [b, u] = [bed, up];
-  return sheet((close) => h('form', { class: 'sleep-sheet', onsubmit: act(async (e) => { e.preventDefault(); await life.sleepTimes(date, b, u); close(true); }) }, h('h2', {}, `The night before ${nice(date)}`), h('p', { class: 'muted' }, 'Drag the moon to when you went to bed and the sun to when you got up.'),
-    sleepClock({ bed, up, goal, onChange: (x, y) => { b = x; u = y; } }),
-    h('div', { class: 'actions' }, sleep === null ? null : h('button', { class: 'btn', type: 'button', style: { marginRight: 'auto' }, onclick: act(async () => { await life.metric(date, 'sleep_min', null); close(true); undoToast('Taken away.', () => life.metric(date, 'sleep_min', sleep)); }) }, 'Not noted'), h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn primary', type: 'submit', autofocus: true }, 'Save'))), { label: 'When did you sleep?' });
-}
-
-/** Bars of the last nights against the goal; the best ones are stronger. */
-export function nightBars(nights, goal) {
-  const have = nights.filter((x) => x.value != null).map((x) => x.value); const top = Math.max(goal * 1.15, ...have);
-  return [h('div', { class: 'nights', role: 'img', 'aria-label': `The last ${nights.length} nights: ${nights.map((x) => (x.value == null ? 'no data' : `${(x.value / 60).toFixed(1)} hours`)).join(', ')}`, style: { '--goal': `${(1 - goal / top) * 100}%` } }, nights.map((x) => h('i', { title: x.value == null ? nice(x.date) : `${nice(x.date)}: ${hoursOf(x.value)} h`, class: x.value == null ? 'no' : x.value >= goal ? 'best' : 'close', style: { height: `${((x.value || 0) / top) * 100}%` } }))),
-    h('div', { class: 'night-days label', 'aria-hidden': 'true' }, nights.map((x) => h('span', {}, new Date(`${x.date}T12:00`).toLocaleDateString('en', { weekday: 'narrow' }))))];
-}
-export const bedSay = (b) => (b ? `Usually in bed around ${b.usual}, ${b.spread <= 15 ? 'very regular' : `give or take ${howLong(Math.round(b.spread / 5) * 5)}`}.` : null);
-
-/** The large sleep card: the clock, fourteen nights, and how regular they are. */
-export function sleepCard(d, keep) {
-  const [b, u] = usualTimes(d); const set = d.sleepTimes?.[d.date];
-  if (keep.clock?.moving?.()) keep.clock.set(b, u); else keep.clock = sleepClock({ bed: b, up: u, goal: d.goals.sleepMin, dim: d.sleep === null, onChange: (x, y) => act(() => life.sleepTimes(keep.date, x, y))() });
-  keep.date = d.date; const nights = d.recent.map((x) => ({ date: x.date, value: x.sleep })); const noted = nights.filter((x) => x.value !== null); const best = noted.toSorted((x, y) => y.value - x.value)[0]; const diff = d.sleep === null ? 0 : d.sleep - d.goals.sleepMin;
-  return h('div', { class: 'sleep-in' }, keep.clock, h('div', { class: 'grow' }, h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'flex-start' } }, h('div', {}, h('b', {}, d.sleep === null ? 'When did you sleep?' : diff === 0 ? 'Right on your goal' : `${howLong(Math.abs(diff))} ${diff > 0 ? 'over' : 'under'} your goal`), h('div', { class: 'label' }, d.sleep === null ? 'Drag the moon and the sun.' : set ? 'last night' : 'Only the hours are noted. The clock keeps the times too.')),
-    h('div', { class: 'row', style: { gap: 0, flexWrap: 'nowrap' } }, iconButton('minus', '15 minutes less', act(() => life.metric(d.date, 'sleep_min', Math.max(0, (d.sleep ?? d.goals.sleepMin) - 15))), { class: 'icon-btn mini' }), iconButton('plus', '15 minutes more', act(() => life.metric(d.date, 'sleep_min', (d.sleep ?? d.goals.sleepMin) + (d.sleep === null ? 0 : 15))), { class: 'icon-btn mini' }))),
-    noted.length ? nightBars(nights, d.goals.sleepMin) : h('p', { class: 'muted small' }, 'Your last fourteen nights show here.'),
-    noted.length > 2 ? h('p', { class: 'small muted' }, bedSay(d.bedtime) || `Best: ${hoursOf(best.value)} on ${nice(best.date)}.`) : null));
 }
 
 // --- moving
@@ -116,4 +85,4 @@ export function tagRow(date, words, on, { most = 12 } = {}) {
   draw(); return box;
 }
 
-export { lasts, hoursOf, say1, hm, plural };
+export { say1, hm, plural };

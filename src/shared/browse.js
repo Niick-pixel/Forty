@@ -1,6 +1,7 @@
 // Finding a game: by skill, by how long it takes, and by what you're in the mood for.
 // Pure: test/gym-browse.test.mjs checks that every game can be found each way.
 import { estimateSec } from './mix-plan.js';
+import { FAMILIES } from './retired.js';
 
 export const LENGTHS = [['quick', 'Under 2 min', 0, 120], ['medium', '2 to 5 min', 120, 300], ['long', 'Over 5 min', 300, Infinity]];
 export const MOODS = [
@@ -9,11 +10,11 @@ export const MOODS = [
 ];
 const IN = {
   awake: 'rail-yard brick-wall short-orders stroop schulte flanker go-no-go reaction-time visual-search rsvp task-switch trail-making dot-compare mental-math simon higher-lower nback track-dots odd-one-out stop-signal ten-seconds rhythm-tap double-task count-crowd fraction-duel prime-or-not synonym-sprint melody-memory make-change percent-sprint',
-  calm: 'mahjong-tiles small-town sudoku card-pairs kims-game fifteen memory-palace crossword hanoi mastermind word-ladder hue-sort jigsaw freecell klondike twenty48 word-search shikaku nurikabe hitori numberlink battleships yajilin heyawake killer-sudoku star-battle peg-solitaire tangram sentence-scramble constellations',
-  play: 'falling-blocks brick-wall mini-golf bubble-cannon short-orders five-dice anagram wordle countdown-letters rebus card-pairs simon connect-four word-ladder set-game game-24 flags higher-lower trivia riddles twenty48 spelling-hive letter-grid hangman word-groups shopping-list names-faces what-changed order-scenes where-was-it dark-path guess-angle ultimate-ttt dots-boxes lights-out rhythm-tap klondike block-fit melody-memory ten-seconds',
-  push: 'hold-the-road deep-cave lantern-maze rail-yard falling-blocks nback digit-span corsi zebra knights kakuro countdown-numbers game-24 sequences cryptogram remote-associates mental-rotation rush-hour set-game probability syllogism chess-puzzles tatham-keen tatham-towers tatham-unequal tatham-loopy tatham-undead tatham-mines tatham-pearl tatham-magnets tatham-bridges killer-sudoku star-battle magic-squares number-pyramid broken-calculator sokoban river-crossing water-jugs pentominoes laser-mirrors paper-folding cube-nets cross-sections go9 double-task story-recall freecell lights-out word-groups heyawake',
-  curious: 'border-run trivia flags capitals chronology guess-article magnitude art-quiz species-quiz apod-quiz map-quiz etymology yesterday country-shapes elements bones-organs constellations inventors currencies world-languages landmarks idioms spanish-pairs spot-typo story-recall how-sure spot-bias',
-  think: 'lemonade-stand small-town explain-back steelman first-principles no-ai-challenge riddles situation-puzzles fallacy fermi probability how-sure spot-bias five-whys pre-mortem thought-experiments decision-lab',
+  calm: 'lantern-valley lost-page stairs-of-glass clockmaker mahjong-tiles small-town sudoku card-pairs kims-game fifteen memory-palace crossword hanoi mastermind word-ladder hue-sort jigsaw freecell klondike twenty48 word-search shikaku nurikabe hitori numberlink battleships yajilin heyawake killer-sudoku star-battle peg-solitaire tangram sentence-scramble constellations',
+  play: 'hands-of-fortune night-mail lantern-valley falling-blocks brick-wall mini-golf bubble-cannon short-orders five-dice anagram wordle countdown-letters rebus card-pairs simon connect-four word-ladder set-game game-24 flags higher-lower trivia riddles twenty48 spelling-hive letter-grid hangman word-groups shopping-list names-faces what-changed order-scenes where-was-it dark-path guess-angle ultimate-ttt dots-boxes lights-out rhythm-tap klondike block-fit melody-memory ten-seconds',
+  push: 'clockmaker stairs-of-glass night-mail hands-of-fortune hold-the-road deep-cave lantern-maze rail-yard falling-blocks nback digit-span corsi zebra knights kakuro countdown-numbers game-24 sequences cryptogram remote-associates mental-rotation rush-hour set-game probability syllogism chess-puzzles tatham-keen tatham-towers tatham-unequal tatham-loopy tatham-undead tatham-mines tatham-pearl tatham-magnets tatham-bridges killer-sudoku star-battle magic-squares number-pyramid broken-calculator sokoban river-crossing water-jugs pentominoes laser-mirrors paper-folding cube-nets cross-sections go9 double-task story-recall freecell lights-out word-groups heyawake',
+  curious: 'lost-page border-run trivia flags capitals chronology guess-article magnitude art-quiz species-quiz apod-quiz map-quiz etymology yesterday country-shapes elements bones-organs constellations inventors currencies world-languages landmarks idioms spanish-pairs spot-typo story-recall how-sure spot-bias',
+  think: 'clockmaker lemonade-stand small-town explain-back steelman first-principles no-ai-challenge riddles situation-puzzles fallacy fermi probability how-sure spot-bias five-whys pre-mortem thought-experiments decision-lab',
   versus: 'five-dice chess-engine connect-four nim reversi checkers mancala go9 gomoku hex dots-boxes ultimate-ttt morris battleship quarto backgammon fox-hounds',
 };
 const SETS = Object.fromEntries(Object.entries(IN).map(([m, ids]) => [m, new Set(ids.split(' '))]));
@@ -28,7 +29,7 @@ export function matches(meta, { q = '', skill = '', length = '', mood = '', favo
   if (length && lengthOf(meta) !== length) return false;
   if (mood && !moodsOf(meta).includes(mood)) return false;
   if (favourites && !favourites.has(meta.id)) return false;
-  const text = `${meta.name} ${meta.blurb} ${meta.skills.join(' ')}`.toLowerCase();
+  const text = `${meta.name} ${meta.blurb} ${meta.skills.join(' ')} ${Object.values(FAMILIES[meta.id]?.modes || {}).join(' ')}`.toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => text.includes(w));
 }
 

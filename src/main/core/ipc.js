@@ -25,6 +25,18 @@ function registerCoreIpc({ ipcMain, app, shell, store, secrets, cache, updater, 
     return next;
   });
 
+  // --- your own wallpaper: a copy, made smaller, next to the settings. The picture you picked isn't touched.
+  const wallFile = path.join(dir, 'wallpaper.jpg');
+  handle('wall:picture', () => { try { return fs.readFileSync(wallFile); } catch { return null; } });
+  handle('wall:pick', async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(getWindow(), { title: 'A picture for the background', properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['jpg', 'jpeg', 'png', 'webp'] }] });
+    if (canceled || !filePaths[0]) return false;
+    let img = nativeImage.createFromPath(filePaths[0]); if (img.isEmpty()) throw new Error('This picture can’t be read. A JPG or PNG works.');
+    const { width, height } = img.getSize(); if (Math.max(width, height) > 2880) img = img.resize(width >= height ? { width: 2880, quality: 'best' } : { height: 2880, quality: 'best' });
+    fs.writeFileSync(`${wallFile}.tmp`, img.toJPEG(88)); fs.renameSync(`${wallFile}.tmp`, wallFile);
+    const next = store.set({ wallpaper: 'own', wallPicture: Date.now() }); onSettingsChanged(next); return true;
+  });
+
   // --- optional API keys (values never leave the main process)
   handle('secrets:status', () => secrets.status());
   handle('secrets:set', (name, value) => { if (NAMES[name]?.own) throw new Error('Unknown key'); return secrets.set(str(name, 20), str(value, 200)); });

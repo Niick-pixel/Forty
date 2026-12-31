@@ -89,19 +89,19 @@ export function book(root) {
 }
 
 /** A long list as pages of cards: as many as fit in the box, all the same size. */
-export function shelf({ minW = 210, height = 150, gap = 14, label, whole = false }) { // whole: a few cards take the whole room
+export function shelf({ minW = 210, height = 150, gap = 14, label, whole = false }) { // whole: a few cards take the whole room, 'square' in as many rows as columns
   const el = h('div', { class: 'shelf', role: 'group', 'aria-label': label }); const me = {}; let items = []; let at = 0; let draw = (x) => x;
   function paint(move = false) {
     if (!el.isConnected || !el.clientWidth) return;
     let cols = Math.max(1, Math.floor((el.clientWidth + gap) / (minW + gap))); const rows = Math.max(1, Math.floor((el.clientHeight + gap) / (height + gap))); const per = cols * rows; const count = Math.max(1, Math.ceil(items.length / per));
     at = Math.min(at, count - 1);
     el.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`; el.style.gridAutoRows = `${items.length > per / 2 ? Math.min(height * 1.35, (el.clientHeight + gap) / rows - gap) : height}px`; el.style.gap = `${gap}px`;
-    if (whole && items.length && count === 1) { if (items.length < cols) cols = items.length; const n = Math.ceil(items.length / cols); el.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`; el.style.gridAutoRows = `${(el.clientHeight + gap) / n - gap}px`; }
+    if (whole && items.length && count === 1) { if (whole === 'square') cols = Math.min(cols, Math.ceil(Math.sqrt(items.length))); if (items.length < cols) cols = items.length; const n = Math.ceil(items.length / cols); el.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`; el.style.gridAutoRows = `${(el.clientHeight + gap) / n - gap}px`; }
     fill(el, items.slice(at * per, (at + 1) * per).map(draw));
     pager.set(me, { count, at, go: (n) => { at = n; paint(true); } });
     if (move) motion.settle([...el.children]);
   }
-  const ro = new ResizeObserver(() => paint()); ro.observe(el);
+  let frame = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => paint()); }); ro.observe(el);
   return { el, show(list, fn, { keep = false } = {}) { items = list; draw = fn; if (!keep) at = 0; paint(); }, stop() { ro.disconnect(); pager.clear(me); } };
 }
 
@@ -129,5 +129,5 @@ export function stage(root) {
 export function fit(view, path) {
   const root = [...view.children].reverse().find((x) => x.matches('.page, .life'));
   if (!root || root.matches('.fills') || root.querySelector('.board')) { root?.classList.add('fills'); return () => {}; }
-  return /^\/gym\/(play\/|chess\/|review$|train\/(mix|checkin|marathon|playlist\/|skill\/))/.test(path) ? stage(root) : book(root);
+  return /^\/gym\/(play\/|chess\/|review$|train\/(session|mix|checkin))/.test(path) ? stage(root) : book(root);
 }

@@ -158,7 +158,7 @@ test('secrets, this computer’s own things and new tables', async () => {
   const zlib = require('zlib'); const out = files(folder).map((f) => zlib.gunzipSync(fs.readFileSync(path.join(folder, f))).toString()).join(''); for (const s of ['SECRET-KEY', 'PRIVATE-LINK', 'PHONE-TOPIC', 'RUNNING-HERE', 'aiEnabled']) assert.ok(!out.includes(s), s);
   for (const k of OF_THIS_PC) assert.ok(k in DEFAULTS || k === 'habitDefaults', k);
   // a new table is shared by itself; this list only says so on purpose
-  const { tables } = describe(a.life.db); assert.equal(tables.size, 64, `shared: ${[...tables.keys()].join(' ')}`); assert.deepEqual([...LOCAL], ['app_log']);
+  const { tables } = describe(a.life.db); assert.equal(tables.size, 65, `shared: ${[...tables.keys()].join(' ')}`); assert.deepEqual([...LOCAL], ['app_log']);
   for (const t of tables.values()) assert.ok(t.key.length, `${t.name} has a key`);
 });
 

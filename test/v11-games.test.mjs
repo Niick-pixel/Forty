@@ -125,7 +125,7 @@ test('check-in planner: short games from different skills, fits the minutes, rev
 });
 
 test('what’s new: the changelog splits into versions, newest first', async () => {
-  const { parseChangelog } = await import('../src/renderer/views/whats-new.js');
+  const { parseChangelog } = await import('../src/shared/changelog.js');
   const v = parseChangelog('# Changelog\n\n## 1.1.0: x\n\n- a\n\n## 1.0.0: y\n- b\n');
   assert.deepEqual(v.map((x) => x.title), ['1.1.0: x', '1.0.0: y']);
 });

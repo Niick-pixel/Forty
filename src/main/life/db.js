@@ -10,7 +10,7 @@ const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const { readJsonl, appendJsonl, keepCorrupt } = require('../core/json-file');
 
-const MIGRATIONS = [require('./migrations/001'), require('./migrations/002'), require('./migrations/003'), require('./migrations/004'), require('./migrations/005'), require('./migrations/006'), require('./migrations/007'), require('./migrations/008'), require('./migrations/009'), require('./migrations/010'), require('./migrations/011')];
+const MIGRATIONS = [require('./migrations/001'), require('./migrations/002'), require('./migrations/003'), require('./migrations/004'), require('./migrations/005'), require('./migrations/006'), require('./migrations/007'), require('./migrations/008'), require('./migrations/009'), require('./migrations/010'), require('./migrations/011'), require('./migrations/012')];
 const EVENT_COLUMNS = ['id', 'dose_key', 'medicine_id', 'schedule_id', 'due_at', 'due_local', 'type', 'at', 'taken_at', 'reason', 'source'];
 
 const versionOf = (db) => db.prepare('PRAGMA user_version').get().user_version;

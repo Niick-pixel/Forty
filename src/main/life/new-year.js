@@ -36,7 +36,7 @@ class NewYear {
     return {
       today, year: y, done: this.#get().done === y, month, wheel: wheels[month] || null, before: wheels[months.at(-1)] || null,
       old: {
-        word: old.word, days: Object.keys(heat).length, things: Object.values(heat).reduce((a, b) => a + b, 0), habit: best ? { name: best.name, n: best.n } : null, pages: this.#q('SELECT coalesce(sum(pages), 0) n FROM reading_log WHERE date BETWEEN ? AND ?').get(`${y - 1}-01-01`, `${y - 1}-12-31`).n,
+        word: old.word, days: Object.keys(heat).length, things: Object.values(heat).reduce((a, b) => a + b, 0), heat, habit: best ? { name: best.name, n: best.n } : null, pages: this.#q('SELECT coalesce(sum(pages), 0) n FROM reading_log WHERE date BETWEEN ? AND ?').get(`${y - 1}-01-01`, `${y - 1}-12-31`).n,
         reached: old.goals.filter((g) => g.done_at).map((g) => g.title), mainId: old.mainGoalId,
         open: old.goals.filter((g) => !g.done_at && !had.has(g.title.toLowerCase())).map((g) => ({ id: g.id, title: g.title, next: g.next_action || '', steps: share[g.id]?.total ? share[g.id].total - share[g.id].done : 0, done: share[g.id]?.done || 0, projects: open.filter((p) => p.goal?.id === g.id).map((p) => p.title) })),
       },

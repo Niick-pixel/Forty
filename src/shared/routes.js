@@ -14,6 +14,7 @@ const MOVED = [
   [/^\/life\/maps$/, '/life/notes?view=map'],
   [/^\/life\/cards$/, '/life/today'],
   [/^\/life\/me$/, '/life/body'],
+  [/^\/life\/goals$/, '/life/year'],
   [/^\/mix$/, '/gym/train/mix'],
   [/^\/checkin$/, '/gym/train/checkin'],
   [/^\/marathon$/, '/gym/train/marathon'],
@@ -24,15 +25,16 @@ const MOVED = [
   [/^\/play\/([a-z0-9-]+)$/, '/gym/play/$1'],
   [/^\/chess$/, '/gym/chess'],
   [/^\/chess\/([a-z0-9-]+)$/, '/gym/chess/$1'],
-  [/^\/gym\/learn$/, '/gym/learn/keywords'],
+  [/^\/gym\/learn$/, '/gym/learn/map'],
   [/^\/keywords$/, '/gym/learn/keywords'],
   [/^\/keyword\/([a-z0-9-]+)$/, '/gym/learn/keyword/$1'],
   [/^\/map$/, '/gym/learn/map'],
   [/^\/watch$/, '/gym/learn/watch'],
   [/^\/watch\/recall\/([^/]+)$/, '/gym/learn/watch/recall/$1'],
-  [/^\/learned$/, '/gym/learn/learned'],
-  [/^\/review$/, '/gym/review'],
-  [/^\/cards$/, '/gym/review/cards'],
+  [/^\/learned$/, '/gym/learn/keywords?show=mine'],
+  [/^\/gym\/learn\/learned$/, '/gym/learn/keywords?show=mine'],
+  [/^\/(?:gym\/)?review$/, '/gym/learn/cards'],
+  [/^\/(?:gym\/review\/)?cards$/, '/gym/learn/cards'],
   [/^\/stats$/, '/gym/stats'],
 ];
 
@@ -57,7 +59,7 @@ export function spaceOf(path) {
 }
 
 /** Pages where you're already training: a training reminder doesn't pull you out of them. */
-export const isTraining = (path) => /^\/gym\/(play\/|chess|review|learn\/keyword\/|train\/(mix|checkin|marathon|playlist|skill))/.test(path);
+export const isTraining = (path) => /^\/gym\/(play\/|chess|learn\/(?:keyword\/|cards)|train\/(session|mix|checkin|marathon|playlist|skill))/.test(path);
 
 /** The page to reopen when you come back to a space. A game in progress becomes the games list. */
 export const resumePath = (path) => (/^\/gym\/play\//.test(path) ? '/gym/games' : path.replace(/[?&](?:edit|ask|new)=[^&]*/, ''));

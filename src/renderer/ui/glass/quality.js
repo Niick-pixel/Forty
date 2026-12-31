@@ -4,7 +4,7 @@
 // cards were plain white.
 import { state } from '../../state.js';
 
-const mq = (q) => window.matchMedia(q);
+const mq = (q) => (typeof window === 'undefined' ? { matches: false, addEventListener() {} } : window.matchMedia(q)); // the tests of the games run without a window
 const lessGlass = mq('(prefers-reduced-transparency: reduce)');
 const moreContrast = mq('(prefers-contrast: more)');
 const forced = mq('(forced-colors: active)');

@@ -1,11 +1,12 @@
 // The focus map: the year (or a project) in the middle, ideas around it, and a mind map inside each idea.
 // The page works on its own copy of the tree and saves it after every change; undo goes back a copy.
 import { h, fill, toast, plural } from '../ui/dom.js';
-import { iconButton, sheet } from '../ui/kit.js';
+import { iconButton, sheet, segmented } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { act, habitForm } from './forms.js';
 import { motion } from '../ui/motion.js';
 import { notesTabs } from './notes-tabs.js';
+import { MAPS } from './templates.js';
 import { treeOf, countUnder, bubbleLayout, mindLayout, bounds, mapMarkdown } from '../../shared/map-layout.js';
 
 const life = window.api.life;
@@ -41,7 +42,7 @@ export async function renderMaps(view, params) {
   const lines = document.createElementNS(NS, 'svg'); lines.setAttribute('class', 'map-lines');
   const world = h('div', { class: 'map-world' }); const stage = h('div', { class: 'map-stage', tabindex: 0, role: 'application', 'aria-label': project ? `Map of ${project.title}` : 'Focus map', 'aria-describedby': 'map-help' }, world);
   const say = h('p', { class: 'sr', role: 'status', 'aria-live': 'polite' }); const bar = h('div', { class: 'row map-bar' }); const tools = h('div', { class: 'row map-tools' }); const head = h('div', { class: 'row grow' }); const jump = h('div', { class: 'row map-jump', role: 'group', 'aria-label': 'Other ideas' });
-  const els = new Map();
+  const els = new Map(); const starts = h('div', { class: 'map-starts' }); const help = h('p', { class: 'small key-help', id: 'map-help', hidden: true }, 'Enter: one beside it. Tab: one deeper. Arrows: move around. F2: rename. Space: fold. Alt+arrows: reorder. Delete, Ctrl+Z. Drag to pan, scroll to zoom. Shift+Tab leaves the map.');
 
   // --- the tree
   const node = (id) => tree.by.get(id); const kids = (id) => tree.kids.get(id); const rebuild = () => { tree = treeOf(nodes); };
@@ -152,16 +153,23 @@ export async function renderMaps(view, params) {
     ids.forEach((id, i) => { const p = places.get(id); motion.run([els.get(id)], { translateX: [(c.x - p.x) * 0.8, 0], translateY: [(c.y - p.y) * 0.8, 0], scale: [0.4, 1], opacity: [0, 1], duration: 380, delay: Math.min(140, i * 14), ease: 'outCubic' }); });
   }
   function chrome() {
+    begin();
     const n = node(at); const years = [...new Set([...map.years, new Date().getFullYear()])].sort();
-    fill(head, open ? [h('button', { class: 'btn small', type: 'button', onclick: leave }, icon('left'), ' All ideas'), h('h1', { class: 'map-title' }, node(open).text)] : [project ? h('a', { class: 'btn small', href: `#/life/projects/${project.id}` }, icon('left'), ' Project') : notesTabs('map'), h('h1', { class: 'map-title' }, project ? project.title : 'Focus map'), !project && years.length > 1 ? h('select', { 'aria-label': 'Year', onchange: (e) => { location.hash = `#/life/notes?view=map&y=${e.target.value}`; } }, years.map((y) => h('option', { value: y, selected: y === year }, String(y)))) : null]);
+    fill(head, open ? [h('button', { class: 'btn small', type: 'button', onclick: leave }, icon('left'), ' All ideas'), h('h1', { class: 'map-title' }, node(open).text)] : [project ? h('a', { class: 'btn small', href: `#/life/projects/${project.id}` }, icon('left'), ' Project') : notesTabs('map'), h('h1', { class: 'map-title' }, project ? project.title : 'Focus map'), !project && years.length > 1 ? segmented({ label: 'Year', value: String(year), options: years.slice(-5).map((y) => [String(y), String(y)]), onChange: (y) => { location.hash = `#/life/notes?view=map&y=${y}`; } }) : null]);
     const ideas = open ? kids(top) : []; fill(jump, ideas.length > 1 ? ideas.map((id) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(id === open), onclick: () => enter(id) }, node(id).text || '…')) : null);
     fill(bar, iconButton('undo', 'Undo (Ctrl+Z)', () => step(log.past, log.future, 'undo'), { disabled: !log.past.length || null }), iconButton('image', 'Save as a picture', act(savePng)), iconButton('copy', 'Save as Markdown', act(async () => { const f = await life.saveFile(node(root()).text.slice(0, 60), 'md', mapMarkdown(tree, root())); if (f) toast(`Saved as ${f}.`); })), iconButton('minus', 'Zoom out', () => zoom(1 / 1.25)), iconButton('plus', 'Zoom in', () => zoom(1.25)), h('button', { class: 'btn small', type: 'button', onclick: () => { doFit(); focus(); } }, icon('fit'), ' Fit'));
     const real = at !== top;
     fill(tools, h('button', { class: 'btn small primary', type: 'button', onclick: () => (at === root() ? addTo(at) : sibling()) }, icon('plus'), ' Idea'), real ? h('button', { class: 'btn small', type: 'button', onclick: () => addTo(at) }, 'One deeper') : null, real && !open ? h('button', { class: 'btn small', type: 'button', onclick: () => enter(at) }, 'Open') : null, real ? h('button', { class: 'btn small', type: 'button', onclick: () => edit(at) }, 'Rename') : null, real ? h('button', { class: 'btn small', type: 'button', onclick: () => become(n) }, 'Turn into…') : null, open && at !== open && kids(at).length ? h('button', { class: 'btn small', type: 'button', onclick: () => change(() => { n.folded = !n.folded; }) }, n.folded ? 'Unfold' : 'Fold') : null, real ? iconButton('trash', 'Delete', remove) : null);
   }
+  /** Nothing around the middle yet: three small maps to begin with, drawn as they will look. */
+  function begin() {
+    const some = kids(top).length || editing; starts.hidden = Boolean(some); if (some) return;
+    const small = (names) => { const el = document.createElementNS(NS, 'svg'); el.setAttribute('viewBox', '0 0 220 120'); el.setAttribute('aria-hidden', 'true'); const at2 = (i) => { const a = (i / names.length) * Math.PI * 2 - Math.PI / 2; return [110 + Math.cos(a) * 78, 60 + Math.sin(a) * 42]; }; const add = (tag, o) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(o)) e.setAttribute(k, v); el.append(e); }; names.forEach((_, i) => { const [x, y] = at2(i); add('path', { d: `M110 60 Q${(110 + x) / 2} ${y} ${x} ${y}`, class: 'ln' }); }); names.forEach((_, i) => { const [x, y] = at2(i); add('circle', { cx: x, cy: y, r: 13, class: 'bub' }); }); add('circle', { cx: 110, cy: 60, r: 20, class: 'cen' }); return el; };
+    fill(starts, h('h2', {}, 'Begin with a map'), h('div', { class: 'map-kinds' }, Object.values(MAPS).map((m) => h('button', { type: 'button', class: 'map-kind', onclick: () => { change(() => { for (const [a, xs] of m.ideas) { const id = uid(); nodes.push({ id, parent: top, text: a, folded: false }); for (const x of xs) nodes.push({ id: uid(), parent: id, text: x, folded: false }); } fitNext = true; }); grow([...kids(top)]); focus(); } }, small(m.ideas), h('b', {}, m.name), h('span', { class: 'small muted' }, m.ideas.map(([a]) => a).join(', '))))), h('p', { class: 'small muted' }, 'Or press Idea and write your own.'));
+  }
   const paintCam = () => { world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`; };
   function outside() { const b = bounds(places); return b.x0 * cam.k + cam.x < 8 || b.y0 * cam.k + cam.y < 8 || b.x1 * cam.k + cam.x > stage.clientWidth - 8 || b.y1 * cam.k + cam.y > stage.clientHeight - 60; }
-  function doFit() { auto = true; const b = bounds(places); const r = stage.getBoundingClientRect(); const pad = 48; cam.k = Math.min(1.25, Math.max(0.1, Math.min((r.width - pad * 2) / (b.x1 - b.x0), (r.height - pad * 2 - 40) / (b.y1 - b.y0)))); cam.x = r.width / 2 - ((b.x0 + b.x1) / 2) * cam.k; cam.y = (r.height - 30) / 2 - ((b.y0 + b.y1) / 2) * cam.k; paintCam(); }
+  function doFit() { auto = true; const b = bounds(places); const r = stage.getBoundingClientRect(); const pad = 48; cam.k = Math.min(1.25, Math.max(0.1, Math.min((r.width - pad * 2) / (b.x1 - b.x0), (r.height - pad * 2 - 40) / (b.y1 - b.y0)))); cam.x = r.width / 2 - ((b.x0 + b.x1) / 2) * cam.k; cam.y = (r.height - 30) / 2 - ((b.y0 + b.y1) / 2) * cam.k; if (!starts.hidden) { cam.k = Math.min(cam.k, r.height / 620); cam.x = r.width / 2 - ((b.x0 + b.x1) / 2) * cam.k; cam.y = r.height * 0.27 - ((b.y0 + b.y1) / 2) * cam.k; } paintCam(); }
   function zoom(f, x = stage.clientWidth / 2, y = stage.clientHeight / 2) { auto = false; const k = Math.min(3, Math.max(0.1, cam.k * f)); cam.x = x - ((x - cam.x) * k) / cam.k; cam.y = y - ((y - cam.y) * k) / cam.k; cam.k = k; paintCam(); }
   /** Moves the view just enough to show an idea. */
   function keep(id) { const p = places.get(id); if (!p) return; const x = p.x * cam.k + cam.x; const y = p.y * cam.k + cam.y; const w = (p.w / 2) * cam.k + 24; const t = (p.h / 2) * cam.k + 24; cam.x += Math.max(0, w - x) - Math.max(0, x + w - stage.clientWidth); cam.y += Math.max(0, t - y) - Math.max(0, y + t - stage.clientHeight + 56); paintCam(); }
@@ -206,7 +214,7 @@ export async function renderMaps(view, params) {
   const sized = new ResizeObserver(() => { if (stage.clientWidth) doFit(); });
 
   world.append(lines);
-  view.append(h('div', { class: 'life maps fills' }, h('div', { class: 'row map-head' }, head, bar), h('section', { class: 'lg-card map-card' }, stage, jump, tools), say, h('p', { class: 'small muted key-help', id: 'map-help' }, 'Enter: one beside it. Tab: one deeper. Arrows: move around. F2: rename. Space: fold. Alt+arrows: reorder. Delete, Ctrl+Z. Drag to pan, scroll to zoom. Shift+Tab leaves the map.')));
+  view.append(h('div', { class: 'life maps fills' }, h('div', { class: 'row map-head' }, head, bar), h('section', { class: 'lg-card map-card' }, stage, starts, jump, tools, help, h('button', { class: 'icon-btn map-q', type: 'button', 'aria-label': 'Keys for the map', 'aria-expanded': 'false', onclick: (e) => { help.hidden = !help.hidden; e.currentTarget.setAttribute('aria-expanded', String(!help.hidden)); } }, '?')), say));
   await document.fonts.ready; if (gone) return undefined;
   const wanted = params?.get('node');
   if (wanted && tree.by.has(wanted)) { let b = wanted; while (node(b).parent && node(b).parent !== top) { b = node(b).parent; node(b).folded = false; } at = wanted; open = b === wanted && !kids(b).length ? null : b; }

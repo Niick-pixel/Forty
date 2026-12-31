@@ -2,8 +2,11 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 const electron = createRequire(import.meta.url)('electron');
+// What Life offers depends on the hour: the check-in in the morning, the evening check from 17:00, its short version after
+// 23:00. So part 5 runs where it's nine in the morning, and the others where it's seven in the evening.
+const zone = (hour) => { let off = hour - new Date().getUTCHours(); if (off > 12) off -= 24; if (off < -11) off += 24; return `Etc/GMT${off > 0 ? '-' : '+'}${Math.abs(off)}`; };
 const run = (part) => new Promise((done) => {
-  let out = ''; const p = spawn(electron, [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '-r', './scripts/life-check.cjs', '.'], { env: { ...process.env, PART: part } });
+  let out = ''; const p = spawn(electron, [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '-r', './scripts/life-check.cjs', '.'], { env: { ...process.env, PART: part, TZ: zone(part === '5' ? 9 : 19) } });
   p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
   p.on('close', (code) => { const ok = code === 0 && /^done: /m.test(out); console.log(out.split('\n').filter((l) => /^(ok|BAD|page:|FAIL|TIMEOUT|done)/.test(l)).join('\n')); if (!ok) console.log(`FAIL part ${part}, exit ${code}`, /^done: /m.test(out) ? '' : out.slice(-1500)); done(ok); });
 });

@@ -1,0 +1,5 @@
+// Digits as somebody would write them with a pen: one or two strokes each, on a box of 22 by 26. Drawn, so they can be written in.
+import { node } from './draw.js';
+const PEN = [null, 'M6 9L12.5 4V22', 'M5 8.5Q6 3 11 3.5Q17.5 4.5 15.5 10Q13.5 15 5 21.5H17.5', 'M5 5Q9 2 13.5 4.2Q17 8.5 9.5 11.8Q18.5 12 16.2 18Q12.5 23.5 4.5 20', 'M12.5 3L3.8 15.5H18M13.6 10V22.5', 'M16.5 3.6H7.4L6.2 11.4Q11 8.6 15 12Q18.4 18 12.2 21.3Q8 22.6 4.6 19.6', 'M15 3.6Q6 7.5 5.2 15.4Q5.8 22.4 11.6 21.6Q17 19.6 15.2 14.8Q11.4 11 5.8 15.6', 'M4 4.4H17.4Q11 12 9.4 22.4', 'M11 12Q4.4 8.4 7.8 4.8Q12 2 15 5.6Q16.2 9 11 12Q3.8 15.4 6 19.4Q10.4 23.6 15.4 20Q18.4 15 11 12', 'M16 9Q14 13.4 9 12.4Q4 10.4 6.6 5.6Q11 1.6 15.2 5.2Q17.4 8.6 15.6 14.4Q14 20 10 22.4'];
+/** The digit n. written: it appears stroke by stroke. */
+export function hand(n, { written = false, cls = '' } = {}) { const s = node('svg', { viewBox: '0 0 22 26', class: `hand ${written ? 'written' : ''} ${cls}`, 'aria-hidden': 'true' }); s.append(node('path', { d: PEN[n], pathLength: 1 })); return s; }

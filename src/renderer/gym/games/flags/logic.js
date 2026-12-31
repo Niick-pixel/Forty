@@ -2,8 +2,8 @@
 // so you can't just guess the region.
 export const meta = {
   id: 'flags',
-  name: 'Flags',
-  blurb: 'Which country does this flag belong to?',
+  name: 'World',
+  blurb: 'Flags, capitals, outlines and landmarks: how well do you know the world?',
   howTo: ['Pick the country (number keys).', 'Higher levels: less famous flags and more options.'],
   skills: ['knowledge'],
   durationRange: [45, 120],

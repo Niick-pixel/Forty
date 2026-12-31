@@ -11,6 +11,8 @@ const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
 contextBridge.exposeInMainWorld('api', {
   // settings
   getSettings: call('settings:get'),
+  wallPicture: call('wall:picture'),
+  pickWallpaper: call('wall:pick'),
   setSettings: call('settings:set'),
   resetSettings: call('settings:reset'),
   onSettings: on('settings:changed'),
@@ -22,6 +24,7 @@ contextBridge.exposeInMainWorld('api', {
   keywordOfTheDay: call('keywords:today'),
   randomKeyword: call('keywords:random'),
   exploreKeyword: call('keywords:explore'),
+  keywordSky: call('keywords:sky'),
   keywordCount: call('keywords:count'),
   userKeywords: call('keywords:user'),
   addKeyword: call('keywords:add'),
@@ -77,10 +80,13 @@ contextBridge.exposeInMainWorld('api', {
   srsStats: call('srs:stats'),
   allCards: call('srs:cards'),
   deleteCard: call('srs:delete'),
+  undeleteCard: call('srs:undelete'),
+  editCard: call('srs:edit'),
 
   // adaptivity
   mixContext: call('mix:context'),
   streak: call('stats:streak'),
+  gameRounds: call('stats:game'),
   statsDays: call('stats:days'),
   statsExtra: call('stats:extra'),
   gymHome: call('stats:home'),
@@ -106,6 +112,8 @@ contextBridge.exposeInMainWorld('api', {
   statsSummary: call('stats:summary'),
   exportStats: call('stats:export'),
   resetStats: call('stats:reset'),
+  statsAside: call('stats:aside'),
+  bringStatsBack: call('stats:bringBack'),
 
   // medicine
   meds: {
@@ -119,12 +127,12 @@ contextBridge.exposeInMainWorld('api', {
   onAlarmActive: on('alarm:active'),
 
   // everything else in Life
-  life: Object.fromEntries(['saveList', 'archiveList', 'todoMore', 'addTodoStep', 'editTodoStep', 'removeTodoStep', 'restoreTodoStep', 'todos', 'undoTodos', 'turnTodo', 'planForMe', 'placeTodos', 'keepNormal', 'putNormal', 'layNormal', 'again', 'saveAgain', 'archiveAgain', 'startAgain', 'tickAgain', 'addAgain', 'finishAgain', 'dropAgain', 'restoreAgain', 'dayPage', 'monthReview', 'saveMonth', 'story', 'skipMonth', 'setNumber', 'addNumber', 'removeNumber', 'moveTask', 'projectFrom', 'focusRounds', 'nextRound', 'switchFocus', 'noteLook', 'noteFolders', 'renameFolder', 'body', 'drink', 'undrink', 'drinkSettings', 'sleepTimes', 'addMove', 'removeMove', 'dropMoveKind', 'tag', 'dropTagWord', 'addTracker', 'editTracker', 'archiveTracker', 'track', 'habitValue', 'shelf', 'editBook', 'removeBook', 'restoreBook', 'doctor', 'saveVisit', 'removeVisit', 'putBackVisit', 'askDoctor', 'editQuestion', 'removeQuestion', 'restoreQuestion', 'routines', 'saveRoutine', 'removeRoutine', 'startRoutine', 'nextStep', 'moreTime', 'stopRoutine', 'removeRun', 'tickRoutine', 'addBoard', 'editBoard', 'removeBoard', 'restoreBoard', 'pickBoard', 'ownCards', 'addPicture', 'picture', 'removed', 'habitDays', 'today', 'parse', 'dump', 'save', 'layout', 'me', 'goals', 'plans', 'week', 'year', 'day', 'wheel', 'startYear', 'undoStartYear', 'closePage', 'todo', 'evening', 'todayAll', 'newYear', 'saveNewYear', 'undoNewYear', 'newYearLater', 'newYearNever', 'back', 'answerBack', 'undoBack', 'trends', 'find', 'map', 'saveMap', 'notes', 'note', 'addNote', 'saveNote', 'pinNote', 'dailyNote', 'removeNote', 'restoreNote', 'linkNote', 'unlinkNote', 'notesAbout', 'linkable', 'saveFile', 'addPlan', 'editPlan', 'removePlan', 'donePlan', 'postpone', 'undo', 'metric', 'addMetric', 'addItem', 'editItem', 'removeItem', 'restoreItem', 'top', 'addHabit', 'editHabit', 'archiveHabit', 'habit', 'addBook', 'read', 'finishBook', 'addCounter', 'slip', 'unslip', 'removeCounter', 'line', 'word', 'saveGoal', 'removeGoal', 'restoreGoal', 'mainGoal', 'snoozeNag', 'inBed', 'captureKey', 'setCaptureKey', 'home', 'calendar', 'path', 'addStep', 'splitGoal', 'editStep', 'scheduleStep', 'removeStep', 'restoreSteps', 'focus', 'startFocus', 'pauseFocus', 'resumeFocus', 'extendFocus', 'finishFocus', 'cancelFocus', 'removeFocus', 'restoreFocus', 'morning', 'morningDue', 'startDay', 'skipMorning', 'addActivity', 'removeActivity', 'restoreMenu', 'habitPage', 'daysOff', 'addDaysOff', 'dropDaysOff', 'putBackDaysOff', 'letGo', 'smaller', 'projects', 'project', 'projectsOf', 'addProject', 'editProject', 'removeProject', 'restoreProject', 'addTask', 'editTask', 'scheduleTask', 'removeTask', 'restoreTask', 'dates', 'addDate', 'editDate', 'removeDate', 'restoreDate', 'dateSeen', 'review', 'saveReview', 'skipReview', 'weekThree', 'calendars', 'addCalendar', 'editCalendar', 'removeCalendar', 'refreshCalendars'].map((n) => [n, call(`life:${n}`)])),
+  life: Object.fromEntries(['saveList', 'archiveList', 'todoMore', 'addTodoStep', 'editTodoStep', 'removeTodoStep', 'restoreTodoStep', 'todos', 'undoTodos', 'turnTodo', 'planForMe', 'placeTodos', 'keepNormal', 'putNormal', 'layNormal', 'again', 'saveAgain', 'archiveAgain', 'startAgain', 'tickAgain', 'addAgain', 'finishAgain', 'dropAgain', 'restoreAgain', 'dayPage', 'monthReview', 'saveMonth', 'story', 'skipMonth', 'setNumber', 'addNumber', 'removeNumber', 'moveTask', 'projectFrom', 'focusRounds', 'nextRound', 'switchFocus', 'noteLook', 'noteFolders', 'renameFolder', 'body', 'drink', 'undrink', 'drinkSettings', 'sleepTimes', 'addMove', 'removeMove', 'dropMoveKind', 'tag', 'dropTagWord', 'addTracker', 'editTracker', 'archiveTracker', 'track', 'habitValue', 'shelf', 'editBook', 'removeBook', 'restoreBook', 'doctor', 'saveVisit', 'removeVisit', 'putBackVisit', 'askDoctor', 'editQuestion', 'removeQuestion', 'restoreQuestion', 'routines', 'saveRoutine', 'removeRoutine', 'startRoutine', 'nextStep', 'moreTime', 'stopRoutine', 'removeRun', 'tickRoutine', 'addBoard', 'editBoard', 'removeBoard', 'restoreBoard', 'pickBoard', 'ownCards', 'addPicture', 'picture', 'removed', 'habitDays', 'today', 'parse', 'dump', 'save', 'layout', 'me', 'goals', 'plans', 'week', 'year', 'day', 'wheel', 'startYear', 'undoStartYear', 'closePage', 'todo', 'evening', 'todayAll', 'newYear', 'saveNewYear', 'undoNewYear', 'newYearLater', 'newYearNever', 'back', 'answerBack', 'undoBack', 'trends', 'find', 'map', 'saveMap', 'notes', 'note', 'addNote', 'saveNote', 'pinNote', 'dailyNote', 'removeNote', 'restoreNote', 'linkNote', 'unlinkNote', 'notesAbout', 'linkable', 'saveFile', 'addPlan', 'editPlan', 'removePlan', 'donePlan', 'postpone', 'undo', 'metric', 'addMetric', 'addItem', 'editItem', 'removeItem', 'restoreItem', 'top', 'addHabit', 'editHabit', 'archiveHabit', 'habit', 'addBook', 'read', 'finishBook', 'addCounter', 'slip', 'unslip', 'removeCounter', 'line', 'word', 'saveGoal', 'removeGoal', 'restoreGoal', 'mainGoal', 'snoozeNag', 'inBed', 'captureKey', 'setCaptureKey', 'home', 'calendar', 'path', 'addStep', 'splitGoal', 'editStep', 'scheduleStep', 'removeStep', 'restoreSteps', 'focus', 'startFocus', 'pauseFocus', 'resumeFocus', 'extendFocus', 'finishFocus', 'cancelFocus', 'removeFocus', 'restoreFocus', 'morning', 'morningDue', 'morningOpens', 'morningLater', 'answer', 'undoStartDay', 'startDay', 'skipMorning', 'addActivity', 'removeActivity', 'restoreMenu', 'habitPage', 'daysOff', 'addDaysOff', 'dropDaysOff', 'putBackDaysOff', 'letGo', 'smaller', 'projects', 'project', 'projectsOf', 'addProject', 'editProject', 'removeProject', 'restoreProject', 'addTask', 'editTask', 'scheduleTask', 'removeTask', 'restoreTask', 'dates', 'addDate', 'editDate', 'removeDate', 'restoreDate', 'dateSeen', 'review', 'saveReview', 'skipReview', 'weekThree', 'calendars', 'addCalendar', 'editCalendar', 'removeCalendar', 'refreshCalendars'].map((n) => [n, call(`life:${n}`)])),
   onLifeChanged: on('life:changed'),
   onNag: on('life:nag'),
 
   // Work: job applications
-  work: Object.fromEntries(['page', 'job', 'like', 'add', 'edit', 'remove', 'restore', 'removed', 'move', 'editMove', 'undoMove', 'want', 'savePerson', 'removePerson', 'note', 'removeNote', 'talks', 'saveTalk', 'editTalk', 'removeTalk', 'restoreTalk', 'cvs', 'saveCv', 'removeCv', 'rules', 'setRules', 'report', 'find', 'readLink', 'readText', 'openJob', 'openTalk', 'exportCsv', 'pickCsv', 'importCsv', 'undoImport'].map((n) => [n, call(`work:${n}`)])),
+  work: Object.fromEntries(['page', 'job', 'like', 'add', 'edit', 'remove', 'restore', 'removed', 'move', 'editMove', 'undoMove', 'want', 'known', 'savePerson', 'removePerson', 'note', 'removeNote', 'talks', 'saveTalk', 'editTalk', 'removeTalk', 'restoreTalk', 'cvs', 'saveCv', 'removeCv', 'rules', 'setRules', 'report', 'find', 'readLink', 'readText', 'openJob', 'openTalk', 'exportCsv', 'pickCsv', 'importCsv', 'undoImport'].map((n) => [n, call(`work:${n}`)])),
   onWorkChanged: on('work:changed'),
 
   // your data
@@ -142,7 +150,7 @@ contextBridge.exposeInMainWorld('api', {
   // app
   info: call('app:info'),
   copyPicture: call('app:copyPicture'),
-  chessMoments: call('chess:moments'), chessReviewed: call('chess:reviewed'), chessSolved: call('chess:solved'),
+  chessPuzzle: call('chess:puzzle'), chessThemes: call('chess:themes'), chessMoments: call('chess:moments'), chessReviewed: call('chess:reviewed'), chessSolved: call('chess:solved'),
   openExternal: call('app:openExternal'),
   updaterState: call('updater:state'),
   checkForUpdates: call('updater:check'),

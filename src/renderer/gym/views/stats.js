@@ -1,112 +1,86 @@
-// Stats (spec §6), all local: activity, skills over time, learning (curiosity map growth, spaced
-// repetition, videos) and "thinking without AI" minutes. Charts: ui/charts.js.
+// Stats, all from this computer: how much, how well, which skills, which games, and the milestones.
 import { h, fill, fmtMinutes, pct, toast, plural } from '../../ui/dom.js';
+import { icon } from '../../ui/icons.js';
 import { SKILLS, SKILL_LABELS } from '../../../shared/game-contract.js';
+import { localDateKey } from '../../../shared/rng.js';
 import { byId } from '../games/registry.js';
-import { svg, columnChart, lineChart } from '../../ui/charts.js';
-import { makeBoard, pageHead } from '../../ui/board.js';
-import { pill, nothing, goTo } from '../../ui/kit.js';
+import { svg, spark, barsChart, areaChart } from '../../ui/charts.js';
+import { makeBoard, pageHead, toolbar, kpi } from '../../ui/board.js';
+import { segmented, nothing, goTo, sheet, iconButton, pill } from '../../ui/kit.js';
+import { gameCover } from '../cover.js';
+import { ago } from './games.js';
+import { milestonesView, stones, nearly } from './milestones.js';
 
-const DAY = 24 * 3600 * 1000;
+const DAY = 86400000; const VIEWS = [['', 'Overview'], ['skills', 'Skills'], ['games', 'Games'], ['milestones', 'Milestones']];
+const nameOf = (id) => (id === 'keyword-session' ? 'Keyword sessions' : byId(id)?.meta.name || id); const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length; const mins = (d) => Math.round(d.ms / 60000);
+const say = (key, o = { day: 'numeric', month: 'short' }) => new Date(`${key}T12:00`).toLocaleDateString('en', o); const pick = () => goTo('Pick a game', '#/gym/games');
 
-/** Skill radar: now (filled accent) against 30 days ago (muted outline), with a legend. */
-function radar(ratings) {
-  const size = 340, c = size / 2, R = 105;
-  const norm = (r) => Math.min(1, Math.max(0.04, (r - 800) / 1200));
-  const pt = (i, f) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / SKILLS.length;
-    return [c + Math.cos(a) * R * f, c + Math.sin(a) * R * f];
-  };
-  const monthAgo = new Date(Date.now() - 30 * DAY).toISOString().slice(0, 10);
-  const past = (k) => {
-    const hist = ratings[k].history.filter(([d]) => d <= monthAgo);
-    return hist.length ? hist[hist.length - 1][1] : (ratings[k].history[0]?.[1] ?? 1200);
-  };
-  const hasPast = SKILLS.some((k) => ratings[k].history.some(([d]) => d <= monthAgo));
-  const el = svg('svg', { viewBox: `0 0 ${size} ${size}`, class: 'radar', width: size, height: size, role: 'img', 'aria-label': 'Skill ratings radar chart' },
-    [0.25, 0.5, 0.75, 1].map((f) => svg('polygon', { class: 'ring', points: SKILLS.map((_, i) => pt(i, f).join(',')).join(' ') })),
-    hasPast ? svg('polygon', { class: 'area past', points: SKILLS.map((k, i) => pt(i, norm(past(k))).join(',')).join(' ') }) : null,
-    svg('polygon', { class: 'area', points: SKILLS.map((k, i) => pt(i, norm(ratings[k].r)).join(',')).join(' ') }),
-    SKILLS.map((k, i) => {
-      const [x, y] = pt(i, 1.22);
-      return svg('text', { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, SKILL_LABELS[k]);
-    }));
-  const legend = hasPast ? h('div', { class: 'legend' },
-    h('span', {}, h('i', { class: 'key now' }), 'Now'), h('span', {}, h('i', { class: 'key past' }), '30 days ago')) : '';
-  return h('div', { class: 'radar-wrap' }, el, legend);
+async function load() {
+  const [rec, sum, home, streak, srs, extra, map] = await Promise.all([window.api.gymRecords(), window.api.statsSummary(), window.api.gymHome(), window.api.streak(), window.api.srsStats(), window.api.statsExtra(), window.api.curiosity()]);
+  const days = home.days; const on = (xs) => xs.filter((d) => d.games || d.reviews); const cut = Date.now() - 30 * DAY; const now = rec.rounds.filter((r) => r.at >= cut); const then = rec.rounds.filter((r) => r.at < cut && r.at >= cut - 30 * DAY);
+  const enough = on(days).length >= 10 && on(days.slice(-60, -30)).length > 0; // a change means nothing before that
+  return { rec, sum, days, streak, srs, extra, map, now, then, enough, last: days.slice(-30), prev: days.slice(-60, -30) };
+}
+/** "12 % more than the 30 days before", or a line that is always true. */
+const change = (d, a, b, unit, otherwise) => { if (!d.enough || !b) return otherwise; const by = unit === 'points' ? Math.round((a - b) * 100) : Math.round((a / b - 1) * 100); return by === 0 ? 'the same as the 30 days before' : unit === 'points' ? `${Math.abs(by)} ${Math.abs(by) === 1 ? 'point' : 'points'} ${by > 0 ? 'above' : 'below'} the 30 days before` : `${Math.abs(by)} % ${by > 0 ? 'more' : 'less'} than the 30 days before`; };
+const ms = (xs) => xs.reduce((a, d) => a + d.ms, 0);
+
+/** Skill shape: now, and 30 days ago as a dashed line. The scale is your own range, so a small move shows. */
+function shape(ratings) {
+  const t = localDateKey(new Date(Date.now() - 30 * DAY)); const past = SKILLS.map((k) => ratings[k].history.filter(([d]) => d <= t).at(-1)?.[1] ?? null); const has = past.some((x) => x !== null); const now = SKILLS.map((k) => (ratings[k].n ? ratings[k].r : 1200)); const before = past.map((x) => x ?? 1200);
+  const known = [...now, ...(has ? before : [])]; const lo = Math.min(...known) - 70; const hi = Math.max(...known, lo + 200) + 10; const W = 640; const H = 460; const c = [W / 2, H / 2]; const R = 178;
+  const at = (i, f) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / SKILLS.length; return [c[0] + Math.cos(a) * R * f, c[1] + Math.sin(a) * R * f]; }; const poly = (vs) => vs.map((v, i) => at(i, (v - lo) / (hi - lo)).map((x) => x.toFixed(1)).join()).join(' ');
+  return h('div', { class: 'st-shape' }, svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'radar', role: 'img', 'aria-label': `Your ratings: ${SKILLS.map((k, i) => `${SKILL_LABELS[k]} ${Math.round(now[i])}`).join(', ')}` }, [0.25, 0.5, 0.75, 1].map((f) => svg('polygon', { class: 'ring', points: SKILLS.map((_, i) => at(i, f).join()).join(' ') })), svg('polygon', { class: 'area', points: poly(now) }), has ? svg('polygon', { class: 'was', points: poly(before) }) : null, now.map((v, i) => { const [x, y] = at(i, (v - lo) / (hi - lo)); return svg('circle', { cx: x, cy: y, r: 4.5, class: 'dot' }); }), SKILLS.map((k, i) => { const [x, y] = at(i, 1.12); return svg('text', { x, y: y + 5, 'text-anchor': Math.abs(x - c[0]) < 12 ? 'middle' : x > c[0] ? 'start' : 'end' }, SKILL_LABELS[k]); })),
+    h('div', { class: 'st-legend' }, h('span', {}, h('i', {}), 'Now'), has ? h('span', {}, h('i', { class: 'was' }), '30 days ago') : null));
 }
 
-/** A 2px sparkline of one skill's rating history (last 60 entries). */
-function sparkline(history) {
-  const pts = history.slice(-60).map(([, r]) => r);
-  if (pts.length < 2) return h('span', { class: 'muted small' }, 'after two rounds');
-  const W = 120, H = 26, min = Math.min(...pts), max = Math.max(...pts), span = Math.max(1, max - min);
-  const d = pts.map((v, i) => `${i ? 'L' : 'M'}${(i / (pts.length - 1)) * (W - 4) + 2},${H - 3 - ((v - min) / span) * (H - 6)}`).join('');
-  return svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'chart-svg spark', role: 'img', 'aria-label': `from ${pts[0]} to ${pts[pts.length - 1]}` },
-    svg('path', { d, class: 'line' }));
+const card = (name, draw, o = {}) => ({ name, w: 5, h: 8, min: 5, draw, ...o });
+const CARDS = {
+  minutes: card('Time, 30 days', (d) => kpi('Time, 30 days', fmtMinutes(ms(d.last)), change(d, ms(d.last), ms(d.prev), '', `over ${plural(d.last.filter((x) => x.games || x.reviews).length, 'day')}`), spark(d.last.map(mins), 'Minutes a day')), { h: 4, min: 3, quiet: true }),
+  streak: card('Streak', (d) => kpi('Streak', [String(d.streak.current), h('small', {}, d.streak.current === 1 ? ' day' : ' days')], `best ${d.streak.best}${d.streak.restLeft ? `, ${plural(d.streak.restLeft, 'rest day')} left this week` : ''}`, h('div', { class: 'dots wide', role: 'img', 'aria-label': 'The last 14 days' }, d.days.slice(-14).map((x) => h('i', { class: x.games || x.reviews ? 'on' : null })))), { h: 4, min: 3, quiet: true }),
+  accuracy: card('Accuracy, 30 days', (d) => (d.now.length ? kpi('Accuracy, 30 days', [String(Math.round(mean(d.now.map((r) => r.accuracy)) * 100)), h('small', {}, ' %')], d.then.length ? change(d, mean(d.now.map((r) => r.accuracy)), mean(d.then.map((r) => r.accuracy)), 'points', `over ${plural(d.now.length, 'round')}`) : `over ${plural(d.now.length, 'round')}`, d.now.length >= 8 ? spark(Array.from({ length: 8 }, (_, i) => mean(d.now.slice(Math.floor((i * d.now.length) / 8), Math.floor(((i + 1) * d.now.length) / 8)).map((r) => r.accuracy))), 'Accuracy over the last 30 days') : null) : kpi('Accuracy, 30 days', '–', 'no rounds in the last 30 days')), { h: 4, min: 3, quiet: true }),
+  learned: card('Learned', (d) => { const w = d.map.growth.slice(-8).map((g) => g.total); return kpi('Topics learned', [String(d.sum.totals.keywords), h('small', {}, ` of ${d.map.total}`)], `${plural(d.srs.mature, 'card')} well known, ${plural(d.extra.watched, 'video')} watched`, w.length > 1 && w.at(-1) ? spark(w, 'Topics learned, week by week') : null); }, { h: 4, min: 3, quiet: true }),
+  activity: card('Minutes per day', (d) => { const n = d.range; let xs = d.days.slice(-n); if (n === 365) { const w = []; for (let i = xs.length % 7; i < xs.length; i += 7) { const p = xs.slice(i, i + 7); w.push({ date: p[0].date, ms: ms(p), games: p.reduce((a, x) => a + x.games, 0), week: true }); } xs = w; } const active = d.days.slice(-n).filter((x) => x.games || x.reviews).length;
+    return h('div', { class: 'trend-card' }, h('div', { class: 'trend-sum' }, h('span', { class: 'figure' }, fmtMinutes(ms(d.days.slice(-n)))), h('span', { class: 'label' }, active ? `over ${plural(active, 'active day')}, ${Math.round(ms(d.days.slice(-n)) / 60000 / active)} min on each` : 'nothing in this time')), h('div', { class: 'trend-box' }, barsChart(xs.map((x) => ({ label: x.week ? `Week of ${say(x.date)}` : say(x.date, { weekday: 'short', day: 'numeric', month: 'short' }), short: say(x.date, n === 7 ? { weekday: 'short' } : undefined), value: mins(x), detail: `minutes, ${x.games ? plural(x.games, 'round') : 'no rounds'}` })), { format: (v) => `${v}`, name: 'Minutes', labelEvery: Math.max(1, Math.ceil(xs.length / 10)), ariaLabel: n === 365 ? 'Minutes per week, the last year' : `Minutes per day, last ${n} days` }))); },
+  { w: 13, h: 9, min: 6, part: (d) => [d.range], actions: (d) => segmented({ label: 'How far back', options: [['7', '7 days'], ['30', '30'], ['90', '90'], ['365', 'A year']], value: String(d.range), onChange: (v) => d.setRange(Number(v)) }) }),
+  when: card('When you train', (d) => { const lead = (new Date(`${d.days.at(-1).date}T12:00`).getDay() + 6) % 7; const xs = d.days.slice(-(13 * 7 + lead + 1)); const top = Math.max(1, ...xs.map(mins)); const grid = Array.from({ length: 7 }, () => Array(9).fill(0)); for (const r of d.rec.rounds) { const t = new Date(r.at); grid[(t.getDay() + 6) % 7][Math.max(0, Math.floor((t.getHours() - 6) / 2))] += 1; } const most = Math.max(1, ...grid.flat()); const bi = grid.flat().indexOf(most); const dn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return h('div', { class: 'st-when' }, h('div', { class: 'st-heat', role: 'img', 'aria-label': `${xs.filter((x) => x.ms).length} active days in the last 14 weeks` }, xs.map((x) => h('i', { title: `${say(x.date, { weekday: 'long', day: 'numeric', month: 'long' })}: ${fmtMinutes(x.ms)}`, style: { '--v': x.ms || x.reviews ? 0.25 + 0.75 * Math.sqrt(mins(x) / top) : 0 } }))), h('p', { class: 'label' }, `Mostly ${say(`2024-01-0${1 + Math.floor(bi / 9)}`, { weekday: 'long' })}s, ${6 + (bi % 9) * 2} to ${8 + (bi % 9) * 2} o’clock`), h('div', { class: 'st-hours', role: 'img', 'aria-label': 'Rounds by weekday and hour' }, grid.map((row, i) => [h('span', { class: 'label' }, dn[i]), row.map((n, j) => h('i', { title: `${dn[i]}, ${6 + j * 2} to ${8 + j * 2}: ${plural(n, 'round')}`, style: { '--v': n ? 0.2 + 0.8 * Math.sqrt(n / most) : 0 } }))]), h('span', {}), [6, 8, 10, 12, 14, 16, 18, 20, 22].map((x) => h('span', { class: 'label' }, String(x))))); }, { w: 7, h: 9, min: 7 }),
+  radar: card('Skills', (d) => shape(d.sum.ratings), { actions: () => goTo('All nine', '#/gym/stats/skills') }),
+  bests: card('Best results', (d) => { const xs = Object.entries(d.sum.bests).filter(([id]) => byId(id)).sort((a, b) => b[1].at - a[1].at).slice(0, 5); return xs.length ? h('div', { class: 'st-games' }, xs.map(([id, b]) => h('a', { href: `#/gym/play/${id}` }, gameCover(byId(id).meta, true), h('div', {}, h('strong', {}, nameOf(id)), h('span', { class: 'label' }, `level ${b.difficulty}, ${ago(b.at)}`)), h('span', { class: 'figure' }, pct(b.accuracy))))) : nothing('Your best round of each game.', pick(), 'list'); }),
+  played: card('Most played', (d) => { const xs = Object.entries(d.extra.gameCounts).filter(([id]) => byId(id)).sort((a, b) => b[1] - a[1]).slice(0, 5); return xs.length ? h('div', { class: 'st-games' }, xs.map(([id, n]) => h('a', { href: `#/gym/play/${id}` }, gameCover(byId(id).meta, true), h('div', {}, h('strong', {}, nameOf(id)), h('span', { class: 'meter' }, h('div', { style: { width: `${(100 * n) / xs[0][1]}%` } }))), h('span', { class: 'figure' }, String(n))))) : nothing('The games you play most.', pick(), 'list'); }, { actions: () => goTo('All', '#/gym/stats/games') }),
+  near: card('Nearly there', (d) => h('div', { class: 'st-near' }, nearly(stones(d.rec), 4).map((a) => h('a', { href: '#/gym/stats/milestones', title: a.text }, h('span', { class: 'ms-pic', 'aria-hidden': 'true' }, icon(a.icon)), h('div', {}, h('strong', {}, a.title), h('span', { class: 'meter' }, h('div', { style: { width: `${(100 * a.have) / a.n}%` } })), h('span', { class: 'label' }, `${a.have} of ${a.n}`)))))),
+  due: card('Cards coming back', (d) => (d.srs.total ? h('div', { class: 'trend-card' }, h('p', { class: 'small muted' }, `${plural(d.srs.total, 'card')}, ${d.srs.mature} well known.${d.srs.retention30d == null ? '' : ` ${pct(d.srs.retention30d)} remembered in 30 days.`}`), h('div', { class: 'trend-box' }, barsChart(d.srs.forecast.map((n, i) => ({ label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : `In ${i} days`, short: i === 0 ? 'now' : `+${i}`, value: n })), { name: 'Cards', labelEvery: 3, ariaLabel: 'Cards coming back, next 14 days' }))) : nothing('Cards come from topics you explore.', goTo('Pick a topic', '#/gym/learn/topics'), 'bars'))),
+  topics: card('Topics learned', (d) => (d.map.growth.some((g) => g.total) ? h('div', { class: 'trend-card' }, h('p', { class: 'small muted' }, `${d.map.nodes.length} of ${d.map.total}, in ${plural(d.map.domains.filter((x) => x.explored).length, 'field')}. Last 12 weeks.`), h('div', { class: 'trend-box' }, areaChart(d.map.growth.map((g) => ({ label: new Date(g.at).toLocaleDateString('en', { month: 'short', day: 'numeric' }), value: g.total })), { ariaLabel: 'Topics learned, added up, last 12 weeks' }))) : nothing('Every topic you explore counts here.', goTo('The sky', '#/gym/learn/map'), 'line'))),
+  alltime: card('All time', (d) => h('div', { class: 'st-all' }, [[fmtMinutes(d.sum.totals.ms), 'thinking without AI'], [String(d.sum.totals.games), 'rounds'], [String(d.sum.totals.activeDays), 'days'], [`${d.extra.recalled} of ${d.extra.watched}`, 'videos recalled']].map(([a, b]) => h('div', {}, h('span', { class: 'figure' }, a), h('span', { class: 'label' }, b))))),
+};
+const FIRST = [['minutes', 5, 4], ['streak', 5, 4], ['accuracy', 5, 4], ['learned', 5, 4], ['activity', 13, 9], ['when', 7, 9], ['radar', 5, 8], ['bests', 5, 8, ['alltime']], ['played', 5, 8, ['topics']], ['near', 5, 8, ['due']]].map(([id, w, x, under]) => ({ id, w, h: x, ...(under && { under }) }));
+
+// ---- the other views
+function skillsView(d) {
+  const rounds = (k) => d.rec.rounds.filter((r) => r.skills?.[0] === k);
+  return h('div', { class: 'st-skills' }, h('section', { class: 'lg-card' }, h('h2', {}, 'The shape of it'), shape(d.sum.ratings), h('p', { class: 'muted small' }, 'These are your own ratings, compared with nobody. Games aim for about 75 % success, so a rising number means they are getting harder for you.')),
+    h('section', { class: 'lg-card st-rows' }, SKILLS.map((k) => { const x = d.sum.ratings[k]; const line = x.history.slice(-40).map(([, r]) => r); const by = new Map(); for (const r of rounds(k)) if (byId(r.gameId)) by.set(r.gameId, [...(by.get(r.gameId) || []), r.performance]); const best = [...by].filter(([, v]) => v.length >= 2).sort((a, b) => mean(b[1]) - mean(a[1]))[0]; const t = localDateKey(new Date(Date.now() - 30 * DAY)); const was = x.history.filter(([q]) => q <= t).at(-1)?.[1]; const diff = was === undefined ? null : Math.round(x.r - was);
+      return h('a', { href: `#/gym/train/skill/${k}`, title: `Train ${SKILL_LABELS[k].toLowerCase()}` }, h('div', {}, h('strong', {}, SKILL_LABELS[k]), h('span', { class: 'label' }, x.n ? `${plural(x.n, 'round')}${best ? `, best at ${nameOf(best[0])}` : ''}` : 'not played yet')), line.length > 1 ? spark(line, `${SKILL_LABELS[k]} over its last rounds`) : h('span', {}), h('div', { class: 'st-r' }, h('span', { class: 'figure' }, x.n ? String(Math.round(x.r)) : '–'), diff === null ? null : h('span', { class: `label ${diff > 0 ? 'up' : ''}` }, diff > 0 ? `+${diff}` : diff < 0 ? `−${-diff}` : 'same')), h('span', { class: 'btn small' }, 'Train')); })));
+}
+function gamesView(d) {
+  const by = new Map(); for (const r of d.rec.rounds) if (byId(r.gameId)) { const x = by.get(r.gameId) || { id: r.gameId, n: 0, all: [], at: 0 }; x.n += 1; x.all.push(r.performance); x.at = Math.max(x.at, r.at); by.set(r.gameId, x); } const rows = [...by.values()].map((x) => ({ ...x, name: nameOf(x.id), best: Math.max(...x.all), avg: mean(x.all), ten: x.all.slice(-10) }));
+  const COLS = [['name', 'Game'], ['n', 'Rounds'], ['avg', 'Average'], ['best', 'Best'], ['ten', 'Last ten'], ['at', 'Last played']]; let sort = 'n'; let up = false; const list = h('div', { class: 'st-list', 'data-scroll': '' }); const head = h('div', { class: 'st-row st-head' });
+  const draw = () => { const v = (x) => (sort === 'ten' ? mean(x.ten) : x[sort]); rows.sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : v(b) - v(a)) * (up ? -1 : 1)); fill(head, COLS.map(([k, t]) => h('button', { type: 'button', class: k === sort ? 'on' : null, 'aria-label': `Order by ${t.toLowerCase()}`, onclick: () => { up = sort === k ? !up : false; sort = k; draw(); head.querySelector('.on')?.focus(); } }, t, k === sort ? h('span', { 'aria-hidden': 'true' }, up !== (k === 'name') ? ' ↑' : ' ↓') : null)));
+    fill(list, rows.map((x) => h('a', { class: 'st-row', href: `#/gym/play/${x.id}` }, h('span', { class: 'st-game' }, gameCover(byId(x.id).meta, true), h('strong', {}, x.name)), h('span', {}, String(x.n)), h('span', {}, pct(x.avg)), h('span', {}, pct(x.best)), x.ten.length > 1 ? spark(x.ten, `Last ${x.ten.length} rounds`) : h('span', { class: 'label' }, 'one round'), h('span', { class: 'label' }, ago(x.at))))); }; draw();
+  return h('section', { class: 'lg-card st-table' }, head, list);
 }
 
-function stat(num, label, extra) {
-  return h('div', { class: 'lg-card stat' }, h('div', { class: 'num' }, num), h('div', { class: 'muted small' }, label), extra || '');
-}
-
-export async function renderStats(el) {
-  const [sum, streak, srs, extra, map] = await Promise.all([
-    window.api.statsSummary(), window.api.streak(), window.api.srsStats(), window.api.statsExtra(), window.api.curiosity(),
-  ]);
-  const nameOf = (id) => (id === 'keyword-session' ? 'Keyword sessions' : byId(id)?.meta.name || id);
-  const exp = async (format) => {
-    const file = await window.api.exportStats(format);
-    if (file) toast(`Saved ${file}`);
-  };
-  const shortDate = (key) => new Date(`${key}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-
-  // activity, scoped by the range picker
-  const activity = h('div', {});
-  const range = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Range' });
-  async function drawActivity(n) {
-    range.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.n) === n)));
-    const days = await window.api.statsDays(n);
-    const every = n <= 14 ? 2 : n <= 30 ? 5 : 15;
-    const total = days.reduce((a, d) => a + d.ms, 0);
-    const active = days.filter((d) => d.games || d.reviews).length;
-    fill(activity,
-      h('p', { class: 'muted small' }, `${fmtMinutes(total)} over ${plural(active, 'active day')} in the last ${n} days.`),
-      columnChart(days.map((d) => ({ label: d.date, short: shortDate(d.date), value: Math.round(d.ms / 60000), detail: `${shortDate(d.date)}: ${d.games} rounds${d.reviews ? `, ${d.reviews} reviews` : ''}` })),
-        { width: 980, height: 170, format: (v) => `${v} min`, name: 'Minutes', labelEvery: every, ariaLabel: `Minutes trained per day, last ${n} days` }));
+export async function renderStats(el, params) {
+  const d = await load(); let view = VIEWS.some(([v]) => v === params?.id) ? params.id : ''; let stop = null; const some = d.sum.totals.games > 0; const body = h('div', { class: 'st-body' }); const tools = h('div', { class: 'row pills' });
+  const exp = async (format, close) => { try { const file = await window.api.exportStats(format); if (file) toast(`Saved ${file}`); } catch (err) { toast(`Couldn’t save it: ${err.message}`); } close(); };
+  const exportSheet = () => sheet((close) => [h('h2', {}, 'Take your numbers with you'), h('p', { class: 'muted' }, 'Every round, rating and day, in one file on this computer.'), h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => exp('csv', close) }, 'For a spreadsheet, CSV'), pill('Everything, JSON', () => exp('json', close)))], { label: 'Export' });
+  function draw() {
+    stop?.(); stop = null; page.classList.toggle('fills', view !== '' || !some); body.hidden = view === '' && some; const out = iconButton('data', 'Export', exportSheet);
+    if (!some && view !== 'milestones') { const m = nearly(stones(d.rec)); fill(tools, bar); fill(body, h('section', { class: 'lg-card st-none' }, icon('stats'), h('h2', {}, 'Play one round and this fills in'), h('p', { class: 'muted' }, 'Your minutes, your nine skills and your best rounds. It all stays on this computer.'), h('a', { class: 'btn primary big-btn', href: '#/gym/games' }, 'Pick a game', icon('arrow'))), h('section', { class: 'ms' }, h('h2', {}, 'The first milestones'), h('div', { class: 'ms-four' }, m.map((a) => h('div', { class: 'lg-card ms-near' }, h('span', { class: 'ms-pic' }, icon(a.icon)), h('div', {}, h('strong', {}, a.title), h('span', { class: 'muted small' }, a.text), h('span', { class: 'label' }, `${a.have} of ${a.n}`))))))); return; }
+    if (view === '') { let range = 30; try { range = Number(localStorage.getItem('stats.days')) || 30; } catch { /* fine */ } const board = makeBoard({ id: 'mind-stats', cards: CARDS, first: FIRST }); Object.assign(d, { range, setRange(n) { d.range = n; try { localStorage.setItem('stats.days', n); } catch { /* fine */ } board.update(d); } }); fill(tools, toolbar(out, board.button), bar); fill(body); page.append(board.el); board.update(d); stop = () => { board.stop(); board.el.remove(); }; }
+    else { fill(tools, toolbar(out), bar); if (view === 'milestones') { const m = milestonesView(d.rec); fill(body, m.el); stop = m.stop; } else fill(body, view === 'skills' ? skillsView(d) : gamesView(d)); }
   }
-  [7, 30, 90].forEach((n) => range.append(h('button', { class: 'btn small', type: 'button', role: 'radio', 'data-n': n, onclick: () => drawActivity(n) }, `${n} days`)));
-  drawActivity(30);
-
-  const topGames = Object.entries(extra.gameCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
-  const growth = map.growth.map((g) => ({ label: new Date(g.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), value: g.total }));
-  const forecast = srs.forecast.map((n, i) => ({ label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : `In ${i} days`, short: i === 0 ? 'now' : `+${i}`, value: n }));
-
-  const played = SKILLS.some((k) => sum.ratings[k].n) || topGames.length > 0; const cardsYet = srs.total > 0; const first = (text, shape) => nothing(text, goTo('Pick a game', '#/gym/games'), shape);
-  const card = (name, w, hh, draw, actions, empty = null) => ({ name, w, h: hh, min: hh, draw: empty ? () => empty : draw, actions: empty ? undefined : actions });
-  const cards = {
-    numbers: { ...card('Numbers', 20, 3, () => h('div', { class: 'stat-row' },
-      stat(fmtMinutes(sum.today.ms), 'today'),
-      stat(plural(streak.current, 'day'), streak.current ? `streak, best ${streak.best}${streak.restLeft ? ` · ${plural(streak.restLeft, 'rest day')} left` : ''}` : 'streak: train today'),
-      stat(fmtMinutes(sum.totals.ms), 'thinking without AI, all time'), stat(String(sum.totals.keywords), 'keywords explored'), stat(String(srs.dueNow), 'cards due'), stat(String(extra.watched), 'videos watched'))), bare: true },
-    activity: card('Minutes per day', 12, 9, () => activity, () => range, played ? null : first('Your minutes per day show here after your first round.', 'bars')),
-    radar: card('Skills', 8, 9, () => radar(sum.ratings), undefined, played ? null : first('The shape of your skills shows here after a few rounds.', 'radar')),
-    ratings: card('Ratings over time', 12, 11, () => [h('table', {},
-      h('thead', {}, h('tr', {}, ['Skill', 'Rating', 'Rounds', 'Trend'].map((t) => h('th', {}, t)))),
-      h('tbody', {}, SKILLS.map((k) => h('tr', {}, h('td', {}, SKILL_LABELS[k]), h('td', { class: 'num-col' }, String(sum.ratings[k].r)), h('td', { class: 'num-col' }, String(sum.ratings[k].n)), h('td', {}, sparkline(sum.ratings[k].history)))))),
-    h('p', { class: 'muted small' }, 'Levels aim for about 75 % success, so a rising rating means the games are getting harder for you.')], undefined, played ? null : first('Every skill starts at 1200 and moves with each round.', 'meters')),
-    played: card('Most played', 8, 11, () => (topGames.length ? h('table', {}, h('tbody', {}, topGames.map(([id, n]) => h('tr', {}, h('td', {}, nameOf(id)), h('td', { class: 'num-col' }, String(n)))))) : ''), undefined, topGames.length ? null : first('The games you play most show here.', 'list')),
-    bests: card('Personal bests', 10, 11, () => (Object.keys(sum.bests).length ? h('table', {},
-      h('thead', {}, h('tr', {}, ['Game', 'Score', 'Accuracy', 'Level'].map((t) => h('th', {}, t)))),
-      h('tbody', {}, Object.entries(sum.bests).sort((a, b) => b[1].at - a[1].at).slice(0, 10).map(([id, b]) => h('tr', { title: new Date(b.at).toLocaleDateString() }, h('td', {}, nameOf(id)), h('td', { class: 'num-col' }, String(b.score)), h('td', { class: 'num-col' }, pct(b.accuracy)), h('td', { class: 'num-col' }, String(b.difficulty)))))) : ''), undefined, Object.keys(sum.bests).length ? null : first('Play a round to set your first personal best.', 'list')),
-    keywords: card('Keywords explored', 10, 11, () => [h('p', { class: 'muted small' }, `${map.nodes.length} of ${map.total} topics, in ${map.domains.filter((d) => d.explored).length} of ${map.domains.length} domains. Last 12 weeks:`), lineChart(growth, { width: 460, name: 'Keywords explored', ariaLabel: 'Keywords explored, cumulative, last 12 weeks' })], () => h('a', { class: 'btn small', href: '#/map' }, 'Curiosity map →'), map.nodes.length > 2 ? null : nothing(map.nodes.length ? `${map.nodes.length} of ${map.total} topics. A line shows here after 3, ${3 - map.nodes.length} to go.` : 'The topics you explore add up here.', goTo('Pick a keyword', '#/gym/learn/keywords'), 'bars')),
-    due: card('Reviews due, next 14 days', 10, 8, () => [h('p', { class: 'muted small' }, `${srs.total} cards: ${srs.byState.new} new, ${srs.byState.learning + srs.byState.relearning} learning, ${srs.byState.review} in review (${srs.mature} well known). ${srs.retention30d == null ? '' : `Recalled ${pct(srs.retention30d)} of reviews in the last 30 days.`}`),
-      columnChart(forecast, { width: 460, name: 'Cards due', labelEvery: 2, ariaLabel: 'Review cards due per day, next 14 days', empty: 'Nothing scheduled yet: cards get a date after their first review.' })], undefined, cardsYet ? null : nothing('Cards come from keywords you explore and videos you watch.', goTo('Pick a keyword', '#/gym/learn/keywords'), 'bars')),
-    videos: card('Videos', 10, 8, () => [h('p', {}, `${plural(extra.watched, 'video')} watched, ${extra.recalled} with your own recall summary. ${extra.queued ? `${extra.queued} waiting in your list.` : ''}`), h('a', { class: 'btn small', href: '#/learned' }, 'Things I’ve learned →')], undefined, extra.watched || extra.queued ? null : nothing('No videos watched yet.', goTo('Watch', '#/gym/learn/watch'), 'list')),
-  };
-  for (const [id, to] of Object.entries({ ratings: 'activity', bests: 'activity', keywords: 'activity', due: 'activity', played: 'radar', videos: 'radar' })) if (cards[id]) cards[id].under = [to];
-  const board = makeBoard({ id: 'gym-stats', cards, first: Object.entries(cards).map(([id, c]) => ({ id, w: c.w, h: c.h })) });
-  el.append(h('div', { class: 'page wide' }, pageHead('Stats', 'Everything stays on this computer.', pill('Export JSON', () => exp('json')), pill('Export CSV', () => exp('csv')), board.button), board.el));
-  board.update({});
-  return () => board.stop();
+  const bar = segmented({ label: 'Stats', options: VIEWS, value: view, onChange: (v) => { view = v; history.replaceState(null, '', `#/gym/stats${v ? `/${v}` : ''}`); draw(); } });
+  const page = h('div', { class: 'page wide st' }, pageHead('Stats', some ? `${plural(d.sum.totals.games, 'round')} and ${fmtMinutes(d.sum.totals.ms)} of thinking without AI` : 'Nothing yet', tools), body); el.append(page); draw();
+  return () => stop?.();
 }

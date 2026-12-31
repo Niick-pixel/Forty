@@ -132,7 +132,9 @@ class Srs {
     const log = this.log();
     const recent = log.filter((r) => r.at > now - 30 * DAY && !r.wasNew);
     const retention = recent.length ? recent.filter((r) => r.grade > 1).length / recent.length : null;
+    const by = new Map(cards.map((c) => [c.id, c])); const part = (known) => { const xs = recent.filter((r) => { const c = by.get(r.cardId); return c && (c.fsrs?.scheduled_days >= 21) === known; }); return xs.length ? { n: xs.length, share: xs.filter((r) => r.grade > 1).length / xs.length } : null; };
     return {
+      young30d: part(false), known30d: part(true),
       total: cards.length, byState, byType, dueNow, newAvailable: Math.min(byState.new, newLimit),
       mature, forecast, reviews: log.length, retention30d: retention,
     };

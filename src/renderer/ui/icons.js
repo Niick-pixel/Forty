@@ -1,6 +1,9 @@
 // Lucide icons (ISC, assets/licenses/ISC-lucide.txt), copied from lucide-static 1.95.0.
 // icon('today') → <svg>. Shapes: [tag, attributes].
+import { MORE } from './icons-more.js';
+
 const SHAPES = {
+  ...MORE,
   today: [["path", {"d": "M8 2v3"}], ["path", {"d": "M16 2v3"}], ["rect", {"x": "3", "y": "3", "width": "18", "height": "18", "rx": "2"}], ["path", {"d": "M3 9h18"}], ["path", {"d": "M8 13h.01"}], ["path", {"d": "M12 13h.01"}], ["path", {"d": "M16 13h.01"}], ["path", {"d": "M8 17h.01"}], ["path", {"d": "M12 17h.01"}], ["path", {"d": "M16 17h.01"}]],
   plan: [["rect", {"width": "18", "height": "18", "x": "3", "y": "3", "rx": "2"}], ["path", {"d": "M9 3v18"}], ["path", {"d": "M15 3v18"}]],
   year: [["rect", {"x": "3", "y": "3", "width": "18", "height": "18", "rx": "2"}], ["path", {"d": "M16 2v3"}], ["path", {"d": "M3 9h18"}], ["path", {"d": "M8 2v3"}], ["path", {"d": "M17 13h-6"}], ["path", {"d": "M13 17H7"}], ["path", {"d": "M7 13h.01"}], ["path", {"d": "M17 17h.01"}]],
@@ -78,7 +81,11 @@ const SHAPES = {
   star: [["path",{"d":"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3l-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"}]],
   info: [["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M12 16v-4"}],["path",{"d":"M12 8h.01"}]],
 };
-Object.assign(SHAPES, { results: SHAPES.stats, todo: SHAPES.list, habits: SHAPES.repeat, body: SHAPES.heart }); // pages that use a shape there already is
+// The pages of the bar: one family, one line width, no two alike. house stands for Home in Life and in Mind.
+Object.assign(SHAPES, { home: MORE.house, plan: MORE['calendar-range'], habits: MORE['circle-check-big'], body: MORE['heart-pulse'], meds: MORE.pill, notes: MORE['notebook-pen'], jobs: MORE.briefcase, interviews: MORE['messages-square'],
+  results: MORE['chart-column'], stats: MORE['chart-column'], train: MORE.dumbbell, games: MORE['gamepad-2'], chess: MORE['chess-knight'], learn: MORE['graduation-cap'], year: MORE.target, todo: SHAPES.list });
+/** The icon of a page in the bar. */
+export const pageIcon = (id) => icon(id === 'today' ? 'home' : id);
 export const ICONS = Object.keys(SHAPES);
 const NS = 'http://www.w3.org/2000/svg';
 export function icon(name, cls = '') {

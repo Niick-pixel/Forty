@@ -1,5 +1,5 @@
 // Card pairs (Concentration): turn over two cards at a time and find every matching pair.
-import { OBJECTS } from '../_data/emoji.js';
+import { deckOf } from '../_engine/pictures.js';
 
 export const meta = {
   id: 'card-pairs',
@@ -15,10 +15,10 @@ export const meta = {
 
 const PAIRS = [6, 6, 8, 8, 10, 10, 12, 12, 15, 18];
 export const pairsFor = (d) => PAIRS[Math.min(9, Math.max(0, d - 1))];
-export const columnsFor = (pairs) => (pairs * 2 <= 16 ? 4 : pairs * 2 <= 20 ? 5 : 6);
+export const columnsFor = (pairs) => ({ 6: 4, 8: 4, 10: 5, 12: 6, 15: 6, 18: 9 })[pairs];
 
 export function genDeck(rng, pairs) {
-  const faces = rng.shuffle(OBJECTS).slice(0, pairs);
+  const faces = deckOf(rng, pairs);
   return rng.shuffle([...faces, ...faces].map((f, i) => ({ ...f, id: i })));
 }
 

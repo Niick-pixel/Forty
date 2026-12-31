@@ -1,5 +1,39 @@
 # Changelog
 
+## 6.0.0: Real glass, games with a stage, and a day that starts with you
+
+**Once a day, the first time you open it, Forty says hello.** The ring draws itself to 40 %, with the sentence behind the name, and then the check-in begins. A key or a click skips it, a medicine alarm always comes first, and it can be switched off.
+
+**The look**
+
+- **The wallpaper moves**, and only while you use Forty. The glass in front of it really bends it. Sheets, Dunes, Aurora, a still one or your own picture; when it moves; how clear the glass is; and the theme: all behind the round button at the bottom left, with Settings below it.
+- The bar is lower, pages are wider, and there's less empty room. Everything is drawn for 2560 × 1440 and gets smaller or larger from there.
+- Shadows and glass edges are no longer cut off, the grey boxes are gone, and text on the wallpaper has no white glow any more.
+- Choices slide, dialogs grow out of the button that opened them, ticks fly to *Done today*. With *Reduce motion* on in Windows, everything simply appears.
+
+**Life**
+
+- **Today and Home are one page: Home.** With a title, your three, water, habits, medicine and the day as a line.
+- **The check-in is a talk made of taps:** how you feel and why, how rested you are, what the day has in it, what fits, your three, and one good thing. Hours of sleep aren't asked any more. What you noted before stays.
+- **The evening check** suggests a place for everything that's left.
+- Plan, To-do, Habits, Body, Meds, Notes, Map, Goals, Projects, the reviews, the story and Focus are all built again, each with its own shape.
+- **Settings** are on nine pages. Type to find any switch.
+
+**Work**
+
+- A board without boxes, the next step on every job, and a place to paste an advert from anywhere on the page.
+- Interviews: what to prepare, and a look back afterwards. Reports say when there's too little to conclude from.
+
+**Mind**
+
+- **Six new long games:** Night Mail, Lantern Valley, The Clockmaker, Stairs of Glass, Hands of Fortune and The Lost Page.
+- **Every game now has a stage:** a large board of wood, felt or paper, pieces that slide, fall and turn over, and sounds. They start at *Soft*, and the bell at the top right changes that. About sixty games were built again, from chess, mahjong, cards and dice to rush hour, mini golf and the small town.
+- **116 games in the list** instead of 137. Games that were nearly the same are now one, with several ways to play, such as Sudoku. The thinnest are put away; *Put away* on the Games page brings any of them back. All your rounds, records and playlists are still there.
+- **Learn** has the map of topics as a night sky, and the review cards. How many are due is on Mind's Home.
+- **Chess** starts with a puzzle right on the page. **Train** fits on one page, and a session has an ending. **Stats** come in four views.
+
+**Repaired:** some small windows cut off a board, and Mines could stop on a message box.
+
 ## 5.1.0: The same Forty on all your computers
 
 **Your data can live in OneDrive.** *Settings, Your data, Use OneDrive*, or choose any other folder that your computers share. On the next computer you install Forty, choose the same folder, and Life, Work and Mind are there.

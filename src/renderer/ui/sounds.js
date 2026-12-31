@@ -10,6 +10,9 @@ function audio() {
   return ctx;
 }
 
+/** The one audio context of the app: the games use it too. */
+export const sharedAudio = () => audio();
+
 /** One note: frequency (Hz), start offset and length (s), peak gain, waveform, partials. */
 function note(ac, out, { f, at = 0, len = 1, gain = 0.3, type = 'sine', partials = [[1, 1]], attack = 0.005 }) {
   const t0 = ac.currentTime + at;

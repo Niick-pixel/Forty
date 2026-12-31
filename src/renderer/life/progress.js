@@ -37,7 +37,7 @@ const noteIt = (d, label, at) => h('button', { class: 'btn small', type: 'button
 
 const TRENDS = {
   done: { name: 'Things done', sum: true, say: (v) => plural(Math.round(v), 'thing') }, habits: { name: 'Habits', of: (v) => v * 100, say: (v) => `${Math.round(v)} %` },
-  sleep_min: { name: 'Sleep', of: (v) => v / 60, say: (v) => `${v.toFixed(1)} h` }, mood: { name: 'Mood', say: (v) => `${v} of 5` },
+  mood: { name: 'Mood', say: (v) => `${v} of 5` }, energy: { name: 'Energy', say: (v) => `${v} of 5` },
 };
 
 const life = window.api.life;

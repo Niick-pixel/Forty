@@ -65,12 +65,12 @@ test('Markdown is read into data, and links only go to https', () => {
 
 test('patterns need 21 days and a clear link, and noise stays quiet', () => {
   const day = (i) => `d${i}`; const make = (n, f) => Object.fromEntries([...Array(n)].map((_, i) => [day(i), f(i)]));
-  const linked = (i) => ({ sleep_min: 360 + (i * 37) % 150, mood: (i * 37) % 150 > 70 ? 4 : 2 });
-  assert.equal(patterns(make(MIN_DAYS - 1, linked)).found.length, 0); assert.equal(patterns(make(MIN_DAYS - 1, linked)).waiting[0].n, 20);
-  const p = patterns(make(30, linked)).found; assert.deepEqual(p.map((x) => [x.x, x.y]), [['sleep_min', 'mood']]); assert.ok(p[0].high > p[0].low);
-  assert.equal(patterns(make(60, () => ({ sleep_min: 420, mood: 3 }))).found.length, 0);
+  const linked = (i) => ({ move_min: 360 + (i * 37) % 150, mood: (i * 37) % 150 > 70 ? 4 : 2 });
+  assert.equal(patterns(make(MIN_DAYS - 1, linked)).found.length, 0); assert.equal(patterns(make(MIN_DAYS - 1, linked)).waiting.find((x) => x.x === 'move_min').n, 20);
+  const p = patterns(make(30, linked)).found; assert.deepEqual(p.map((x) => [x.x, x.y]), [['move_min', 'mood']]); assert.ok(p[0].high > p[0].low);
+  assert.equal(patterns(make(60, () => ({ sleep_q: 2, mood: 3 }))).found.length, 0);
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; let wrong = 0;
-  for (let k = 0; k < 300; k++) wrong += patterns(make(40, () => ({ sleep_min: rnd() * 200, mood: 1 + Math.floor(rnd() * 5) }))).found.length;
+  for (let k = 0; k < 300; k++) wrong += patterns(make(40, () => ({ sleep_q: 1 + Math.floor(rnd() * 3), mood: 1 + Math.floor(rnd() * 5) }))).found.length;
   assert.ok(wrong < 9, `random numbers gave ${wrong} of 300`);
   assert.equal(Math.round(rankCorrelation([1, 2, 3], [9, 5, 1])), -1);
 });

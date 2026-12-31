@@ -2,6 +2,8 @@
 import { videoCard } from './video.js';
 import { h, clear, extLink, wikipediaUrl, pct, toast, plural, fill, add } from '../../ui/dom.js';
 import { mountGame } from './play.js';
+import { calm } from '../../ui/glass/quality.js';
+import { SOFT } from '../../ui/moves.js';
 import { byId as gameById } from '../games/registry.js';
 import { SKILL_LABELS } from '../../../shared/game-contract.js';
 
@@ -12,7 +14,7 @@ const errText = (err) => String(err?.message || err).replace(/^Error invoking re
 export async function renderSession(el, params) {
   const k = await window.api.getKeyword(params.id);
   if (!k) {
-    el.append(h('div', { class: 'page' }, h('p', {}, 'Keyword not found. '), h('a', { href: '#/keywords' }, 'All keywords')));
+    el.append(h('div', { class: 'page' }, h('p', {}, 'Keyword not found. '), h('a', { href: '#/gym/learn/keywords' }, 'All topics')));
     return;
   }
   window.api.exploreKeyword(k.id);
@@ -68,12 +70,12 @@ export async function renderSession(el, params) {
   };
   page.append(
     h('div', { class: 'page-head' },
-      h('div', {},
+      h('div', { class: 'grow' },
         h('div', { class: 'muted small' }, `${k.domainLabel} · level ${k.difficulty}${k.user ? ' · added by you' : ''}`),
         h('h1', {}, k.term)),
       h('div', { class: 'row' },
         h('button', { class: 'btn small', type: 'button', onclick: rabbit }, 'Rabbit hole →'),
-        h('a', { class: 'btn small', href: '#/keywords' }, 'All keywords'))),
+        h('a', { class: 'btn small', href: '#/gym/learn/keywords' }, 'All topics'))),
     stepper,
     body,
     relatedBlock(k),
@@ -89,16 +91,19 @@ export async function renderSession(el, params) {
       disabled: i > s.step || Boolean(s.finished) || null,
       onclick: () => go(i),
     }, `${i + 1} ${name}`))));
+    stepper.style.setProperty('--at', s.step / (STEPS.length - 1));
   }
 
+  let was = -1;
   function go(i) {
     dropQuizKey();
     gameCleanup();
     gameCleanup = () => {};
     s.step = i;
     renderStepper();
-    clear(body);
+    const back = i < was; was = i; clear(body);
     [predict, learn, quiz, puzzle, explain, watch, remember][i]();
+    if (!calm.matches) body.animate([{ translate: `${back ? -46 : 46}px 0`, opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 320, easing: SOFT });
     body.querySelector('textarea, .btn.primary, button')?.focus();
   }
   const next = () => go(s.step + 1);
@@ -430,7 +435,7 @@ export async function renderSession(el, params) {
       aiReady ? riddleBlock() : null,
       h('div', { class: 'row' },
         h('button', { class: 'btn primary', type: 'button', onclick: rabbit }, 'Rabbit hole: next topic →'),
-        h('a', { class: 'btn', href: '#/keywords' }, 'All keywords'),
+        h('a', { class: 'btn', href: '#/gym/learn/keywords' }, 'All topics'),
         h('a', { class: 'btn', href: '#/gym/train' }, 'Home')));
   }
 

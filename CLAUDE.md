@@ -39,7 +39,7 @@ The kit is four things in `src/renderer/ui/`: `liquid/glass.js`, `liquid/glass.c
 - `nothing(text, action, shape)` can draw a faint outline of what will be there: line, bars, list, meters, ring, radar, heat, lines.
 
 **Pages and cards (since 3.2)**
-- Six pages in Life: Today, Plan, Habits, Body, Meds, Notes. Goals and Focus are `OPTIONAL` in `shared/look.js`: off until switched on in Settings. While one is off nothing may lead there (`pageOn('year')`, `pageOn('focus')` in `state.js`); Search and its address still open it.
+- Six pages in Life: Home (its id is `today`), Plan, Habits, Body, Meds, Notes. Goals and Focus are `OPTIONAL` in `shared/look.js`: off until switched on in Settings. While one is off nothing may lead there (`pageOn('year')`, `pageOn('focus')` in `state.js`); Search and its address still open it.
 - One thing has one place. How you feel is asked in the check-in (`life/checkin.js`), a window over Today, never a card. To-dos are a view of Plan. Habits and doses aren't repeated in the day's list while their card is on the page.
 - A board is one page. Cards can lie below another one (`under` in the saved list), and the wheel, the dots or the arrow keys turn them. Give a card the smallest height it still works at (`min`): when there's no room for that, it goes below another card (`under` in its board entry says which it likes). `must` is never stacked (medicine), `stay` only by the user.
 - A dose starts with a soft bell; the alarm window follows after `bellMin` minutes. In the engine it's `bell`, then `ringing`. Whoever lists open doses needs both.
@@ -51,6 +51,13 @@ The kit is four things in `src/renderer/ui/`: `liquid/glass.js`, `liquid/glass.c
 - Mind (called Gym until 4.3; ids, folders and addresses still say `gym`): `shared/daily-five.js`, `shared/paths.js` and `shared/awards.js` work everything out from the rounds; don't store their results. A new game needs its photo: add a move to `scripts/cover-moves.cjs` if random clicks don't show it well, then run `scripts/covers.cjs`. Never remove a game's module: put its id in `shared/retired.js` with the reason. `GAMES` is what the user sees, `BASE` what we ship, `ALL` everything that opens.
 - The small window (`main/life/small-window.js`) has its own preload. It can't answer a dose, and that's on purpose.
 - `npm run fit:check` finds pages that scroll, content that's cut off, and empty areas over 20%. `WHAT=empty` does the same for a Forty nobody has written in.
+
+**Games (since 6.0)**
+- A game draws on the stage: `places(root, ctx)` from `gym/stage/stage.js` gives board, HUD, tools and side; `stage.grid(cols, rows)` sets `--cell`, `stage.own()` lets it scale by itself. What moves goes through `pieces()` in `stage/pieces.js`; sounds are `sound('wood')` and friends in `voice.js`; surfaces are the `m-` classes in `materials.css`.
+- The state is always ahead of the picture: no rule may wait for an animation, and with reduced motion everything appears at once.
+- Class names are shared with the pages. Give a game its own short prefix; `test/v6-css-names.test.mjs` finds clashes.
+- `npm run play:check` also fails when nothing moves in a game.
+- Never store a `position` on a `.slab`, and never size a flex child with percent padding: use `calc(var(--cell) * x)`.
 
 **Good to know**
 - `ui/pages.js` lets a tall page flow into columns. A card that goes on in the next column gets the class `split`: Chromium draws `backdrop-filter` over the text there, so it has a denser fill and no blur.

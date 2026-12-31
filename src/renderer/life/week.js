@@ -12,12 +12,13 @@ import { act, planForm, askScope, undoToast, howLong, nice, loadText, sortSheet 
 import { daysOff, offText } from './off.js';
 import { planCard, closePlanCard } from './plan-card.js';
 import { motion } from '../ui/motion.js';
+import { face, FEEL } from './feel.js';
 import { datesSheet, dateForm, kindIcon } from './dates.js';
 import { layoutDay, placeBlock, toMin, toTime } from '../../shared/week-layout.js';
 import { addDays, weekStart, keyOf } from '../../shared/recurrence.js';
 
 const life = window.api.life;
-const HOUR = 52; // pixels
+let HOUR = 52; // pixels; a tall window gets taller hours, so the day fits without scrolling
 const px = (min) => (min / 60) * HOUR;
 const keyFor = (p) => `${p.id}|${p.date}`;
 
@@ -34,9 +35,12 @@ export function renderWeek(view, params, tabs = null, { one = false } = {}) {
   let w = null; let moving = null; let focusKey = null; let gone = false; let turn = 0; let sig = '';
   const title = h('h1', { style: { marginBottom: 0 } });
   const say = h('p', { class: 'sr', role: 'status', 'aria-live': 'polite' });
-  const heads = h('div', { class: 'wk-heads' }); const cols = h('div', { class: 'wk-cols', tabindex: 0, 'aria-label': 'Week. Arrow keys choose a time, Enter adds a plan there.' }); const scroll = h('div', { class: 'wk-scroll' }, h('div', { class: 'wk-hours', 'aria-hidden': 'true' }, [...Array(23)].map((_, i) => h('span', { style: { top: `${px((i + 1) * 60)}px` } }, `${String(i + 1).padStart(2, '0')}:00`))), cols);
-  const nums = h('dl', { class: 'wk-nums' });
-  const go = (n) => { closePlanCard(true); start = n === 0 ? at(keyOf(new Date())) : addDays(start, n); if (one) history.replaceState(null, '', `#/life/plan?view=day&day=${start}`); sig = ''; draw(); };
+  const heads = h('div', { class: 'wk-heads' }); const cols = h('div', { class: 'wk-cols', tabindex: 0, 'aria-label': 'Week. Arrow keys choose a time, Enter adds a plan there.' }); const scroll = h('div', { class: 'wk-scroll' }, h('div', { class: 'wk-hours', 'aria-hidden': 'true' }, [...Array(23)].map((_, i) => h('span', { style: { top: `calc(var(--hour) * ${i + 1})` } }, `${String(i + 1).padStart(2, '0')}:00`))), cols);
+  const first = () => Math.max(0, Math.min(10, Math.floor(toMin(w?.me?.wake || '07:00') / 60))); // the hour the day begins with
+  /** Hours as tall as the window allows, never under 52: from getting up to midnight in one look, if there's room. */
+  function fitHours() { const room = scroll.clientHeight; if (!room) return false; const next = Math.max(52, Math.min(74, Math.floor(room / (24 - first())))); const was = HOUR; HOUR = next; scroll.style.setProperty('--hour', `${next}px`); return was !== next; }
+  const nums = h('dl', { class: 'wk-nums' }); const strip = h('section', { class: 'lg-card wk-week', 'aria-label': 'The week in numbers', hidden: true }, nums);
+  const go = (n) => { closePlanCard(true); start = n === 0 ? at(keyOf(new Date())) : addDays(start, n); if (one) history.replaceState(null, '', `#/life/plan?view=day&day=${start}`); sig = ''; draw().then(() => { if (!gone) motion.run([heads, cols], { translateX: [n < 0 ? -60 : 60, 0], opacity: [0, 1], duration: 280, ease: 'outCubic' }); }); };
 
   async function commit(p, patch) {
     if ((patch.date ?? p.on) === p.on && (patch.time ?? p.time) === p.time && (patch.durationMin ?? p.durationMin) === p.durationMin) { redraw(); return; }
@@ -186,8 +190,8 @@ export function renderWeek(view, params, tabs = null, { one = false } = {}) {
   const remove = act(async (p) => { const scope = p.repeats ? await askScope('Delete') : 'all'; if (scope) { const n = await life.removePlan(p.id, p.date, scope); undoToast('Deleted.', () => life.undo(n)); cols.focus(); } });
 
   function block({ p, start: s, end, col, cols: n }) {
-    if (p.event) return h('div', { class: `wk-block event ${end - s <= 30 ? 'short' : ''}`, title: `${p.title}, from ${p.calendar}${p.where ? `, ${p.where}` : ''}`, style: { top: `${px(s)}px`, height: `${px(end - s)}px`, left: `calc(${(col / n) * 100}% + 2px)`, width: `calc(${100 / n}% - ${n > 1 ? 4 : 6}px)` } }, h('b', {}, p.title), ' ', h('span', { class: 't' }, p.time), h('span', { class: 'sr' }, `, ${nice(p.date)}, from ${p.calendar}`));
-    const el = h('div', { class: `wk-block ${tone(p)} ${p.doneAt ? 'done' : ''} ${end - s <= 30 ? 'short' : ''}`, role: 'button', tabindex: 0, 'data-key': keyFor(p), 'aria-label': `${p.title} ${p.time}, ${nice(p.on)}${p.durationMin ? `, ${howLong(p.durationMin)}` : ''}${p.repeats ? ', repeats' : ''}${p.doneAt ? ', done' : ''}`, 'aria-keyshortcuts': 'ArrowUp ArrowDown Shift+ArrowDown Enter Space Delete',
+    if (p.event) return h('div', { class: `wk-block event ${px(end - s) <= 44 ? 'short' : ''}`, title: `${p.title}, from ${p.calendar}${p.where ? `, ${p.where}` : ''}`, style: { top: `${px(s)}px`, height: `${px(end - s)}px`, left: `calc(${(col / n) * 100}% + 2px)`, width: `calc(${100 / n}% - ${n > 1 ? 4 : 6}px)` } }, h('b', {}, p.title), ' ', h('span', { class: 't' }, p.time), h('span', { class: 'sr' }, `, ${nice(p.date)}, from ${p.calendar}`));
+    const el = h('div', { class: `wk-block ${tone(p)} ${p.doneAt ? 'done' : ''} ${px(end - s) <= 44 ? 'short' : ''}`, role: 'button', tabindex: 0, 'data-key': keyFor(p), 'aria-label': `${p.title} ${p.time}, ${nice(p.on)}${p.durationMin ? `, ${howLong(p.durationMin)}` : ''}${p.repeats ? ', repeats' : ''}${p.doneAt ? ', done' : ''}`, 'aria-keyshortcuts': 'ArrowUp ArrowDown Shift+ArrowDown Enter Space Delete',
       style: { top: `${px(s)}px`, height: `${px(end - s)}px`, left: `calc(${(col / n) * 100}% + 2px)`, width: `calc(${100 / n}% - ${n > 1 ? 4 : 6}px)` },
       onclick: (e) => { e.stopPropagation(); if (!el.dataset.dragged) edit(p, el); }, onpointerdown: (e) => dragStart(p, el, e), onkeydown: (e) => blockKeys(p, el, e), onblur: () => { if (moving?.el === el && !moving.quiet && !document.body.style.cursor) cancel(); } },
       h('b', {}, p.title), ' ', h('span', { class: 't' }, p.time), p.repeats ? icon('repeat') : null, h('i', { class: 'edge-grip', 'aria-hidden': 'true' }));
@@ -216,16 +220,17 @@ export function renderWeek(view, params, tabs = null, { one = false } = {}) {
   const allDay = (xs) => [...xs.slice(0, 2).map((e) => h('span', { class: 'wk-any event', title: `${e.title}, from ${e.calendar}` }, e.title)), xs.length > 2 ? h('span', { class: 'small muted', title: xs.slice(2).map((e) => e.title).join(', ') }, `and ${xs.length - 2} more`) : null];
   function paint() {
     const [a, b] = [w.days[0], w.days.at(-1)].map((d) => new Date(`${d}T12:00`)); const mon = (d) => d.toLocaleDateString('en', { month: 'long' });
-    heads.style.setProperty('--days', w.days.length); cols.style.setProperty('--days', w.days.length); paintLegend(); paintTray(); side?.draw(start); planBtn.hidden = addDays(weekStart(start), 6) < w.today;
+    for (const x of [heads, cols]) { x.style.setProperty('--days', w.days.length); x.style.setProperty('--cols', w.days.map((d) => (!one && d === w.today ? 'minmax(0, var(--today-w, 1.25fr))' : 'minmax(0, 1fr)')).join(' ')); } fitHours(); paintLegend(); paintTray(); side?.draw(start); planBtn.hidden = addDays(weekStart(start), 6) < w.today;
     title.textContent = one ? a.toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' }) : a.getMonth() === b.getMonth() ? `${a.getDate()} to ${b.getDate()} ${mon(b)}` : `${a.getDate()} ${mon(a)} to ${b.getDate()} ${mon(b)}`;
-    fill(heads, h('span', {}), w.days.map((d) => { const x = new Date(`${d}T12:00`); return h('div', { class: d === w.today ? 'today' : '' }, h('div', { class: 'wk-date' }, one ? h('span', { class: 'grow small muted' }, 'Any time') : h('a', { class: 'wk-day-link', href: `#/life/plan?view=day&day=${d}`, title: 'Open this day' }, h('span', { class: 'label' }, x.toLocaleDateString('en', { weekday: 'short' })), ' ', h('span', { class: 'figure' }, String(x.getDate()))), iconButton('plus', `New plan on ${nice(d)}`, () => planForm({ date: d }), { class: 'icon-btn mini' })), w.off[d] ? h('button', { class: 'wk-off label', type: 'button', onclick: act(() => daysOff(w.today, d)) }, offText(w.off[d])) : null, loadMark(w.load[d]),
+    fill(heads, h('span', {}), w.days.map((d) => { const x = new Date(`${d}T12:00`); return h('div', { class: d === w.today ? 'today' : '' }, h('div', { class: 'wk-date' }, one ? h('span', { class: 'grow small muted' }, 'Any time') : h('a', { class: 'wk-day-link', href: `#/life/plan?view=day&day=${d}`, title: 'Open this day' }, h('span', { class: 'label' }, x.toLocaleDateString('en', { weekday: 'short' })), ' ', h('span', { class: 'figure' }, String(x.getDate())), w.moods?.[d] ? h('span', { class: `wk-face m${Math.round(w.moods[d])}`, role: 'img', 'aria-label': `Mood: ${FEEL[Math.round(w.moods[d]) - 1][1]}`, title: FEEL[Math.round(w.moods[d]) - 1][1] }, face(Math.round(w.moods[d]) - 1)) : null), iconButton('plus', `New plan on ${nice(d)}`, () => planForm({ date: d }), { class: 'icon-btn mini' })), w.off[d] ? h('button', { class: 'wk-off label', type: 'button', onclick: act(() => daysOff(w.today, d)) }, offText(w.off[d])) : null, loadMark(w.load[d]),
       (w.dates[d] || []).map((y) => h('button', { class: 'wk-any date', type: 'button', title: y.title, onclick: act(async () => { const all = await life.dates(); const one = all.find((z) => z.id === y.id); if (one) await dateForm(one); }) }, icon(kindIcon(y.kind)), y.title)), allDay(w.events.filter((e) => e.date === d && e.allDay)),
       w.plans.filter((p) => p.on === d && !p.time).map((p) => h('button', { class: `wk-any ${tone(p)} ${p.doneAt ? 'done' : ''}`, type: 'button', title: `${p.title}. Drag it onto an hour to give it a time.`, 'data-key': keyFor(p), onclick: (e) => { if (!e.currentTarget.dataset.dragged) edit(p, e.currentTarget); }, onpointerdown: (e) => dragAny(p, e.currentTarget, e) }, p.title))); }));
     fill(cols, w.days.map((d) => h('div', { class: `wk-day ${d === w.today ? 'today' : ''}`, 'data-day': d, onclick: (e) => { if (e.target !== e.currentTarget) return; create(d, Math.max(0, Math.min(1410, Math.floor(((e.clientY - e.currentTarget.getBoundingClientRect().top) / HOUR) * 2) * 30))); } },
       layoutDay([...w.plans.filter((p) => p.on === d), ...w.events.filter((e) => e.date === d && !e.allDay).map((e) => ({ ...e, event: true }))]).map(block),
       w.doses.filter((x) => x.date === d && x.time).map((x) => h('div', { class: `wk-dose ${x.state}`, style: { top: `${px(toMin(x.time))}px` }, title: `${x.time} ${x.name}: ${{ taken: 'taken', skipped: 'skipped', open: 'not answered', later: 'later' }[x.state] || x.state}` })))));
     const n = w.numbers; const of = ([x, y]) => (y ? `${x}/${y}` : null);
-    fill(nums, [['Plans', of(n.plans)], ['Habits', of(n.habits)], ['Sleep', n.sleep === null ? null : `${(n.sleep / 60).toFixed(1)} h`], ['Moving', n.move ? `${n.move} min` : null], ['Water', n.water === null ? null : `${n.water.toFixed(1)} a day`], ['Pages', n.pages || null], ['Doses on time', of(n.doses)]].map(([k, v]) => h('div', {}, h('dt', { class: 'label' }, k), h('dd', { class: v === null ? 'none' : 'figure', title: v === null ? 'Nothing noted yet' : null }, v === null ? '–' : String(v)))));
+const known = [['Plans done', of(n.plans)], ['Habits', of(n.habits)], ['Moving', n.move ? `${n.move} min` : null], ['Water', n.water === null ? null : `${n.water.toFixed(1)} a day`], ['Pages', n.pages || null], ['Medicine on time', of(n.doses)]].filter(([, v]) => v !== null); strip.hidden = !known.length; // only what's known
+    fill(nums, known.map(([k, v]) => h('div', {}, h('dt', { class: 'label' }, k), h('dd', { class: 'figure' }, String(v)))));
     nowLine();
     if (focusKey) { cols.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true }); focusKey = null; }
   }
@@ -235,7 +240,7 @@ export function renderWeek(view, params, tabs = null, { one = false } = {}) {
   async function draw() {
     const mine = ++turn; const next = await load();
     if (gone || mine !== turn || moving) return;
-    const s = JSON.stringify([next.days, next.today, next.plans, next.doses, next.numbers, next.events, next.dates, next.load, next.more, next.lists, next.goals, next.loose, next.left]);
+    const s = JSON.stringify([next.moods, next.days, next.today, next.plans, next.doses, next.numbers, next.events, next.dates, next.load, next.more, next.lists, next.goals, next.loose, next.left]);
     if (s === sig) { nowLine(); side?.draw(start); return; }
     const kept = document.activeElement?.dataset?.key; if (kept && !focusKey) focusKey = kept;
     sig = s; w = next; paint();
@@ -245,10 +250,11 @@ export function renderWeek(view, params, tabs = null, { one = false } = {}) {
   document.addEventListener('keydown', keys);
   const planBtn = pill(one ? 'Plan the week for me' : 'Plan it for me', planIt, { ic: 'spark', title: 'Fits what’s open into free hours. You see it first.' }); planBtn.hidden = true;
   view.append(h('div', { class: `life week fills ${one ? 'one' : ''}` }, h('div', { class: 'page-head' }, title, toolbar(tabs, iconButton('left', one ? 'The day before' : 'The week before', () => go(-step)), h('button', { class: 'btn small', type: 'button', onclick: () => go(0) }, one ? 'Today' : 'This week'), iconButton('right', one ? 'The day after' : 'The week after', () => go(step)), trayBtn, planBtn, one ? null : pill('Normal week', normal, { ic: 'copy' }), one ? null : iconButton('flag', 'Dates and calendars', () => datesSheet()))),
-    h('div', { class: 'wk-row' }, h('section', { class: 'lg-card wk' }, typing, h('div', { class: 'wk-in' }, h('div', { class: 'wk-main' }, heads, scroll), trayBox)), side?.el), one ? null : h('section', { class: 'lg-card wk-week', 'aria-label': 'The week in numbers' }, nums), say, h('p', { class: 'sr' }, 'Keyboard: Tab to a plan, arrows move it, Shift+arrows change its length, Space ticks it, Delete removes it, Ctrl+Z undoes.')));
-  scroll.scrollTop = px(Math.max(0, start === at(keyOf(new Date())) ? new Date().getHours() - 2 : 7) * 60); // around now
-  draw();
+    h('div', { class: 'wk-row' }, h('section', { class: 'lg-card wk' }, typing, h('div', { class: 'wk-in' }, h('div', { class: 'wk-main' }, heads, scroll), trayBox)), side?.el), one ? null : strip, say, h('p', { class: 'sr' }, 'Keyboard: Tab to a plan, arrows move it, Shift+arrows change its length, Space ticks it, Delete removes it, Ctrl+Z undoes.')));
+  const place = () => { const seen = scroll.clientHeight / HOUR; const now = new Date().getHours(); const f = first(); scroll.scrollTop = px((start === at(keyOf(new Date())) && now + 1 > f + seen ? now - 2 : f) * 60); }; // the day from getting up, or around now if that wouldn't show it
+  place(); draw().then(() => { if (!gone) place(); });
+  const onSize = new ResizeObserver(() => { if (!w || moving) return; const h0 = scroll.scrollTop / HOUR; if (fitHours()) { paint(); scroll.scrollTop = h0 * HOUR; } }); onSize.observe(scroll);
   const offs = [window.api.onLifeChanged(draw), window.api.onMedsChanged(draw)]; const timer = setInterval(draw, 30000);
-  return () => { closePlanCard(true); gone = true; side?.stop(); clearInterval(timer); offs.forEach((f) => f()); document.removeEventListener('keydown', keys); };
+  return () => { closePlanCard(true); gone = true; onSize.disconnect(); side?.stop(); clearInterval(timer); offs.forEach((f) => f()); document.removeEventListener('keydown', keys); };
 }
 

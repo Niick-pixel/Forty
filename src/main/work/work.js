@@ -1,7 +1,7 @@
 // Work: every job you applied for, and what became of it. In life.db, in tables of its own (migration 010).
 const crypto = require('crypto');
 const { addDays, daysBetween, isDate, keyOf, weekday } = require('../../shared/recurrence.js');
-const { STAGES, ENDS, MODES, TYPES, PER, TALKS, HAVE, REASONS, RULES, isStage, isEnd, stageName, talkName, standing, due, plainName } = require('../../shared/work.js');
+const { STAGES, ENDS, MODES, TYPES, PER, TALKS, HAVE, REASONS, RULES, isStage, isEnd, stageName, talkName, standing, due, nextStep, fitOf, plainName } = require('../../shared/work.js');
 const { report } = require('./report');
 const { cleanLink, sourceOf, skillsIn } = require('./ad');
 
@@ -11,6 +11,8 @@ const str = (v, n = 200) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 const one = (list, v) => (list.some(([k]) => k === v) ? v : null);
 const amount = (v) => { const n = Number(v); return v !== '' && v != null && Number.isFinite(n) && n >= 0 && n < 1e10 ? n : null; };
 const PREP = { call: ['What the company does, in one sentence', 'Why this job', 'The pay you want', 'Two questions for them'], video: ['Read the advert again', 'What the company does', 'Two stories about your work', 'Camera, sound and link', 'Questions for them'], person: ['Read the advert again', 'Two stories about your work', 'The way there', 'Questions for them'], test: ['What they will test', 'Where and how to hand it in', 'Set aside enough time'] };
+
+const NOTED = ['answer', 'ask', 'asked']; // besides things to prepare: your answer to something they may ask, what you want to ask, what they asked
 
 class Work {
   /** @param {{ life: LifeDb, now?: () => number, changed?: () => void }} deps  life: the open database, nothing more */
@@ -47,7 +49,7 @@ class Work {
       const s = standing((moves.get(j.id) || []).map(({ id, stage, date, reason, at }) => ({ id, stage, date, reason, at })));
       const job = { id: j.id, company: j.company, title: j.title, place: j.place, mode: j.mode, type: j.type, pay: { min: j.pay_min, max: j.pay_max, cur: j.pay_cur, per: j.pay_per }, url: j.url, source: j.source, cvId: j.cv_id, cv: cvs.get(j.cv_id) || '', ad: j.ad, notes: j.notes, star: Boolean(j.star), deadline: j.deadline, quietUntil: j.quiet_until, createdAt: j.created_at, removedAt: j.removed_at, ...s,
         wants: (wants.get(j.id) || []).map(({ id, text, have }) => ({ id, text, have })), talks: (talks.get(j.id) || []).map((t) => this.#talk(t)), log: (log.get(j.id) || []).map(({ id, kind, date, text }) => ({ id, kind, date, text })), people: (people.get(j.id) || []).map(({ id, name, role, contact }) => ({ id, name, role, contact })) };
-      job.due = due(job, today, rules); return job;
+      job.due = due(job, today, rules); job.step = nextStep(job, today, rules); return job;
     });
   }
 
@@ -55,7 +57,7 @@ class Work {
 
   /** Everything the board and the list show. The advert's text stays behind: it can be long. */
   page() {
-    const jobs = this.#load().map(({ ad, notes, log, people, path, wants, talks, ...j }) => ({ ...j, hasAd: Boolean(ad), moves: path.length, wants: { n: wants.length, yes: wants.filter((w) => w.have === 'yes').length, no: wants.filter((w) => w.have === 'no').length }, next: talks.find((t) => t.date >= this.today()) || null }));
+    const jobs = this.#load().map(({ ad, notes, log, people, path, wants, talks, ...j }) => ({ ...j, hasAd: Boolean(ad), moves: path.length, wants: { n: wants.length, yes: wants.filter((w) => w.have === 'yes').length, no: wants.filter((w) => w.have === 'no').length }, fit: fitOf(wants), next: talks.find((t) => t.date >= this.today()) || null }));
     return { today: this.today(), jobs, cvs: this.cvs(), rules: this.rules(), sources: [...new Set(jobs.map((j) => j.source).filter(Boolean))].sort() };
   }
 
@@ -86,13 +88,13 @@ class Work {
     return this.life.tx(() => {
       this.#q(`INSERT INTO work_jobs (id, ${cols.join(', ')}, created_at, edited_at) VALUES (?, ${cols.map(() => '?').join(', ')}, ?, ?)`).run(id, ...Object.values(v), now, now);
       if (isEnd(stage) && stage !== 'withdrew') this.#move(id, 'applied', isDate(x.applied) && x.applied <= date ? x.applied : date); else if (isDate(x.applied) && !['saved', 'applied'].includes(stage) && x.applied <= date) this.#move(id, 'applied', x.applied);
-      this.#move(id, stage, date, x.reason); this.#setWants(id, Array.isArray(x.wants) ? x.wants : []); this.changed(); return id;
+      this.#move(id, stage, date, x.reason); this.#setWants(id, Array.isArray(x.wants) ? x.wants : []); this.#answers(id, x.have); this.changed(); return id;
     });
   }
 
   edit(id, x) {
     const was = this.#row(id); const v = this.#clean(x, was); const cols = Object.keys(v);
-    this.life.tx(() => { this.#q(`UPDATE work_jobs SET ${cols.map((c) => `${c} = ?`).join(', ')}, edited_at = ? WHERE id = ?`).run(...Object.values(v), this.now(), was.id); if (Array.isArray(x.wants)) this.#setWants(was.id, x.wants); }); this.changed();
+    this.life.tx(() => { this.#q(`UPDATE work_jobs SET ${cols.map((c) => `${c} = ?`).join(', ')}, edited_at = ? WHERE id = ?`).run(...Object.values(v), this.now(), was.id); if (Array.isArray(x.wants)) this.#setWants(was.id, x.wants); this.#answers(was.id, x.have); }); this.changed();
   }
 
   #row(id) { const r = this.#q('SELECT * FROM work_jobs WHERE id = ?').get(str(id, 60)); if (!r) throw new Error('This job isn’t here any more.'); return r; }
@@ -131,6 +133,12 @@ class Work {
     list.forEach((t, i) => { const w = had.get(t.toLowerCase()); if (w) this.#q('UPDATE work_wants SET text = ?, position = ? WHERE id = ?').run(t, i, w.id); else this.#q('INSERT INTO work_wants (id, job_id, text, have, position) VALUES (?, ?, ?, ?, ?)').run(crypto.randomUUID(), id, t, this.#known(t), i); });
   }
 
+  /** have: { 'SQL': 'yes' | 'partly' | 'no' | null }, what you tapped in the form. */
+  #answers(id, have) { if (have && typeof have === 'object') for (const [t, v] of Object.entries(have)) this.#q('UPDATE work_wants SET have = ? WHERE job_id = ? AND text = ?').run(one(HAVE, v), id, str(t, 200)); }
+
+  /** The same for a whole list, before it's saved. */
+  known(texts) { return (Array.isArray(texts) ? texts : []).slice(0, 40).map((t) => this.#known(str(t, 200))); }
+
   /** What you said last time about the same skill, so you don't answer "Excel" forty times. */
   #known(text) {
     const mine = skillsIn(text); if (!mine.length) return null;
@@ -158,7 +166,7 @@ class Work {
   saveTalk(jobId, x) {
     if (!isDate(x.date)) throw new Error('On which day is it?'); const kind = one(TALKS, x.kind) || 'video';
     const v = { kind, date: x.date, time: TIME.test(x.time || '') ? x.time : null, minutes: amount(x.minutes) ? Math.min(600, Math.round(Number(x.minutes))) : null, who: str(x.who, 120), place: str(x.place, 500), notes: str(x.notes, 10000), how: Number.isInteger(x.how) && x.how >= 1 && x.how <= 3 ? x.how : null };
-    const prep = Array.isArray(x.prep) ? x.prep.map((p) => ({ text: str(p?.text, 200), done: p?.done === true })).filter((p) => p.text).slice(0, 30) : PREP[kind].map((text) => ({ text, done: false }));
+    const prep = Array.isArray(x.prep) ? x.prep.map((p) => ({ text: str(p?.text, 200), done: p?.done === true, ...(NOTED.includes(p?.k) && { k: p.k }), ...(p?.k === 'answer' && { note: str(p.note, 2000) }) })).filter((p) => p.text).slice(0, 60) : PREP[kind].map((text) => ({ text, done: false }));
     if (x.id) { this.#q('UPDATE work_talks SET kind = ?, date = ?, time = ?, minutes = ?, who = ?, place = ?, notes = ?, how = ?, prep_json = ? WHERE id = ?').run(...Object.values(v), JSON.stringify(prep), str(x.id, 60)); this.changed(); return { id: x.id, moved: null }; }
     const row = this.#row(jobId); const id = crypto.randomUUID();
     return this.life.tx(() => {
@@ -176,8 +184,14 @@ class Work {
   restoreTalk(t) { this.life.tx(() => { const { id } = this.saveTalk(t.jobId, { ...t, id: undefined }); return id; }); }
 
   talks() {
-    const today = this.today(); const all = this.#load().flatMap((j) => j.talks.map((t) => ({ ...t, job: { id: j.id, company: j.company, title: j.title, stage: j.stage, open: j.open, wants: j.wants.filter((w) => w.have !== 'yes').map((w) => w.text).slice(0, 6), people: j.people.length }, thanked: j.log.some((l) => l.kind === 'thanks' && l.date >= t.date) })));
-    const key = (t) => `${t.date} ${t.time || '99'}`; return { today, next: all.filter((t) => t.date >= today).sort((a, b) => key(a).localeCompare(key(b))), past: all.filter((t) => t.date < today).sort((a, b) => key(b).localeCompare(key(a))) };
+    const today = this.today(); const all = this.#load().flatMap((j) => j.talks.map((t) => ({ ...t, job: { id: j.id, company: j.company, title: j.title, stage: j.stage, open: j.open, wants: j.wants.filter((w) => w.have !== 'yes').map((w) => w.text).slice(0, 8), reached: j.reached, people: j.people, hasAd: Boolean(j.ad), url: Boolean(j.url) }, thanked: j.log.some((l) => l.kind === 'thanks' && l.date >= t.date) })));
+    const key = (t) => `${t.date} ${t.time || '99'}`; return { today, next: all.filter((t) => t.date >= today).sort((a, b) => key(a).localeCompare(key(b))), past: all.filter((t) => t.date < today).sort((a, b) => key(b).localeCompare(key(a))), asked: this.#asked(all) };
+  }
+
+  /** Every question you noted after a talk, the newest first and each one once: they come back as preparation. */
+  #asked(all) {
+    const out = new Map(); for (const t of [...all].sort((a, b) => b.date.localeCompare(a.date))) for (const p of t.prep) if (p.k === 'asked' && !out.has(p.text.toLowerCase())) out.set(p.text.toLowerCase(), { text: p.text, at: t.job.company, on: t.date, talk: t.id });
+    return [...out.values()].slice(0, 30);
   }
 
   // --- the CVs you send
@@ -221,7 +235,7 @@ class Work {
     for (const j of jobs) for (const t of j.talks) {
       const what = `${t.name} with ${j.company}`; const go = `#/work/interviews?id=${t.id}`; const body = [j.title, t.who && `with ${t.who}`, /^https?:/.test(t.place) ? '' : t.place].filter(Boolean).join(', ');
       if (t.date === today && t.time && r.before) { const start = at(t.date, t.time); out.push({ key: `talk:${t.id}|${t.date}|${t.time}`, level: 'nudge', at: start - r.before * 60000, until: start + 10 * 60000, ignoreQuiet: true, title: `${what} at ${t.time}`, body, done: ['talk', go], open: go, away: true }); }
-      if (r.dayBefore && t.date === addDays(today, 1)) { const left = t.prep.filter((p) => !p.done).length; out.push({ key: `talkday:${t.id}|${t.date}`, level: 'nudge', at: at(today, '18:00') < now ? Math.max(at(today, '18:00'), now - 60000) : at(today, '18:00'), until: midnight, once: 1, title: `Tomorrow${t.time ? ` at ${t.time}` : ''}: ${what}`, body: left ? `${left} ${left === 1 ? 'thing' : 'things'} left to prepare.` : 'You’re prepared.', done: ['talk', go], open: go, away: true }); }
+      if (r.dayBefore && t.date === addDays(today, 1)) { const left = t.prep.filter((p) => !p.done && !p.k).length; out.push({ key: `talkday:${t.id}|${t.date}`, level: 'nudge', at: at(today, '18:00') < now ? Math.max(at(today, '18:00'), now - 60000) : at(today, '18:00'), until: midnight, once: 1, title: `Tomorrow${t.time ? ` at ${t.time}` : ''}: ${what}`, body: left ? `${left} ${left === 1 ? 'thing' : 'things'} left to prepare.` : 'You’re prepared.', done: ['talk', go], open: go, away: true }); }
     }
     const told = this.life.getSetting('workTold', {}); const weekend = [0, 6].includes(weekday(today));
     const list = weekend ? [] : jobs.filter((j) => j.due).map((j) => ({ j, k: `${j.id}|${j.due.kind}|${j.due.on}` })).filter(({ k }) => !told[k] || told[k] === today);

@@ -2,7 +2,7 @@
 
 export const meta = {
   id: 'paper-folding',
-  name: 'Paper folding',
+  name: 'Fold and cut',
   blurb: 'A sheet is folded and punched. How does it look unfolded?',
   howTo: ['Follow the folds from left to right, then the punch.', 'Pick the sheet as it looks when opened.', 'Number keys work too.'],
   skills: ['spatial'],

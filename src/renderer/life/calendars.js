@@ -12,7 +12,7 @@ export function calendarBox() {
   const say = (err) => { msg.textContent = err ? reason(err) : ''; msg.hidden = !err; };
   const form = h('form', { class: 'quick', onsubmit: async (e) => {
     e.preventDefault(); if (!link.value.trim()) { link.focus(); return; } say(); add.disabled = true; add.textContent = 'Reading…';
-    try { draw(await life.addCalendar(link.value)); link.value = ''; toast('Your calendar is in Week and Today.', 4000); } catch (err) { say(err); } finally { add.disabled = false; add.textContent = 'Add'; }
+    try { draw(await life.addCalendar(link.value)); link.value = ''; toast('Your calendar is in Plan and on Home.', 4000); } catch (err) { say(err); } finally { add.disabled = false; add.textContent = 'Add'; }
   } }, link, add);
   function draw(s) {
     form.hidden = s.calendars.length >= s.max;
@@ -22,7 +22,7 @@ export function calendarBox() {
     s.calendars.length ? h('button', { class: 'btn small', type: 'button', disabled: Boolean(s.offline), onclick: act(async () => draw(await life.refreshCalendars())) }, 'Look again now') : null, s.offline ? h('p', { class: 'small muted' }, `${s.offline} Nothing is read until that changes.`) : null);
   }
   const load = () => life.calendars().then(draw).catch((err) => { say(err); form.hidden = true; }); load();
-  return h('div', { class: 'cal-box' }, h('p', { class: 'muted small' }, 'Your events show in Week and Today, and count when a day gets too full. Forty only reads them, about once an hour.'), list, form, msg,
+  return h('div', { class: 'cal-box' }, h('p', { class: 'muted small' }, 'Your events show in Plan and on Home, and count when a day gets too full. Forty only reads them, about once an hour.'), list, form, msg,
     h('details', {}, h('summary', {}, 'Where do I find the link?'), h('p', { class: 'small' }, h('b', {}, 'Google: '), 'open Google Calendar on a computer, then Settings, your calendar on the left, “Integrate calendar”, and copy “Secret address in iCal format”.'), h('p', { class: 'small' }, h('b', {}, 'Outlook: '), 'open Outlook on the web, then Settings, Calendar, Shared calendars, “Publish a calendar”. Choose “Can view all details” and copy the ICS link.')),
     h('p', { class: 'small muted' }, 'Anyone with this link can read your whole calendar. Forty keeps it encrypted on this PC, never shows it again and leaves it out of exports. Names of guests and descriptions aren’t kept.'));
 }
