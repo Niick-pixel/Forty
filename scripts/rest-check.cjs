@@ -28,7 +28,8 @@ const fits = (w) => js(w, `(() => { const cut = []; for (const e of document.que
 
 const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 /** WCAG 2.2 AA on one screen. */
-const read = async (w, name) => { const found = await js(w, `${axe}; axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] }).then((r) => r.violations.map((v) => v.id + ': ' + v.nodes.slice(0, 3).map((x) => x.target.join(' ') + ' ' + (x.any[0]?.data?.contrastRatio || '')).join(' | ')))`); check(`${name} is accessible${found.length ? ` (${found.join('; ')})` : ''}`, !found.length); };
+const SETTLED = `!document.querySelector('.swap') && !document.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))`; // the words of a move fade from one to the next: read them once they're there
+const read = async (w, name) => { await until(() => js(w, SETTLED), 3000); const found = await js(w, `${axe}; axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] }).then((r) => r.violations.map((v) => v.id + ': ' + v.nodes.slice(0, 3).map((x) => x.target.join(' ') + ' ' + (x.any[0]?.data?.contrastRatio || '')).join(' | ')))`); check(`${name} is accessible${found.length ? ` (${found.join('; ')})` : ''}`, !found.length); };
 
 async function medicine(w) {
   await until(() => js(w, 'Boolean(window.api?.rest)')); await js(w, 'window.api.rest.set({ enabled: true, strictMode: true }).then(() => window.api.rest.do("breakNow"))');
