@@ -66,7 +66,7 @@ Do this only after A went well, once the new version is released.
 | 20 | Task Manager, with Forty in the tray for 5 minutes | Under 1 % processor |
 | 21 | Open the app after a restart of the PC | Home usable in under 2 seconds. The very first start is slower |
 | 22 | Windows *Contrast themes*: turn one on | Plain colours, no glass, everything readable |
-| 23 | Focus Point running, Forty maximized | Focus Point's breaks still come. Only an alarm may cover one |
+| 23 | A strict break on two monitors, then a dose comes due | Both screens clear at once, Alt+Tab works again, the bell rings. The break comes back after the answer |
 | 24 | `Ctrl+Shift+Space` in another program | The capture line opens, and closing it puts you back where you were |
 | 25 | *Settings → Appearance*: move the pointer over the preview, drag *Clear glass* | The lines bend at the edge of the glass, and the bar changes as you drag |
 | 26 | Press and hold a page in the bar, then drag along it | It swells like a drop, follows the pointer, and opens the page where you let go |

@@ -11,7 +11,7 @@ const { Ratings } = require('./gym/rating');
 const { KeywordBank } = require('./gym/keywords');
 const { createUpdater } = require('./core/updater');
 const { guardWindow } = require('./core/window-guard');
-const { registerSchemes, handleProtocol, handleCacheProtocol, addMount, appUrl, SCHEME, CACHE_SCHEME, ROOT } = require('./core/protocol');
+const { registerSchemes, handleProtocol, handleCacheProtocol, addMount, addFiles, appUrl, SCHEME, CACHE_SCHEME, ROOT } = require('./core/protocol');
 const { DiskCache } = require('./core/cache');
 const { createProviders } = require('./gym/providers/registry');
 const { Learning } = require('./gym/learning');
@@ -48,6 +48,7 @@ const { createAlarmWindows } = require('./core/alarms/window');
 const { PhoneBackup, phoneDoses } = require('./core/alarms/phone');
 const { readEvents } = require('./core/alarms/engine');
 const { runner, Volume, Wake } = require('./core/alarms/windows-helpers');
+const { startRest } = require('./rest/index');
 const { exportLife, importLife } = require('./life/transfer');
 const { localDateKey } = require('../shared/rng.js');
 
@@ -112,6 +113,7 @@ let capture = null;
 let small = null; // the small window for the desktop
 let syncAsked = false;
 let sync = null; // the same data on your other computers; null when life.db isn't open
+let rest = null; // breaks and standing
 let toasts = null; // Life's reminders, with buttons
 
 const dateKey = (ms = Date.now()) => localDateKey(ms);
@@ -256,12 +258,24 @@ function applyTheme(themeName) {
 }
 
 // ---------------------------------------------------------------------------
-// Optional extras (all off by default: Focus Point owns the tray and interruptions)
+// Optional extras
 
 /** A glass from the tray: saved, and said, because you don't see the page. */
 function drankOne() {
   const day = space.day.today(); space.day.addMetric(day, 'water', 1); space.touch(); alarms?.check();
   notify({ title: `${space.day.metric(day, 'water')} of ${space.day.goals().water} glasses today`, body: 'Noted.', silent: true }, () => { showWindow(); broadcast('navigate', '#/life/today'); });
+}
+
+/** Breaks in the tray: what's next, and the three things you'd want without opening Forty. */
+function restMenu() {
+  const v = rest?.view(); const open = { label: 'Breaks and standing…', click: () => { showWindow(); if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => setTimeout(() => broadcast('navigate', '#rest'), 300)); else broadcast('navigate', '#rest'); } };
+  if (!v?.on || v.other) return [open, { type: 'separator' }]; const act = (what, arg) => () => { try { rest.act(what, arg); } catch (err) { notify({ title: 'Not now', body: err.message, silent: true }); } }; const t = v.timer; const at = (ms) => new Date(ms).toTimeString().slice(0, 5);
+  return [
+    { label: t.phase === 'working' ? `Next break at ${at(t.endsAt)}` : t.phase === 'paused' ? (t.endsAt ? `Breaks are paused until ${at(t.endsAt)}` : 'Breaks are paused') : t.phase === 'deferred' ? 'A break is waiting' : 'Breaks', enabled: false },
+    { label: 'Take a break now', click: act('breakNow') }, ...(v.settings.standEnabled ? [{ label: 'Stand now', click: act('standNow') }] : []),
+    t.phase === 'paused' ? { label: 'Go on with breaks', click: act('resume') } : { label: 'Pause breaks', submenu: [['For 30 minutes', 30], ['For 1 hour', 60], ['For 2 hours', 120], ['Until I turn them on', null]].map(([label, m]) => ({ label, click: act('pause', m) })) },
+    open, { type: 'separator' },
+  ];
 }
 
 function trayMenu() {
@@ -279,6 +293,7 @@ function trayMenu() {
     { label: 'Daily Mix', click: () => { showWindow(); broadcast('navigate', '#/mix'); } },
     { label: 'Review cards', click: () => { showWindow(); broadcast('navigate', '#/review'); } },
     { type: 'separator' },
+    ...restMenu(),
     { label: 'Quit', click: confirmQuit },
   ]);
 }
@@ -388,7 +403,7 @@ function maybeInstallUpdate() {
   if (updater?.state().status !== 'ready') return;
   const inUse = win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() && win.isFocused();
   if (inUse || powerMonitor.getSystemIdleTime() < IDLE_INSTALL_SEC) return;
-  if (alarms?.busy()) return; // never near a dose
+  if (alarms?.busy() || rest?.busy()) return; // never near a dose, and not while you rest or stand
   if (installingUpdate) return;
   installingUpdate = true;
   store.set({ relaunchHidden: true });
@@ -430,7 +445,7 @@ function onSettingsChanged(next) {
   applyTray(next.trayIcon);
   applyLoginItem(next.launchAtLogin);
   if (!next.allowFullscreen && win && win.isFullScreen()) win.setFullScreen(false);
-  tickReminders(); small?.apply();
+  tickReminders(); small?.apply(); rest?.windows.theme(next.theme);
   broadcast('settings:changed', next);
 }
 
@@ -534,6 +549,7 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
       }
     },
     bell: (doses) => {
+      rest?.medicine(); // a break leaves the screen first
       alarmWindows.bell();
       if (toasts) toasts.dose(doses, meds.settings().bellMin);
       else notify({ title: `Time for your ${doses[0].local.slice(11)}`, body: doses.map((d) => d.name).join(', '), silent: true }, () => openAt('#/life/meds'));
@@ -549,8 +565,9 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
       if (!isWindows) return null;
       return on ? (meds.settings().volumeAssist ? helpers.volume.raise(meds.settings().volumeCap) : null) : helpers.volume.restore();
     },
-    active: (on) => { // a running game pauses, and isn't penalised
-      broadcast('alarm:active', on);
+    active: (on) => {
+      if (on) rest?.medicine(); // a break leaves the screen first
+      broadcast('alarm:active', on); // a running game pauses, and isn't penalised
       const d = alarms.view().doses[0];
       if (on && d && !alarms.view().test) notify({ title: `Time for your ${d.local.slice(11)}`, body: 'The alarm rings until you answer it.', silent: true });
     },
@@ -706,7 +723,7 @@ app.whenReady().then(() => {
   updater = createUpdater({
     app,
     enabled: !ME.preview,
-    hold: () => Boolean(alarms?.busy()),
+    hold: () => Boolean(alarms?.busy() || rest?.busy()),
     getSettings: () => store.get(),
     onChange: (s) => {
       broadcast('updater:state', s);
@@ -736,6 +753,15 @@ app.whenReady().then(() => {
   });
   registerGymIpc(deps);
   startAlarms(dir, deps);
+  attempt('breaks', () => {
+    let menuAt = '';
+    rest = startRest({
+      electron: { BrowserWindow, screen, ipcMain, powerMonitor, dialog, app, shell }, readJson, writeJson, file: path.join(dir, 'rest.json'), appUrl, addFiles, icon: path.join(ASSETS, 'icon.png'),
+      medicine: () => { const s = alarms?.state; return Boolean(s && (s.bell?.length || s.ringing?.length || s.snoozed?.length)); }, focus: () => { const f = space?.focus.current(); return f ? { on: Boolean(f.runningSince), rest: Boolean(f.rest) } : null; },
+      theme: () => store.get().theme, themeBg: () => (THEMES[store.get().theme] || THEMES.night).bg, isQuitting: () => quitting, notify, bring: !DEMO && !ME.preview,
+      changed: (v) => { broadcast('rest:changed', v); const key = JSON.stringify([v.on, v.other, v.timer.phase, Math.round((v.timer.endsAt || 0) / 60000), v.settings.standEnabled]); if (key !== menuAt) { menuAt = key; tray?.setContextMenu(trayMenu()); } },
+    });
+  });
   powerMonitor.on('on-battery', () => broadcast('power:battery', true));
   powerMonitor.on('on-ac', () => broadcast('power:battery', false));
 
@@ -752,6 +778,7 @@ app.whenReady().then(() => {
 });
 
 app.on('before-quit', () => {
+  rest?.end();
   space?.focus.stop();
   quitting = true;
   updater?.beforeQuit();

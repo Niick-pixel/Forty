@@ -382,3 +382,12 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Small objects in four memory games stay Windows' emoji.** A hundred drawings of our own would look less like one family than these do.
 - **The Lost Page only contains stories we wrote**, from facts that can be checked.
 - Tests changed on purpose: the counts of games and families, the names of pages (Today is Home), the check-in without hours of sleep, routes of the review cards, the size at which boards are measured. The upgrade check now allows the new version to say more about a card than the old one, but every old value must be the same.
+
+## 6.1: Focus Point inside Forty
+
+- **A button, not a section.** Breaks run by themselves; you open them to change something. So there's one round button with a ring that shows the time, and one panel. The break screens are windows of their own with a preload of their own.
+- **The medicine alarm is above everything here.** A break is interrupted, never hidden behind the alarm: its windows are destroyed without a fade and the keyboard hook is released first. `test/rest-service.test.js` and `npm run rest:medicine` hold this.
+- **While Focus Point is open, Forty's breaks stand still.** Two apps that both cover the screen would be worse than none. It's recognised by the lock file Chromium keeps in its data folder; nothing of it is started, stopped or changed.
+- **Per computer, not shared.** Two PCs have different monitors, desks and hours. Everything is in `rest.json`, so backups and the export have it.
+- **koffi is a new dependency** (MIT): Windows only tells native callers whether a fullscreen app is in front, and only a keyboard hook can hold back Alt+Tab. Without it both simply do nothing.
+- **Esc for five seconds always ends a break**, not only a strict one.

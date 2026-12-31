@@ -1,5 +1,18 @@
 # Changelog
 
+## 6.1.0: Focus Point is part of Forty
+
+**A round cup at the bottom left, above the themes.** Its ring fills up until your next break. Behind it is everything Focus Point did: how often, how long, what's on the screen, standing with its moves, the sounds, the quiet times and your week. It isn't a section and has no page.
+
+- **Everything comes along:** your times, sounds, music, quiet times, days, and what it learned about you. Nothing in Focus Point's own folder is changed.
+- **Then uninstall Focus Point.** While it's still open, Forty's breaks stand still, so you never get two, and the panel tells you.
+- **A medicine always comes first.** A break closes at once when a dose is due, also a strict one, and comes back later. No break starts while a dose waits for your answer.
+- **Breaks know what you're doing:** they wait for a focus session and for a round in Mind (15 minutes at most). The rest between two focus rounds counts as a break.
+- **The screens** use your theme, are drawn for large monitors too, and the figure stands beside its instructions. Forty's ring shows how much of the break is over.
+- Holding Esc for five seconds now always ends a break. Before, that only worked in strict mode, and a break without *Skip* had no way out.
+- No day is thrown away any more. Focus Point forgot them after 400 days.
+- In the tray: the next break, a break now, stand now, and a pause. In the search: *Take a break now*.
+
 ## 6.0.0: Real glass, games with a stage, and a day that starts with you
 
 **Once a day, the first time you open it, Forty says hello.** The ring draws itself to 40 %, with the sentence behind the name, and then the check-in begins. A key or a click skips it, a medicine alarm always comes first, and it can be switched off.

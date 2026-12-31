@@ -24,6 +24,7 @@ import { applyLook } from './ui/look.js';
 import { glassTabs, floatGlass, startGlass, setTone } from './ui/liquid/use.js';
 import { openAdd } from './life/add.js';
 import { nowPanel } from './life/now.js';
+import { restButton, openRest } from './rest/panel.js';
 import { fit, pager, startPager } from './ui/pages.js';
 import { clearBars } from './ui/board.js';
 import { openCheckin } from './life/checkin.js';
@@ -64,6 +65,7 @@ const brand = h('a', { class: 'brand', href: '#/life/today', title: 'Home' }, lo
 const sw = glassTabs({ label: 'Space', cls: 'space-switch', onPick: (s) => { if (s !== space || page.startsWith('/settings')) go(last.get(s)); } });
 const dock = glassTabs({ label: 'Pages', cls: 'dock', onMove: moveTab, onPick: (id) => (id === 'more' ? openMore() : go(spaces[space].nav.find((p) => p.id === id).href.slice(1))) });
 const themeBtn = iconButton('palette', 'Theme and wallpaper', () => openThemes(themeBtn));
+const restBtn = restButton();
 const settingsBtn = iconButton('settings', 'Settings', () => go('/settings'));
 
 // Life: anything on your mind, in one line. Work: an application. Mind: today's training.
@@ -110,10 +112,10 @@ function buildBar() {
   bar.append(brand, h('span', { class: 'bar-left' }, sw.el), dock.el, h('span', { class: 'bar-right' }, newBtn, tools));
   bar.addEventListener('dblclick', (e) => { if (!e.target.closest('.lg, .lg-switch')) window.api.toggleMaximize(); });
   // at the bottom left, in the room beside the page. In a small window there is no such room: then it's in the bar
-  const corner = h('div', { class: 'corner' }); const round = h('div', { class: 'round' }, settingsBtn); const paint = h('div', { class: 'round' }, themeBtn); document.body.append(corner);
-  const wide = matchMedia('(min-width: 1660px)'); const place = () => { if (wide.matches) { round.append(settingsBtn); paint.append(themeBtn); corner.append(paint, round); } else { tools.append(themeBtn, settingsBtn); round.remove(); paint.remove(); } };
+  const corner = h('div', { class: 'corner' }); const round = h('div', { class: 'round' }, settingsBtn); const paint = h('div', { class: 'round' }, themeBtn); const pauseRound = h('div', { class: 'round' }, restBtn); document.body.append(corner);
+  const wide = matchMedia('(min-width: 1660px)'); const place = () => { if (wide.matches) { round.append(settingsBtn); paint.append(themeBtn); pauseRound.append(restBtn); corner.append(pauseRound, paint, round); } else { tools.append(restBtn, themeBtn, settingsBtn); round.remove(); paint.remove(); pauseRound.remove(); } };
   place(); wide.addEventListener('change', place);
-  floatGlass(tools); floatGlass(round); floatGlass(paint); newBtn.classList.add('lg-tint'); floatGlass(newBtn);
+  floatGlass(tools); floatGlass(round); floatGlass(paint); floatGlass(pauseRound); newBtn.classList.add('lg-tint'); floatGlass(newBtn);
 }
 
 function showSpace(s, navId) {
@@ -263,7 +265,7 @@ async function main() {
     showNote();
   });
   window.api.onUpdater((u) => { const was = update?.status; update = u; if (u.status !== was) showNote(); });
-  window.api.onNavigate((hash) => { location.hash = hash; });
+  window.api.onNavigate((hash) => { if (hash === '#rest') openRest(); else location.hash = hash; });
   window.api.onReminder(onReminder);
   window.api.onNag((n) => playSound(n.sound, n.volume)); // only the sound: Life's things never show in Mind
   document.addEventListener('keydown', keys);

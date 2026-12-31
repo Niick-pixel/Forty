@@ -1,8 +1,9 @@
 // Search: Ctrl+K looks in this space, Ctrl+Shift+K in all of them. Before you type: what you opened lately, and things to do.
-import { h, fill } from './ui/dom.js';
+import { h, fill, toast } from './ui/dom.js';
 import { icon, pageIcon } from './ui/icons.js';
 import { sheet } from './ui/kit.js';
 import { openThemes } from './ui/themes.js';
+import { plain, openRest } from './rest/panel.js';
 import { openAdd } from './life/add.js';
 import { SPACES } from '../shared/routes.js';
 
@@ -25,7 +26,7 @@ async function look(it) {
 let open = false;
 export async function openSearch({ space, spaces, both = false, go }) {
   if (open) return; open = true; const where = both ? SPACES.map(([id]) => id) : [space]; const hint = both ? 'Search everything' : HINT[space];
-  const DO = [['life', 'New to-do, plan or note', 'plus', () => openAdd()], ['work', 'New job', 'jobs', () => spaces.work.add()], ['gym', 'Start today’s training', 'play', () => go('/gym/train/mix?go=1')], ['life', 'Do the check-in', 'sun', () => go('/life/today?ask=checkin')], [null, 'Change the theme', 'palette', () => openThemes()], [null, 'Open settings', 'settings', () => go('/settings')]]
+  const DO = [['life', 'New to-do, plan or note', 'plus', () => openAdd()], ['work', 'New job', 'jobs', () => spaces.work.add()], ['gym', 'Start today’s training', 'play', () => go('/gym/train/mix?go=1')], ['life', 'Do the check-in', 'sun', () => go('/life/today?ask=checkin')], [null, 'Take a break now', 'coffee', () => window.api.rest.do('breakNow').catch((err) => toast(plain(err), 5000))], [null, 'Breaks and standing', 'armchair', () => openRest()], [null, 'Change the theme', 'palette', () => openThemes()], [null, 'Open settings', 'settings', () => go('/settings')]]
     .filter(([s]) => !s || where.includes(s)).map(([, label, ic, run]) => ({ label, kind: 'Do', ic, run }));
   const chosen = await sheet((close) => {
     const input = h('input', { type: 'text', role: 'combobox', 'aria-expanded': 'true', placeholder: hint, 'aria-label': hint, 'aria-controls': 'found', autofocus: true, autocomplete: 'off', spellcheck: 'false' });

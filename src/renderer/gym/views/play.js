@@ -141,12 +141,13 @@ async function mountOne(el, opts) {
     else if (e.key === ' ' && phase === 'paused' && !onButton) { e.preventDefault(); togglePause(false); }
     else if (e.key === 'Enter' && phase === 'intro' && (!onButton || document.activeElement.getAttribute('role') === 'radio')) { e.preventDefault(); play(opts.once || opts.onDone ? null : placeOf(meta.id)); }
   };
-  // Pause when the app window loses focus (a Focus Point break, Alt+Tab…). This comes from the
+  // Pause when the app window loses focus (a break, Alt+Tab…). This comes from the
   // main process, because focus moving into an embedded puzzle frame also blurs the page.
   const onBlur = () => { if (phase === 'playing') { pausedByBlur = true; togglePause(true); } };
   document.addEventListener('keydown', onKey); const offBlur = window.api.onBlur(onBlur);
   const offAlarm = window.api.onAlarmActive((on) => { if (on) onBlur(); }); // a medicine alarm doesn't take the focus, so it pauses the game by itself
-  cleanups.push(() => document.removeEventListener('keydown', onKey), offBlur, offAlarm);
+  const seen = new MutationObserver(() => window.api.rest.playing(stage.el.dataset.phase === 'playing')); seen.observe(stage.el, { attributes: true, attributeFilter: ['data-phase'] }); // a break waits for the round
+  cleanups.push(() => document.removeEventListener('keydown', onKey), offBlur, offAlarm, () => { seen.disconnect(); window.api.rest.playing(false); });
 
   if (opts.autostart && !opts.swapped) play(); else intro();
   return (whole) => { phase = 'gone'; drop(); stage.stop(); cleanups.forEach((f) => f()); cleanups = []; clear(stage.el); if (whole) stage.el.remove(); };

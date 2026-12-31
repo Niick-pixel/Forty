@@ -96,7 +96,7 @@ export async function renderSettings(el, params) {
       card('Work', field('Interviews, thank-yous and quiet companies', 'When Work calls you is set with your applications.', h('a', { class: 'btn small', href: '#/settings/work' }, 'Open Work’s settings')))],
     pc: [startup,
       card('A small window for the desktop', field('Show it', 'A glass of water, your next thing and your next dose, in a corner you choose. Drag it by its name; it remembers its place.', toggle('small')), field('Keep it above other windows', null, toggle('smallTop')), field('Say which medicine is next', 'Off: it only says when, so nobody reads the name over your shoulder.', toggle('smallNames'))),
-      card('Focus Point', field('Keep its breaks working when maximized', 'With an auto-hidden taskbar, a maximized window looks “fullscreen” to Focus Point and it would hold your breaks. This keeps Forty one pixel short of that.', toggle('safeMaximize')), field('Allow fullscreen (F11)', 'True fullscreen makes Focus Point postpone its breaks while you train. Forty is screen time, not rest.', toggle('allowFullscreen'), 'warn'))],
+      card('Full screen', field('Leave one pixel when maximized', 'With an auto-hidden taskbar a maximized window looks like a fullscreen game to other programs, and they hold their messages back. This keeps Forty one pixel short of that.', toggle('safeMaximize')), field('Allow fullscreen (F11)', 'Windows and other programs hold their messages back while you use it. Forty’s own breaks and medicine still come.', toggle('allowFullscreen'), 'warn'))],
     online: [online, keys, ai],
     data: [shared.box, data,
       card('Keyboard', key('Ctrl K', 'Search this space'), key('Ctrl Shift K', 'Search Life, Work and Mind'), key('Ctrl 1 to 0', 'The pages in the bar, left to right'), key('Ctrl Tab', 'The next space'), key('Ctrl Z', 'Undo on Home and in Plan'), key('Ctrl Enter', 'Sort or add what you wrote'), h('p', { class: 'small muted' }, 'In the week: Tab to a plan, arrows move it, Shift and arrows change its length, Space ticks it, Delete removes it. In a game, its own keys are under the board.')),
@@ -431,7 +431,7 @@ const sound = choices({ label: 'Reminder sound', cols: 5, value: s.reminderSound
     fill(strict, h('h3', {}, 'Sound and quiet hours'),
       field('Sound', 'Played by Forty itself, so you know it from other notifications.', sound), field('Volume', null, h('div', { class: 'row' }, volume, h('button', { class: 'btn small', type: 'button', onclick: () => window.api.testReminder() }, 'Test'))),
       field('Quiet hours', 'No reminders to train in this window. Clear both to turn them off. Medicine always rings.', h('div', { class: 'row' }, timeField('quietStart', 'Quiet from'), h('span', { class: 'muted' }, 'to'), timeField('quietEnd', 'Quiet until'))),
-      on ? field('Insist', 'Brings Forty to the front and asks again until the training is done. It can interrupt whatever you’re doing, a Focus Point break too.', toggle('checkinMandatory', draw), 'warn') : null,
+      on ? field('Insist', 'Brings Forty to the front and asks again until the training is done. It can interrupt whatever you’re doing, a break too.', toggle('checkinMandatory', draw), 'warn') : null,
       on && s.checkinMandatory ? [field('Ask again every', 'Minutes, while one is waiting.', number('snoozeMinutes', 2, 60)), field('Snoozes each time', null, number('maxSnoozes', 0, 10))] : null);
   };
   draw();

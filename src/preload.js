@@ -135,6 +135,10 @@ contextBridge.exposeInMainWorld('api', {
   work: Object.fromEntries(['page', 'job', 'like', 'add', 'edit', 'remove', 'restore', 'removed', 'move', 'editMove', 'undoMove', 'want', 'known', 'savePerson', 'removePerson', 'note', 'removeNote', 'talks', 'saveTalk', 'editTalk', 'removeTalk', 'restoreTalk', 'cvs', 'saveCv', 'removeCv', 'rules', 'setRules', 'report', 'find', 'readLink', 'readText', 'openJob', 'openTalk', 'exportCsv', 'pickCsv', 'importCsv', 'undoImport'].map((n) => [n, call(`work:${n}`)])),
   onWorkChanged: on('work:changed'),
 
+  // breaks and standing
+  rest: Object.fromEntries(['get', 'set', 'do', 'playing', 'days', 'clearDays', 'guide', 'apps', 'addMusic', 'removeMusic'].map((n) => [n, call(`rest:${n}`)])),
+  onRestChanged: on('rest:changed'),
+
   // your data
   dataStatus: call('data:status'),
   backupNow: call('data:backup'),
