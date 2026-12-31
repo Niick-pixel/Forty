@@ -1,13 +1,13 @@
 /* Today, To-do and the check-ins: big targets, one list, little else. */
 #view > .life:is(.today) { --wide: 1240px; }
-.day-head { display: flex; align-items: baseline; gap: 6px 18px; flex-wrap: wrap; margin: 0 4px 12px; } .day-head h1 { margin: 0; font-size: 44px; line-height: 1; } .day-head p { margin: 0; font-size: 16px; }
+
 .day-list { display: block; min-height: 0; overflow: auto; padding: 3px; margin: -3px; } .day-list.two { columns: 2; column-gap: 34px; } .day-list h3 { margin: 14px 0 2px; font-size: 13.5px; color: var(--muted); break-after: avoid; } .day-list > section:first-child h3 { margin-top: 0; } .day-list.two h3 { padding-top: 12px; margin-top: 0; } .day-list.two > section:first-child h3 { padding-top: 0; }
 .check-row { min-height: 46px; gap: 13px; border-bottom: 1px solid var(--card-line, var(--line)); break-inside: avoid; } .check-row:last-child { border-bottom: 0; }
 .check-row .name { font: inherit; font-size: 16px; color: inherit; } .check-row button.name { align-self: stretch; cursor: pointer; border-radius: 8px; } .check-row .says { flex: none; max-width: 45%; color: var(--muted); font-size: 14px; text-align: right; }
 .check-row.late .says { color: var(--warn); font-weight: 650; } .check-row .ev { width: 26px; flex: none; display: grid; place-items: center; color: var(--muted); } .check-row .ev .icon { width: 18px; height: 18px; }
 .check-row.med-row .says { font-weight: 650; } .check-row.med-row.done .says { color: var(--text); }
-.day-check .btn { margin-top: 12px; }
-.add-row { display: inline-flex; align-items: center; gap: 8px; margin: 12px 0 2px; } .add-row .icon { width: 16px; height: 16px; } .day-list .nothing p { margin: 4px 0 0; }
+
+ .day-list .nothing p { margin: 4px 0 0; }
 
 /* one question: its words, and a rectangle with the answers */
 .q { margin-top: 16px; } .q-name { margin: 0 2px 7px; font-size: 15px; font-weight: 650; } .q-with { display: grid; gap: 8px; } .q-with > input { justify-self: end; } .q [hidden], .q-with [hidden], .q[hidden] { display: none; }
@@ -19,7 +19,7 @@ input[type="text"].big-line { width: 100%; height: 50px; padding: 0 16px; font-s
 .todo-cols { flex: 1 !important; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: var(--gap); }
 .todo-card { display: flex; flex-direction: column; min-height: 0; margin: 0; padding: 14px 18px; } .todo-card h2 { margin: 0; font-size: 18px; } .todo-card .items { flex: 1; min-height: 0; overflow: auto; align-content: start; margin: 4px -3px 0; padding: 0 3px; } .todo-card .check-row { min-height: 42px; } .todo-card .says { font-size: 13px; }
 @media (max-width: 1040px) { .q-two { grid-template-columns: 1fr; } }
-@media (max-height: 760px) { .day-head h1 { font-size: 36px; } .check-row { min-height: 40px; } .day-list h3 { margin-top: 8px; } .day-side { gap: 10px; } .day-side > .lg-card { padding: 12px 18px; } .day-check .btn { margin-top: 8px; }}
+@media (max-height: 760px) { .check-row { min-height: 40px; } .day-list h3 { margin-top: 8px; } .day-side { gap: 10px; } .day-side > .lg-card { padding: 12px 18px; }}
 
 /* the day as a line (3.3) */
 .now-mark b { font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

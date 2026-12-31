@@ -88,7 +88,8 @@ function fillDock() {
 /** Mind's and Work's pages that aren't in the bar. In Life a page you switched off is off: Settings and Search know where it is. */
 const more = () => (space === 'life' ? [] : state.settings.nav[space].filter((n) => n.off).map((n) => spaces[space].nav.find((p) => p.id === n.id)).filter(Boolean));
 /** Which part of the bar a page lights up. */
-const lit = (id) => (!id || id === 'settings' || inBar(space, id) ? id : more().some((n) => n.id === id) ? 'more' : id);
+const NEAR = { year: 'plan', focus: 'today' }; // while Goals or Focus isn't in the bar, the page it belongs to is lit
+const lit = (id) => (!id || id === 'settings' || inBar(space, id) ? id : more().some((n) => n.id === id) ? 'more' : space === 'life' && inBar(space, NEAR[id]) ? NEAR[id] : id);
 
 const ABOUT = { home: 'Your training at a glance', chess: 'Play and learn', games: 'All of them', learn: 'Keywords, the map and videos', review: 'Cards that come back', stats: 'Your progress', interviews: 'What’s coming up, and how it went', results: 'Who answers, who says no, what works' };
 let nowAt = ''; // the nav id of the page on screen

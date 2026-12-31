@@ -19,7 +19,7 @@
 /* Your day: morning, day and evening side by side when there's room */
 .day-list.three { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 26px; columns: auto; align-items: start; min-height: 100%; } .day-list.three > section { position: relative; min-width: 0; height: 100%; } .day-list.three > section + section::before { content: ""; position: absolute; left: -13px; top: 4px; bottom: 4px; width: 1px; background: var(--card-line, var(--line)); }
 .day-list.three h3 { margin-top: 0; } .day-list .free-part { margin: 6px 2px; color: var(--muted); font-size: 14px; }
-.line-words { margin-bottom: 10px; }
+
 [data-board="life-today"] .slab[data-tile="water"][data-size="S"] > header { display: none; } .glance .vessel { aspect-ratio: 78 / 100; } .glance-viz:has(.vessel) { aspect-ratio: auto; }
 /* five weeks of a habit: a row a week, square whatever the row's height */
 .weeks5.weeks5 { display: grid; grid-auto-flow: row; grid-template: repeat(5, 6px) / repeat(7, 6px); gap: 2.5px; flex: none; height: auto; width: auto; align-self: center; } .weeks5.weeks5 i { width: 6px; height: 6px; border-radius: 2px; }

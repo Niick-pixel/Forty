@@ -33,7 +33,7 @@ export function start(root, ctx) {
   const table = layer(cols * W, rows, 'set-table m-felt'); at.board.append(table); stage?.grid(cols * W, rows, { frame: 56, cap: 330 }); msg.textContent = 'Find three cards that make a set.';
   const pics = (c) => Array.from({ length: c[0] + 1 }, () => symbol(c)); const spot = (key) => board.findIndex((c) => c?.join('') === key);
   const p = pieces(table, { make: (x) => h('button', { type: 'button', class: 'set-card', onclick: () => toggle(spot(x.key)) }, h('span', { class: 'set-key', 'aria-hidden': 'true' }), pics(x.card)), move: 'slide', exit: 'lift',
-    enter: (el, a, b, x, i) => el.animate([{ translate: `calc(${cols * W} * var(--cell)) calc(${rows} * var(--cell))`, rotate: '18deg', opacity: 0 }, { opacity: 1, offset: 0.3 }, { translate: `calc(${b.x} * var(--cell)) calc(${b.y} * var(--cell))`, rotate: '0deg' }], { duration: 380, delay: i * 45, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }) });
+    enter: (el, a, b, x, i) => el.animate([{ translate: `calc(${(cols - 1) * W} * var(--cell)) calc(${rows - 1} * var(--cell))`, rotate: '18deg', opacity: 0 }, { opacity: 1, offset: 0.3 }, { translate: `calc(${b.x} * var(--cell)) calc(${b.y} * var(--cell))`, rotate: '0deg' }], { duration: 380, delay: i * 45, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }) });
   const hintBtn = stage ? tool('search', 'Hint', hint) : h('button', { class: 'btn small', type: 'button', onclick: hint }, 'Hint'); at.tools.append(hintBtn);
   function draw() {
     showHud(at.hud, [['Sets', `${sets.length} of ${goal}`]]); p.show(board.flatMap((c, i) => (c ? [{ key: c.join(''), card: c, x: (i % cols) * W, y: Math.floor(i / cols) }] : [])));

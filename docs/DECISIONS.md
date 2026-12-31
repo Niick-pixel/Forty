@@ -368,3 +368,17 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **More than 50 entries and more than a fifth gone at once is a question**, not a deletion.
 - **A drink's number comes from the moment**, not from 1, 2, 3, which two computers would both use (migration 011).
 - **The files aren't encrypted.** A password would have to be typed on each computer and couldn't be recovered. The page says so before you start.
+
+## 6.0: glass that bends something, and games with a stage
+
+- **The wallpaper moves only while you use Forty.** After a short quiet time, in the tray, on battery or with *Reduce motion* it stands still, because a clock that nobody looks at shouldn't cost anything. That's also why the default isn't *Always*.
+- **The welcome never comes before a medicine alarm**, never on the day of the first tour, and only once per day, whichever computer clock says so. It's a layer over Home that is already loaded, so it doesn't make starting slower.
+- **Hours of sleep aren't asked.** The question is how rested you are, in three taps, and it can be off. Old nights stay in the database and in the lines over time.
+- **Today became Home**, but its address, id and saved arrangements are still called `today`, so nothing you arranged is lost. Pages whose cards changed got a new board id and start from the new arrangement.
+- **One stage for all games.** Before, each game had its own buttons, its own size and its own idea of a result. Now a game says how many cells it needs and the stage does the rest.
+- **Pieces have names.** The board compares where everything was with where it is, and shows exactly that. So a move, an undo and a hint all animate without the game knowing how.
+- **Nearly equal games are one game with several ways to play.** Each way keeps its own id, so ratings, records, playlists and seed codes go on.
+- **Sounds are made by the app**, from noise and tones, not played from files: nothing to license or download, and they vary a little each time.
+- **Small objects in four memory games stay Windows' emoji.** A hundred drawings of our own would look less like one family than these do.
+- **The Lost Page only contains stories we wrote**, from facts that can be checked.
+- Tests changed on purpose: the counts of games and families, the names of pages (Today is Home), the check-in without hours of sleep, routes of the review cards, the size at which boards are measured. The upgrade check now allows the new version to say more about a card than the old one, but every old value must be the same.

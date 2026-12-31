@@ -9,7 +9,7 @@ export const meta = {
   howTo: [
     'Picture each word AT its spot, as strange and vivid as you can (a giant lobster blocking the front door).',
     'Press Ready when you have them all.',
-    'Then walk the route again and type the word at each spot.',
+    'Then walk the route again and put the right word on each spot.',
   ],
   skills: ['memory'],
   durationRange: [120, 360],

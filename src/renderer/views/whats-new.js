@@ -52,9 +52,9 @@ export function renderBody(lines) {
 const FEATURES = {
   '6.0.0': [
     ['A wallpaper that moves', 'Sheets, dunes or northern lights drift behind the glass. Pick one with the round button at the bottom left.', '#/settings/look', () => h('div', { class: 'wn-walls' }, ['day', 'dusk', 'forest', 'night'].map((t) => h('i', { style: { background: lookOf(t) } })))],
-    ['A check-in of taps', 'How you feel, what fits, what the day should be. One screen after the other, and nothing to type.', '#/life/today?ask=checkin', () => h('div', { class: 'wn-faces' }, [0, 1, 2, 3, 4].map((i) => h('i', { class: `m${i + 1}` }, face(i))))],
+    ['A check-in of taps', 'How you feel, what fits, what the day should be. After the ring has said good morning, and nothing to type.', '#/life/today?ask=checkin', () => h('div', { class: 'wn-faces' }, [0, 1, 2, 3, 4].map((i) => h('i', { class: `m${i + 1}` }, face(i))))],
     ['Home is one page', 'Today and Home are one now: your day, your three, water, habits and medicine, in cards you arrange.', '#/life/today', () => h('div', { class: 'wn-cards' }, [1, 2, 3, 4, 5].map(() => h('i', {})))],
-    ['Settings on nine pages', 'Every reminder is in one place, and typing finds any switch and lights it up.', '#/settings/reminders', () => h('div', { class: 'wn-rows' }, [1, 2, 3].map(() => h('i', {}, h('u', {}))))],
+    ['Six long games', 'Fly the night mail, build a valley, mend a clock. And every other game got a stage, pieces that move, and sounds.', '#/gym/games', () => h('div', { class: 'wn-games' }, ['night-mail', 'lantern-valley', 'clockmaker', 'stairs-of-glass', 'hands-of-fortune', 'lost-page'].map((id) => h('i', { style: { backgroundImage: `url("gym/covers/${id}-light.webp")` } })))],
   ],
 };
 

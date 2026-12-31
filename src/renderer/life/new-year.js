@@ -3,6 +3,7 @@ import { lifeStart } from '../state.js';
 import { h, fill, plural, toast } from '../ui/dom.js';
 import { segmented, pill, iconButton, checkCircle } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
+import { calm } from '../ui/glass/quality.js';
 import { pageHead } from '../ui/board.js';
 import { act, undoToast } from './forms.js';
 import { wheelPair } from './year.js';
@@ -20,15 +21,29 @@ export async function renderNewYear(view) {
   x.goals = x.goals.filter((g) => (g.id ? d.now.goals.some((n) => n.id === g.id) : g.from ? d.old.open.some((o) => o.id === g.from) : true));
   x.goals.push(...d.now.goals.filter((n) => !x.goals.some((g) => g.id === n.id)).map((g) => ({ ...g, what: 'keep' })), ...d.old.open.filter((o) => !x.goals.some((g) => g.from === o.id)).map((g) => ({ from: g.id, title: g.title, next: g.next, what: '', steps: true, projects: true })));
   step = Math.min(NAMES.length - 1, x.step || 0);
-  const keep = () => { try { localStorage.setItem(key, JSON.stringify({ ...x, step })); } catch { /* fine */ } }; const forget = () => { try { localStorage.removeItem(key); } catch { /* fine */ } };
+  const keep = () => { try { localStorage.setItem(key, JSON.stringify({ ...x, step })); } catch { /* fine */ } draw(); }; const forget = () => { try { localStorage.removeItem(key); } catch { /* fine */ } };
   const along = () => x.goals.filter((g) => ['keep', 'rewrite'].includes(g.what) && g.title.trim()); const room = () => 5 - (d.now.all - d.now.goals.length) - along().length;
+  // the page beside the steps: the year as it stands after each letter you type
+  const poster = h('section', { class: 'lg-card ny-poster', 'aria-label': `${y} so far` }); let seen = '';
+  function draw() {
+    const gs = along(); const main = gs.length === 1 ? gs[0] : x.goals[x.main]; const now = JSON.stringify([x.word, gs.map((g) => [g.title, g.next, g.day]), x.main, x.wheel]); if (now === seen) return; const before = seen; seen = now;
+    const marks = Object.values(x.wheel || {}).filter((v) => v != null); const had = new Set([...poster.querySelectorAll('.ny-g b')].map((b) => b.textContent));
+    fill(poster, h('div', { class: 'ny-num figure', 'aria-hidden': 'true' }, String(y)), h('div', { class: `ny-word ${x.word ? '' : 'none'}` }, x.word || 'Your word'),
+      h('ol', { class: 'ny-gs' }, gs.map((g) => h('li', { class: `ny-g ${g === main ? 'main' : ''}` }, h('i', {}), h('span', {}, h('b', {}, g.title), g.next ? h('small', {}, `First: ${g.next}${g.day ? `, ${new Date(`${g.day}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : ''}`) : null))), Array.from({ length: Math.max(0, 3 - gs.length) }, () => h('li', { class: 'ny-g none', 'aria-hidden': 'true' }, h('i', {}), h('span', {}, h('u', {}))))),
+      marks.length ? h('div', { class: 'ny-marks' }, h('span', { class: 'label' }, 'Where you stand'), h('div', {}, Object.values(x.wheel).map((v) => h('i', { style: { '--v': `${(v ?? 0) * 10}%` } })))) : null,
+      h('div', { class: 'ny-months', 'aria-hidden': 'true' }, 'JFMAMJJASOND'.split('').map((m, i) => h('span', { class: d.today.startsWith(`${y}-${String(i + 1).padStart(2, '0')}`) ? 'now' : '' }, h('i', {}), m))));
+    if (before && !calm.matches) for (const li of poster.querySelectorAll('.ny-g:not(.none)')) if (!had.has(li.querySelector('b').textContent)) li.animate([{ opacity: 0, translate: '-26px 0' }, { opacity: 1, translate: '0 0' }], { duration: 320, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+  }
+  /** Last year, a square a day: the more you did, the stronger. */
+  const yearMap = () => { const start = new Date(Date.UTC(y - 1, 0, 1)); const pad = (start.getUTCDay() + 6) % 7; const most = Math.max(4, ...Object.values(d.old.heat)); const n = Math.round((Date.UTC(y, 0, 1) - start) / 864e5);
+    return h('div', { class: 'ny-map', role: 'img', 'aria-label': `${plural(d.old.days, 'day')} with something done in ${y - 1}` }, Array.from({ length: pad }, () => h('i', { class: 'off' })), Array.from({ length: n }, (_, i) => { const v = d.old.heat[new Date(start.getTime() + i * 864e5).toISOString().slice(0, 10)] || 0; return h('i', { class: v ? 'on' : '', style: v ? { '--v': `${Math.round(30 + 70 * Math.min(1, v / most))}%` } : null }); })); };
   const typed = (o, k, more = {}) => h('input', { type: 'text', value: o[k] || '', maxlength: 200, oninput: (e) => { o[k] = e.target.value; keep(); }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }, ...more });
   const card = h('section', { class: 'lg-card review-card new-year' });
 
   const lookBack = () => {
     const o = d.old; const tile = (name, v) => (v ? h('div', { class: 'stat-tile lg-inset' }, h('div', { class: 'label' }, name), h('div', { class: 'figure' }, String(v))) : null);
     const tiles = [tile('Things done', o.things), tile('Days with something done', o.days), tile('Pages read', o.pages)].filter(Boolean);
-    return [h('h2', {}, `Your ${y - 1}`), o.word ? h('p', {}, 'Your word was ', h('b', {}, o.word), '.') : null, tiles.length ? h('div', { class: 'stat-tiles wide' }, tiles) : h('p', { class: 'muted' }, 'There isn’t much here yet. That’s fine: this is about what comes next.'),
+    return [h('h2', {}, `Your ${y - 1}`), o.word ? h('p', {}, 'Your word was ', h('b', {}, o.word), '.') : null, tiles.length ? h('div', { class: 'stat-tiles wide' }, tiles) : h('p', { class: 'muted' }, 'There isn’t much here yet. That’s fine: this is about what comes next.'), yearMap(),
       o.reached.length ? [h('h3', {}, 'You reached'), h('ul', { class: 'plain-list' }, o.reached.map((t) => h('li', { class: 'done' }, t)))] : null,
       o.habit ? h('p', { class: 'muted' }, `Your most kept habit: ${o.habit.name}, on ${plural(o.habit.n, 'day')}.`) : null, h('p', { class: 'small muted' }, `Everything from ${y - 1} stays where it is.`)];
   };
@@ -60,10 +75,10 @@ export async function renderNewYear(view) {
   function paint(focus = null) {
     if (gone) return; const undecided = step === 2 && x.goals.some((g) => g.from && !g.what);
     fill(card, h('div', { class: 'review-steps five-steps', role: 'group', 'aria-label': 'Steps' }, NAMES.map((n, i) => h('button', { type: 'button', class: i < step ? 'past' : '', 'aria-current': i === step ? 'step' : null, onclick: () => { step = i; keep(); paint(); } }, h('i', {}), h('span', { class: 'label' }, n)))), h('div', { class: 'review-body' }, steps[step]()),
-      h('div', { class: 'actions' }, undecided ? h('span', { class: 'small muted', style: { marginRight: 'auto', alignSelf: 'center' } }, `What you don’t choose stays in ${y - 1}.`) : null, step ? h('button', { class: 'btn', type: 'button', onclick: () => go(-1) }, 'Back') : null, h('button', { class: 'btn primary', type: 'button', onclick: () => go(1) }, step === steps.length - 1 ? 'Finish' : 'Next')));
+      h('div', { class: 'actions' }, undecided ? h('span', { class: 'small muted', style: { marginRight: 'auto', alignSelf: 'center' } }, `What you don’t choose stays in ${y - 1}.`) : null, step ? h('button', { class: 'btn', type: 'button', onclick: () => go(-1) }, 'Back') : null, h('button', { class: 'btn primary', type: 'button', onclick: () => go(1) }, step === steps.length - 1 ? 'Finish' : 'Next'))); draw();
     (card.querySelector(focus || '.review-body [autofocus]') || card.querySelector('.actions .primary')).focus({ preventScroll: true });
   }
-  view.append(h('div', { class: 'life review fills' }, pageHead(`Your ${y}`, 'About five minutes. Nothing is saved until you finish.', pill('Later', () => { keep(); location.hash = lifeStart(); })), card));
+  view.append(h('div', { class: 'life review fills' }, pageHead(`Your ${y}`, 'About five minutes. Nothing is saved until you finish.', pill('Later', () => { keep(); location.hash = lifeStart(); })), h('div', { class: 'ny-in' }, card, poster)));
   paint();
   return () => { gone = true; };
 }

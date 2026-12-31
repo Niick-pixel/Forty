@@ -11,7 +11,7 @@ const STAY = 8000;
 function pick(s, update, info) {
   if (update?.status === 'ready') return { id: `ready-${update.version}`, seen() {}, text: `Forty ${update.version} is ready. It installs when you quit, or now.`, act: h('button', { class: 'btn small', type: 'button', onclick: () => window.api.installUpdate().catch((err) => toast(String(err.message).replace(/^.*Error: /, ''), 6000)) }, 'Restart to update') };
   if (s.lastSeenVersion !== info.version) return { id: `new-${info.version}`, seen: () => window.api.setSettings({ lastSeenVersion: info.version }), text: s.lastSeenVersion ? `Updated to Forty ${info.version}.` : `Welcome to Forty ${info.version}.`, act: h('a', { class: 'btn small', href: '#/whats-new' }, 'See what’s new') };
-  if (s.persistNotice) return { id: 'persist', seen: () => window.api.setSettings({ persistNotice: false }), text: 'Forty starts with Windows and stays on the taskbar when you close it, so it can remind you.', act: h('a', { class: 'btn small', href: '#/settings/window', onclick: () => window.api.setSettings({ persistNotice: false }) }, 'Change') };
+  if (s.persistNotice) return { id: 'persist', seen: () => window.api.setSettings({ persistNotice: false }), text: 'Forty starts with Windows and stays on the taskbar when you close it, so it can remind you.', act: h('a', { class: 'btn small', href: '#/settings/pc', onclick: () => window.api.setSettings({ persistNotice: false }) }, 'Change') };
   return null;
 }
 
