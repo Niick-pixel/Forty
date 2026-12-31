@@ -188,6 +188,8 @@ function registerGymIpc({
     keywords: Object.values(stats.data.keywords).map((k) => k.first).filter(Number.isFinite), watched: media.list().filter((v) => v.watchedAt && v.recall?.main).map((v) => v.watchedAt),
     reviews: Object.entries(stats.data.days).filter(([, d]) => d.reviews).sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, d]) => ({ date, n: d.reviews })), lessons: Object.values(store.get().chessProgress || {}).filter((x) => x?.done).length,
   }));
+  handle('chess:puzzle', (themes, clean) => { stats.recordThemes((Array.isArray(themes) ? themes : []).filter((t) => /^[A-Za-z0-9]{2,30}$/.test(t)).slice(0, 20), clean === true); return true; });
+  handle('chess:themes', () => stats.themes());
   handle('chess:moments', () => ownChess.all());
   handle('chess:reviewed', (list) => ownChess.add(list));
   handle('chess:solved', (id) => ownChess.solved(str(id, 40)));

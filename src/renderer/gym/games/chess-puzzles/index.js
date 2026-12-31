@@ -111,7 +111,7 @@ export function start(root, ctx) {
       over = true;
       board.lock(true);
       const outcome = revealed ? 'revealed' : mistakes ? 'mistakes' : 'clean';
-      results.push({ outcome, rating: pz.rating });
+      results.push({ outcome, rating: pz.rating }); window.api.chessPuzzle(pz.themes, outcome === 'clean').catch(() => {});
       status.textContent = revealed ? 'That was the solution.' : mistakes ? `Solved, after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : 'Solved first time!';
       status.className = `g-msg ${outcome === 'clean' ? 'ok' : ''}`;
       solveBtn.hidden = true;

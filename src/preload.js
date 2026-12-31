@@ -149,7 +149,7 @@ contextBridge.exposeInMainWorld('api', {
   // app
   info: call('app:info'),
   copyPicture: call('app:copyPicture'),
-  chessMoments: call('chess:moments'), chessReviewed: call('chess:reviewed'), chessSolved: call('chess:solved'),
+  chessPuzzle: call('chess:puzzle'), chessThemes: call('chess:themes'), chessMoments: call('chess:moments'), chessReviewed: call('chess:reviewed'), chessSolved: call('chess:solved'),
   openExternal: call('app:openExternal'),
   updaterState: call('updater:state'),
   checkForUpdates: call('updater:check'),

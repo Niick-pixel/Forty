@@ -18,6 +18,9 @@ const chosen = { q: '', skill: '', length: '', mood: '', view: '', sort: 'played
 const tatham = (m) => m.id.startsWith('tatham-');
 export const ago = (at) => { const d = Math.floor((new Date().setHours(23, 59, 59, 999) - at) / 86400000); return d < 1 ? 'today' : d === 1 ? 'yesterday' : d < 14 ? `${d} days ago` : new Date(at).toLocaleDateString('en', { month: 'long', ...(d > 300 && { year: 'numeric' }) }); };
 
+/** The same inside a sentence. */
+const on = (at) => { const t = ago(at); return /^[A-Z]/.test(t) ? `in ${t}` : t; };
+
 /** A game: its picture, its name, one line. */
 export function gameTile({ meta }, { line = null, fav = null, bring = null } = {}) {
   return h('div', { class: `gt ${bring ? 'away' : ''}`, 'data-game': meta.id }, h('a', { href: `#/gym/play/${meta.id}`, title: meta.blurb }, h('span', { class: 'gt-pic' }, gameCover(meta)), h('strong', {}, meta.name), h('span', { class: 'label' }, line || `${SKILL_LABELS[meta.skills[0]]}, ${minutesOf(meta).toLowerCase().replace('about ', '')}`)),
@@ -35,7 +38,7 @@ export async function renderGames(view) {
   function pickOne() {
     const old = GAMES.filter((g) => by.has(g.meta.id) && Date.now() - by.get(g.meta.id).at > 21 * 86400000 && by.get(g.meta.id).n >= 2); const weak = GAMES.filter((g) => g.meta.skills[0] === low[0].k); const loved = GAMES.filter((g) => favs.has(g.meta.id) && Date.now() - (by.get(g.meta.id)?.at || 0) > 10 * 86400000);
     const way = rng.pick([loved, weak, old].filter((x) => x.length)); const g = way ? rng.pick(way) : rng.pick(GAMES); const x = by.get(g.meta.id); const skill = SKILL_LABELS[g.meta.skills[0]];
-    return { g, why: way === weak ? `${skill} is your lowest rating, ${Math.round(low[0].r)}. ${x ? `You last played this ${ago(x.at)}.` : 'You haven’t tried this one yet.'}` : way === loved ? `One of your favourites. ${x ? `The last time was ${ago(x.at)}.` : 'And you haven’t played it yet.'}` : `You played it ${plural(x.n, 'time')}, last ${ago(x.at)}.` };
+    return { g, why: way === weak ? `${skill} is your lowest rating, ${Math.round(low[0].r)}. ${x ? `You last played this ${on(x.at)}.` : 'You haven’t tried this one yet.'}` : way === loved ? `One of your favourites. ${x ? `The last time was ${on(x.at)}.` : 'And you haven’t played it yet.'}` : `You’ve played it ${plural(x.n, 'time')}. The last time was ${on(x.at)}.` };
   }
   const strip = (title, list, line = null) => { const row = h('div', { class: 'gm-strip', 'data-scroll': '', onwheel: (e) => { const el = e.currentTarget; if (el.scrollWidth <= el.clientWidth + 2 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); e.stopPropagation(); const w = el.firstChild.offsetWidth + 16; el.scrollTo({ left: Math.round((el.scrollLeft + Math.sign(e.deltaY) * w * 2) / w) * w, behavior: 'smooth' }); } }, list.map((g) => gameTile(g, { fav, line: line?.(g.meta) || null })));
     const by1 = (d) => row.scrollBy({ left: d * row.clientWidth * 0.8, behavior: 'smooth' }); return h('section', { class: 'lg-card gm-shelf' }, h('header', { class: 'row' }, h('h2', { class: 'grow' }, title), iconButton('left', `${title}: back`, () => by1(-1), { class: 'icon-btn mini' }), iconButton('right', `${title}: more`, () => by1(1), { class: 'icon-btn mini' })), row); };

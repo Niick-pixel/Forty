@@ -291,7 +291,7 @@ g.wrong .wm-land, g.wrong .wm-dot { fill: var(--cb-vermillion); }
 
 /* ---- chess */
 .cb-wrap { position: relative; }
-.cb-board { display: grid; grid-template-columns: repeat(8, min(58px, 10.5vw)); grid-auto-rows: min(58px, 10.5vw); border-radius: 8px; overflow: hidden; border: 2px solid var(--line); user-select: none; }
+.cb-board { position: relative; display: grid; grid-template-columns: repeat(8, min(58px, 10.5vw)); grid-auto-rows: min(58px, 10.5vw); border-radius: 8px; overflow: hidden; border: 2px solid var(--line); user-select: none; }
 .cb-sq { position: relative; border: 0; padding: 0; margin: 0; display: flex; align-items: center; justify-content: center; border-radius: 0; cursor: pointer; }
 .cb-sq.light { background: #e9dcc3; }
 .cb-sq.dark { background: #a98763; }
@@ -307,8 +307,9 @@ g.wrong .wm-land, g.wrong .wm-dot { fill: var(--cb-vermillion); }
 .cb-piece.white { color: #fbfbf8; -webkit-text-stroke: 1.4px #222; }
 .cb-piece.black { color: #1c1c1c; -webkit-text-stroke: 0.6px #ddd; }
 .cb-rank, .cb-file { position: absolute; font-size: 10px; font-weight: 700; color: rgba(0, 0, 0, 0.45); pointer-events: none; }
-.cb-rank { left: 3px; top: 2px; }
-.cb-file { right: 3px; bottom: 1px; }
+.cb-rank, .cb-file { z-index: 1; }
+.cb-rank { left: 3px; }
+.cb-file { bottom: 1px; }
 .cb-promo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; display: flex; gap: 6px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--overlay); border: 1px solid var(--line); }
 .chess-layout { display: grid; grid-template-columns: auto minmax(220px, 300px); gap: 22px; align-items: start; justify-content: center; }
 .chess-side { display: flex; flex-direction: column; gap: 10px; }

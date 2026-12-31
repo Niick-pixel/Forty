@@ -16,7 +16,7 @@ export function chessBoard({ orientation = 'w', legalFrom, onMove }) {
   let locked = false;
   let pendingPromo = null;
   const squares = new Map();
-  const grid = h('div', { class: 'cb-board', role: 'grid', 'aria-label': 'Chessboard' });
+  const grid = h('div', { class: 'cb-board', role: 'group', 'aria-label': 'Chessboard' });
   const promo = h('div', { class: 'cb-promo', hidden: true });
   const el = h('div', { class: 'cb-wrap' }, grid, promo);
 
@@ -36,12 +36,13 @@ export function chessBoard({ orientation = 'w', legalFrom, onMove }) {
   }
   // coordinates on the edge squares
   order.forEach((sq, i) => {
-    if (i % 8 === 0) squares.get(sq).append(h('span', { class: 'cb-rank' }, sq[1]));
-    if (i >= 56) squares.get(sq).append(h('span', { class: 'cb-file' }, sq[0]));
+    if (i % 8 === 0) grid.append(h('span', { class: 'cb-rank', 'aria-hidden': 'true', style: { top: `calc(${i / 8} * 12.5% + 2px)` } }, sq[1]));
+    if (i >= 56) grid.append(h('span', { class: 'cb-file', 'aria-hidden': 'true', style: { right: `calc(${63 - i} * 12.5% + 3px)` } }, sq[0]));
   });
 
   function set(board) {
     // board: chess.js board() → 8 rows from rank 8, each [{ type, color } | null]
+    const before = new Map([...squares].map(([sq, b]) => [sq, b.dataset.piece || ''])); const drawn = [...before.values()].some(Boolean);
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
         const sq = `${FILES[c]}${8 - r}`;
@@ -54,6 +55,18 @@ export function chessBoard({ orientation = 'w', legalFrom, onMove }) {
       }
     }
     clearMarks();
+    if (drawn && el.isConnected && !matchMedia('(prefers-reduced-motion: reduce)').matches) glide(before);
+  }
+
+  /** A piece that moved slides from where it stood. After a new position (many changes) nothing slides. */
+  function glide(before) {
+    const now = [...squares].filter(([sq, b]) => b.dataset.piece && b.dataset.piece !== before.get(sq)); const left = [...before].filter(([sq, p]) => p && squares.get(sq).dataset.piece !== p);
+    if (now.length > 2 || left.length > 4) return;
+    for (const [sq, b] of now) {
+      const from = left.find(([, p]) => p === b.dataset.piece) || left.find(([, p]) => p[0] === b.dataset.piece[0] && p[1] === 'p'); if (!from) continue;
+      const a = squares.get(from[0]).getBoundingClientRect(); const z = b.getBoundingClientRect(); const x = a.left - z.left; const y = a.top - z.top;
+      b.querySelector('.cb-piece').animate([{ translate: `${x}px ${y}px`, zIndex: 5 }, { translate: '0 0', zIndex: 5 }], { duration: Math.min(320, 160 + Math.hypot(x, y) * 0.35), easing: 'cubic-bezier(.3, .7, .2, 1)' });
+    }
   }
 
   function clearMarks() {

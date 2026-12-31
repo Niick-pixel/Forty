@@ -13,7 +13,6 @@ import { renderCards } from './views/review.js';
 import { renderWatch, renderRecall } from './views/watch.js';
 import { renderFive } from './views/five.js';
 import { renderPaths, renderPath } from './views/paths.js';
-import { renderMilestones } from './views/milestones.js';
 import { renderAcademy, renderLesson } from './views/academy.js';
 
 /** Which games are in the list is your choice. Called with your settings at the start and after each change. */
@@ -54,8 +53,8 @@ export const routes = [
   [/^\/gym\/learn\/watch$/, 'learn', renderWatch],
   [/^\/gym\/learn\/watch\/recall\/([^/]+)$/, 'learn', renderRecall],
   [/^\/gym\/learn\/keyword\/([a-z0-9-]+)$/, 'learn', renderSession],
-  [/^\/gym\/stats\/milestones$/, 'stats', renderMilestones],
   [/^\/gym\/stats$/, 'stats', renderStats],
+  [/^\/gym\/stats\/(skills|games|milestones)$/, 'stats', renderStats],
 ];
 
 const PAGES = [['The daily five', '#/gym/five'], ['Skill paths', '#/gym/train/paths'], ['Milestones', '#/gym/stats/milestones'], ['The sky of topics', '#/gym/learn/map'], ['Topics', '#/gym/learn/keywords'], ['Cards', '#/gym/learn/cards'], ['Watch', '#/gym/learn/watch']];

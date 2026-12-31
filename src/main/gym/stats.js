@@ -70,6 +70,19 @@ class Stats {
     writeJson(this.file, this.data);
   }
 
+  /** One chess puzzle solved: what it was about, and whether it went right the first time. Kept with its day, like the games. */
+  recordThemes(themes, clean) {
+    const day = this.day(); day.themes ||= {}; day.themesClean ||= {};
+    for (const t of new Set(themes)) { day.themes[t] = (day.themes[t] || 0) + 1; if (clean) day.themesClean[t] = (day.themesClean[t] || 0) + 1; }
+    this.save();
+  }
+
+  /** { theme: { n, clean } }, all time. */
+  themes() {
+    const out = {}; for (const d of Object.values(this.data.days)) for (const [t, n] of Object.entries(d.themes || {})) { out[t] ||= { n: 0, clean: 0 }; out[t].n += n; out[t].clean += d.themesClean?.[t] || 0; }
+    return out;
+  }
+
   /** Practice outside the game catalogue (Chess Academy lessons): counts as training time. */
   recordPractice(elapsedMs) {
     const day = this.#day(this.dateKey(this.now()));
