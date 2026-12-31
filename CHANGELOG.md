@@ -16,7 +16,9 @@
 - Hard edges of the wallpaper no longer run through cards and text.
 - Every picture of a game shows the whole game. All 139 are new.
 
-**Movement.** Pages slide in the direction of the tab you pressed, and Life, Work and Mind change into each other. Changing tabs is faster.
+**Movement.** Pages slide in the direction of the tab you pressed, and Life, Work and Mind change into each other. The new page starts at once; nothing waits for the movement.
+
+**Forty no longer gets heavier the longer it's open.** Every page you left stayed in memory, with everything on it, until you restarted. After fifty tabs that was ten times as much as needed. Now it's let go.
 
 **Mind**
 

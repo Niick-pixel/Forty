@@ -27,7 +27,7 @@ import { nowPanel } from './life/now.js';
 import { restButton, openRest } from './rest/panel.js';
 import { fit, pager, startPager } from './ui/pages.js';
 import { clearBars } from './ui/board.js';
-import { wayTo, leavePage, enterPage } from './ui/turn.js';
+import { wayTo, enterPage } from './ui/turn.js';
 import { openCheckin } from './life/checkin.js';
 import { hello } from './ui/hello.js';
 import { keyOf } from '../shared/recurrence.js';
@@ -186,7 +186,6 @@ async function route() {
   const s = spaceOf(path); const was = { page, space }; const swift = !page || !dock.el.childElementCount;
   if (s && !swift) showSpace(s, found?.nav); // the bar answers at once, the page follows
   const way = swift ? null : wayTo(was, { path, space: s || space }, (sp) => (state.settings.nav[sp] || []).filter((n) => !n.off).map((n) => spaces[sp].nav.find((x) => x.id === n.id)?.href.slice(1)), used().map(([i]) => i));
-  if (way) { await leavePage(view, way); if (id !== renderId) return; }
   clear(view); clearBars(); const shown = way ? enterPage(view, way) : null;
   page = path;
   showNote();

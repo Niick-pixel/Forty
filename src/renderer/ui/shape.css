@@ -12,7 +12,7 @@
 
 /* ---- nothing is cut off: a list ends where its card ends, not where its words do ---- */
 .slab:not(.bare) > .body { margin: -6px calc(-1 * var(--pad)) calc(-1 * var(--pad)); padding: 6px var(--pad) var(--pad); }
-.scroll-in { margin-inline: -6px; padding-inline: 6px; }
+.scroll-in:not(.lg-card) { margin-inline: -6px; padding-inline: 6px; }
 .items { overflow-clip-margin: 8px; }
 
 /* ---- a name under a picture has the colour of a title, everywhere ---- */
@@ -128,3 +128,8 @@ dialog.rest-sheet[open] { grid-template-rows: auto auto auto auto minmax(0, 1fr)
 #view .goal-page.fills .months { margin-left: -24px; padding-left: 24px; }
 .focus-clock { padding-bottom: 8px; } .soon > li { padding-bottom: 5px; }
 .rs-zone { grid-template-columns: minmax(64px, 1fr) auto auto auto; gap: 6px; }
+@media (max-height: 1120px) { .tr-bars { gap: 3px; grid-auto-rows: minmax(18px, 56px); } .tr-what h3 { margin-bottom: 4px; } }
+@media (max-height: 1120px) { .tr-side > .tr-times { padding: 8px 14px; gap: 4px 10px; } .tr-side { gap: 10px; } }
+.tr-bars > div > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-side > .tr-what > .tr-bars { min-height: 0; max-height: 360px; grid-auto-rows: minmax(18px, 1fr); }
+#view .wn-text.lg-card { padding: 20px 28px; }

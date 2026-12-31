@@ -398,5 +398,7 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **A pill for what you press, a corner for what you read.** Three sizes of corner: a full pill, a card, a box in a card. `ui/shape.css` comes last and is the one place for it. Things that are cards (with a picture, or several lines) keep the corner of a box, because a tall pill is an egg.
 - **No blur on anything that moves.** A blurred layer of the size of the screen is drawn again for every picture. The lights of a break are drawn small and once, then moved and scaled.
 - **Checked by a machine:** `npm run shape:check` opens every page and looks for what isn't a pill, and for buttons, glows and shadows that something cuts off. `npm run rest:check` counts the pictures per second.
+- **Pages are let go.** The glass kit's `adapt()` adds a listener to the window for each bar and can't be taken back, so every toolbar kept its whole page. `ui/liquid/use.js` has one listener for all of them that holds none. `npm run perf:check` walks the pages and fails when they stay.
+- **Nothing waits for an animation.** A first version let the old page leave before the new one was built. That took twice as long, so only the new page moves.
 - **Not taken over from Focus Point:** its updater, its start with Windows and its own theme switch. Forty has one of each already.
 - Tests changed on purpose: the count of covers (every way to play has one now), and the standard settings of the breaks.

@@ -1,10 +1,11 @@
-// From one page to the next. The old cards step aside, the new ones come in from the side you're going to: to the right in the
-// bar, from the right. Between Life, Work and Mind the step is larger. Each card moves on its own: were the page faded as a
-// whole, the glass would lose its blur for as long as it takes. Nothing runs with reduced motion or in a hidden window.
+// From one page to the next. The new cards come in from the side you're going to: to the right in the bar, from the right.
+// Nothing waits for the old page to leave first: that took longer than building the new one. Between Life, Work and Mind the
+// step is larger. Each card moves on its own: were the page faded as a whole, the glass would lose its blur for as long as it
+// takes. Nothing runs with reduced motion or in a hidden window.
 import { calm } from './glass/quality.js';
 import { touch } from './wall/wall.js';
 
-const OUT = 90; const IN = 240; const MOST = 26;
+const IN = 220; const MOST = 26;
 const still = () => calm.matches || document.hidden;
 const base = (p) => p.split('?')[0];
 
@@ -26,19 +27,13 @@ function parts(view) {
   return out.length ? out : [...view.children].map((el) => [el, null]);
 }
 
-export async function leavePage(view, way) {
-  if (!view.childElementCount) return; touch(OUT + 40);
-  const all = parts(view).map(([el]) => el.animate([{}, { opacity: 0, translate: `${-way.x * .5}px ${-way.y * .5}px` }], { duration: OUT, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}));
-  await Promise.race([Promise.all(all), new Promise((r) => { setTimeout(r, OUT + 60); })]);
-}
-
 /** Cards that appear from now on come in, before they are ever painted. Returns what ends the watching: the page is complete. */
 export function enterPage(view, way) {
   const seen = new WeakSet(); let n = 0;
   const come = () => {
     if (still()) return;
     for (const [el, r] of parts(view)) {
-      if (seen.has(el)) continue; seen.add(el); n += 1; const delay = r ? Math.min(90, Math.round(((way.x < 0 ? innerWidth - r.right : r.left) / innerWidth) * (way.x ? 70 : 0) + (r.top / innerHeight) * 30)) : 0;
+      if (seen.has(el)) continue; seen.add(el); n += 1; const delay = r ? Math.min(45, Math.round(((way.x < 0 ? innerWidth - r.right : r.left) / innerWidth) * (way.x ? 35 : 0) + (r.top / innerHeight) * 15)) : 0;
       el.animate([{ opacity: 0, translate: `${way.x}px ${way.y}px` }, { opacity: 1, translate: '0 0' }], { duration: way.big ? IN + 80 : IN, delay, easing: 'cubic-bezier(.2, .9, .3, 1)', fill: 'backwards' });
     }
     if (n) touch(460);
