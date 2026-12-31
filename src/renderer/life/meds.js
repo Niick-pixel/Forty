@@ -45,7 +45,7 @@ function editMedicine(page, m, { unsure = [] } = {}) {
     n: num(s.n ?? 2, { min: 2, max: 90 }), hours: num(s.hours ?? 8, { min: 1, max: 72 }), first: h('input', { type: 'time', value: s.first || '08:00' }),
     on: num(s.on ?? 21, { min: 1, max: 90 }), off: num(s.off ?? 7, { min: 1, max: 90 }), gap: num(s.min_gap_min ? s.min_gap_min / 60 : '', { min: 0.5, max: 168, step: 0.5 }),
   };
-  const units = h('div', { class: 'choices unit-pick', role: 'group', 'aria-label': 'What is one dose?', style: { '--cols': '6' } }, ['tablet', 'capsule', 'ml', 'drop', 'puff', 'sachet'].map((u) => h('button', { type: 'button', 'aria-label': `One dose is counted in ${u === 'ml' ? 'millilitres' : `${u}s`}`, onclick: () => { const n = f.amount.value.match(/[\d.,/½¼¾]+/)?.[0] || '1'; f.amount.value = `${n} ${u}${u === 'ml' || ['1', '½', '¼', '¾'].includes(n) ? '' : 's'}`; } }, upper(u))));
+  const units = h('div', { class: 'choices unit-pick', role: 'group', 'aria-label': 'What is one dose?', style: { '--cols': '6' } }, ['tablet', 'capsule', 'ml', 'drop', 'puff', 'sachet'].map((u) => h('button', { type: 'button', title: `One dose is counted in ${u === 'ml' ? 'millilitres' : `${u}s`}`, onclick: () => { const n = f.amount.value.match(/[\d.,/½¼¾]+/)?.[0] || '1'; f.amount.value = `${n} ${u}${u === 'ml' || ['1', '½', '¼', '¾'].includes(n) ? '' : 's'}`; } }, upper(u))));
   let times = [...(s.times || (s.kind ? [] : ['08:00']))]; const days = new Set(s.days || [1, 2, 3, 4, 5]);
   const timeBox = h('div', { class: 'time-list' });
   const drawTimes = () => fill(timeBox, times.map((t, i) => h('span', { class: 'row', style: { gap: '2px' } },

@@ -9,6 +9,7 @@
 .lg-card { --r: calc(28px * var(--round)); --pad: calc(16px * var(--gap-n) / 14); --text: var(--card-ink); --muted: var(--card-soft); --figure: var(--card-ink); --line: var(--card-line); --warn: var(--card-warn); --link: color-mix(in srgb, var(--accent) 72%, var(--card-ink)); }
 .lg-card a:not(.btn, .goal-mini) { color: var(--link); }
 .lg-card .btn:not(.primary) { background: color-mix(in srgb, var(--accent) 11%, transparent); border-color: transparent; color: var(--link); font-weight: 650; }
+:root[data-theme="sand"] .lg-card .btn:not(.primary) { color: color-mix(in srgb, var(--accent) 38%, var(--text)); }
 .lg-card .btn:not(.primary):hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 .lg-card .btn.ghost:not(:hover) { background: none; }
 .lg-card .end-label { paint-order: stroke; stroke: var(--solid); stroke-width: 5px; stroke-linejoin: round; }
