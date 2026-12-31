@@ -1,84 +1,31 @@
 import { meta, PEGS, MAX_GUESSES, levelShape, makeCode, feedback } from './logic.js';
 import { h, fill } from '../../../ui/dom.js';
-import { clock } from '../_engine/common.js';
+import { clock, waits } from '../_engine/common.js';
+import { places, showHud, tool } from '../../stage/stage.js';
+import { refuse, still } from '../../stage/pieces.js';
 
 export { meta };
+const bead = (i, attrs = {}) => h('i', { class: 'mb', style: { '--c': PEGS[i].css }, 'aria-label': PEGS[i].label, ...attrs }, h('b', {}, PEGS[i].label));
 
 export function start(root, ctx) {
-  const shape = levelShape(ctx.difficulty);
-  const code = makeCode(ctx.rng, ctx.difficulty);
-  const time = clock();
-  let current = [];
-  let guesses = 0;
-  let over = false;
-  let paused = false;
-
-  const peg = (i) => h('span', { class: 'peg', style: { background: PEGS[i].css } }, PEGS[i].label);
-  const history = h('div', { class: 'mm-history' });
-  const row = h('div', { class: 'mm-row current' });
-  const msg = h('div', { class: 'g-msg', 'aria-live': 'polite' });
-  const palette = h('div', { class: 'row' }, PEGS.slice(0, shape.colours).map((p, i) => h('button', { class: 'btn peg-btn', type: 'button', onclick: () => add(i), title: `Key ${i + 1}` }, peg(i))));
-  const submitBtn = h('button', { class: 'btn primary', type: 'button', onclick: submit }, 'Guess (Enter)');
-  root.append(h('div', { class: 'g-center' },
-    h('p', { class: 'muted' }, `Code of ${shape.length} from ${shape.colours} colours${shape.repeats ? ', colours may repeat' : ', no repeats'}.`),
-    history, row, palette,
-    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: back }, 'Remove (Backspace)'), submitBtn), msg));
-
-  const drawRow = () => fill(row, ...[...Array(shape.length)].map((_, i) => (current[i] !== undefined ? peg(current[i]) : h('span', { class: 'peg empty' }, '·'))));
-  drawRow();
-
-  function add(i) {
-    if (over || paused || current.length >= shape.length) return;
-    if (!shape.repeats && current.includes(i)) {
-      msg.textContent = 'No repeats at this level.';
-      return;
-    }
-    current.push(i);
-    msg.textContent = '';
-    drawRow();
-  }
-  function back() {
-    if (over || paused) return;
-    current.pop();
-    drawRow();
-  }
+  const shape = levelShape(ctx.difficulty); const code = makeCode(ctx.rng, ctx.difficulty); const time = clock(); const wait = waits(); let current = []; let guesses = 0; let over = false; let paused = false; let busy = false;
+  const at = places(root, ctx, 'mb-root'); const { s: stage, sound, msg, note } = at; const n = shape.length;
+  const rows = Array.from({ length: MAX_GUESSES }, (_, k) => { const holes = Array.from({ length: n }, (_x, i) => h('button', { type: 'button', class: 'mb-hole', tabindex: '-1', disabled: true, 'aria-label': `Guess ${k + 1}, place ${i + 1}: empty`, onclick: () => take(i) })); const pins = h('span', { class: 'mb-pins', style: { '--two': n > 4 ? 3 : 2 } }, Array.from({ length: n }, () => h('i'))); return { holes, pins, el: h('div', { class: 'mb-row' }, h('small', {}, String(k + 1)), holes, pins) }; });
+  const lid = h('div', { class: 'mb-code' }, h('div', { class: 'mb-in' }, code.map((c) => bead(c))), h('div', { class: 'mb-lid' }, 'The code')); const tray = h('div', { class: 'mb-tray' }, lid, rows.map((r) => r.el).reverse());
+  const pal = h('div', { class: 'mb-pal' }, PEGS.slice(0, shape.colours).map((_p, i) => h('button', { type: 'button', class: 'mb-pick', title: `Key ${i + 1}`, 'aria-label': PEGS[i].label, onclick: () => add(i) }, bead(i, { 'aria-hidden': 'true' })))); const go = h('button', { type: 'button', class: 'btn primary mb-go', disabled: true, onclick: submit }, 'Guess');
+  at.board.append(h('div', { class: 'mb-all' }, tray, h('div', { class: 'mb-side' }, pal, go))); stage?.grid(n + 4.6, MAX_GUESSES + 1.35, { cap: 92, frame: 26 }); const back = stage ? tool('undo', 'Take back', () => take(current.length - 1)) : h('button', { type: 'button', class: 'btn small', onclick: () => take(current.length - 1) }, 'Remove'); at.tools.append(back);
+  note.textContent = `${n} beads from ${shape.colours} colours${shape.repeats ? ', a colour may come back' : ', all different'}.`; fill(at.side, h('div', { class: 'mb-key' }, h('p', {}, h('i', { class: 'exact' }), 'right colour, right place'), h('p', {}, h('i', { class: 'near' }), 'right colour, other place')));
+  const hole = (i) => rows[guesses].holes[i];
+  function ready() { rows.forEach((r, k) => r.el.classList.toggle('now', k === guesses && !over)); go.disabled = over || current.filter((x) => x !== undefined).length < n; back.disabled = over || !current.length; showHud(at.hud, [['Guess', `${Math.min(guesses + 1, MAX_GUESSES)} of ${MAX_GUESSES}`]]); }
+  function add(i) { if (over || paused || busy) return; if (!shape.repeats && current.includes(i)) { msg.textContent = 'Every bead in this code has its own colour.'; msg.className = 'g-msg'; refuse(pal.children[i]); return; } let to = current.indexOf(undefined); if (to < 0) to = current.length; if (to >= n) { refuse(rows[guesses].el); return; } current[to] = i; const el = hole(to); const b = bead(i, { 'aria-hidden': 'true' }); fill(el, b); el.disabled = false; el.setAttribute('aria-label', `Place ${to + 1}: ${PEGS[i].label}, take back`); if (!still()) b.animate([{ translate: '0 -90%', opacity: 0 }, { translate: '0 0', opacity: 1, offset: 0.6 }, { translate: '0 -9%', offset: 0.8 }, { translate: '0 0' }], { duration: 210, easing: 'ease-in' }); sound('bead', { note: i, at: el }); msg.textContent = ''; ready(); }
+  function take(i) { if (over || paused || busy || i < 0 || current[i] === undefined) return; if (i === current.length - 1) { current.pop(); while (current.length && current.at(-1) === undefined) current.pop(); } else current[i] = undefined; const el = hole(i); fill(el); el.disabled = true; el.setAttribute('aria-label', `Guess ${guesses + 1}, place ${i + 1}: empty`); sound('tap'); ready(); }
   function submit() {
-    if (over || paused) return;
-    if (current.length < shape.length) {
-      msg.textContent = `Pick ${shape.length} pegs.`;
-      return;
-    }
-    guesses += 1;
-    const f = feedback(code, current);
-    history.append(h('div', { class: 'mm-row' },
-      current.map(peg),
-      h('span', { class: 'mm-fb', 'aria-label': `${f.exact} exact, ${f.elsewhere} elsewhere` },
-        h('span', { class: 'exact' }, `● ${f.exact}`), ' ', h('span', { class: 'elsewhere' }, `○ ${f.elsewhere}`))));
-    current = [];
-    drawRow();
-    if (f.exact === shape.length) return finish(true);
-    if (guesses >= MAX_GUESSES) return finish(false);
+    if (over || paused || busy) return; if (current.filter((x) => x !== undefined).length < n) { msg.textContent = `Choose ${n} beads.`; msg.className = 'g-msg'; refuse(rows[guesses].el); return; } const f = feedback(code, current); const row = rows[guesses]; busy = true; row.holes.forEach((b) => { b.disabled = true; }); const pins = [...Array(f.exact).fill('exact'), ...Array(f.elsewhere).fill('near')]; const gap = still() ? 0 : 150; row.pins.setAttribute('role', 'img'); row.pins.setAttribute('aria-label', `${f.exact} exact, ${f.elsewhere} elsewhere`);
+    pins.forEach((c, k) => wait.after(120 + k * gap, () => { const el = row.pins.children[k]; el.className = c; if (!still()) el.animate([{ scale: '0' }, { scale: '1.35', offset: 0.6 }, { scale: '1' }], { duration: 200 }); sound(c === 'exact' ? 'note' : 'stone', { note: 3 + k }); })); msg.textContent = '';
+    wait.after(200 + pins.length * gap, () => { busy = false; guesses += 1; current = []; if (f.exact === n) finish(true); else if (guesses >= MAX_GUESSES) finish(false); else ready(); });
   }
-  function finish(won) {
-    over = true;
-    time.pause();
-    msg.textContent = won ? `Cracked in ${guesses} guesses!` : 'Out of guesses.';
-    msg.className = `g-msg ${won ? 'ok' : 'bad'}`;
-    fill(row, ...code.map(peg));
-    const performance = won ? Math.min(1, 0.45 + (MAX_GUESSES - guesses + 1) * 0.08) : 0;
-    setTimeout(() => ctx.onFinish({ score: Math.round(performance * 800 * (1 + ctx.difficulty / 5)), accuracy: won ? 1 : 0, performance, timeMs: time.ms(), difficulty: ctx.difficulty }), 1200);
-  }
-
-  const onKey = (e) => {
-    const n = Number(e.key);
-    if (n >= 1 && n <= shape.colours) add(n - 1);
-    else if (e.key === 'Backspace') back();
-    else if (e.key === 'Enter') { e.preventDefault(); submit(); }
-  };
-  document.addEventListener('keydown', onKey);
-  return {
-    pause() { paused = true; time.pause(); root.style.visibility = 'hidden'; },
-    resume() { paused = false; time.resume(); root.style.visibility = ''; },
-    destroy() { over = true; document.removeEventListener('keydown', onKey); },
-  };
+  function finish(won) { over = true; time.pause(); ready(); lid.classList.add('open'); msg.textContent = won ? `Cracked in ${guesses} ${guesses === 1 ? 'guess' : 'guesses'}!` : 'Out of guesses. This was the code.'; msg.className = `g-msg ${won ? 'ok' : 'bad'}`; const row = rows[guesses - 1]; stage?.celebrate(won, { cells: won ? row.holes : [], from: row.holes[0], colors: PEGS.map((p) => p.css) }); const performance = won ? Math.min(1, 0.45 + (MAX_GUESSES - guesses + 1) * 0.08) : 0; wait.after(won ? 1900 : 2600, () => ctx.onFinish({ score: Math.round(performance * 800 * (1 + ctx.difficulty / 5)), accuracy: won ? 1 : 0, performance, timeMs: time.ms(), difficulty: ctx.difficulty })); }
+  const onKey = (e) => { if (e.target.closest?.('dialog') || e.ctrlKey || e.metaKey) return; const k = Number(e.key); if (k >= 1 && k <= shape.colours) add(k - 1); else if (e.key === 'Backspace') take(current.length - 1); else if (e.key === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); submit(); } };
+  document.addEventListener('keydown', onKey); ready();
+  return { pause() { paused = true; time.pause(); wait.pause(); root.style.visibility = 'hidden'; }, resume() { paused = false; if (!over) time.resume(); wait.resume(); root.style.visibility = ''; }, destroy() { over = true; wait.clear(); document.removeEventListener('keydown', onKey); } };
 }

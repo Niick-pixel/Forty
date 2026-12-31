@@ -62,3 +62,8 @@ export function pieces(board, o) {
     clear() { for (const { el } of now.values()) el.remove(); now.clear(); },
   };
 }
+
+/** The layer the pieces lie on: so many cells wide and high. */
+export function layer(cols, rows, cls = '', ...kids) { const el = document.createElement('div'); el.className = `pcs ${cls}`; el.style.setProperty('--cols', cols); el.style.setProperty('--rows', rows); el.append(...kids.filter(Boolean)); return el; }
+/** Puts something on a cell without moving it there. */
+export const put = (el, x, y) => { el.style.translate = at(x, y); return el; };

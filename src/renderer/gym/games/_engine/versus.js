@@ -5,6 +5,7 @@
 //   draw(s, ui) → node   ui: { mine, moves, act(move), sel, select(x), last, over }
 //   note?(s, ui) → text   extra?(s, ui) → node   share?(s) → 0..1, how close a lost game was   end?(s, won) → text
 //   mount?(board, ctx) → { draw(s, ui, before), end?(won, s), stop? }   a board that stays and moves its own pieces, instead of draw
+//   score?(won, share, d) → { score, accuracy, performance }
 //   grid?: [cols, rows, options] · side?(s, ui) → node for the right rail · sound?(before, s, move) → name or [name, options] · hud?(s)
 // If the only move is { pass: true }, it is played by itself. Arrow keys jump between buttons.
 import { h, fill } from '../../../ui/dom.js';
@@ -33,9 +34,9 @@ export function versusGame(G) {
       const won = G.winner(s); if (won !== null) { finish(won); return; } draw(); const ms = G.moves(s); if (ms.length === 1 && ms[0].pass) { msg.textContent = s.p === 1 ? 'You can’t move: you pass.' : 'The computer can’t move and passes.'; later(1100, () => { if (!over) put(ms[0]); }); return; }
       if (s.p === 2) later(G.delay ?? 380, () => { Promise.resolve(G.ai(s, d, ctx.rng)).then((m) => { if (over) return; if (paused) waiting = () => put(m); else put(m); }); });
     }
-    function finish(won, text) { over = true; time.pause(); draw(); quit.disabled = true; const r = outcome(won, G.share?.(s), d); msg.textContent = text || G.end?.(s, won) || (won === 1 ? 'You win!' : won === 0 ? 'A draw.' : 'The computer wins.'); msg.className = `g-msg ${won === 1 ? 'ok' : won === 2 ? 'bad' : ''}`; view?.end?.(won, s); stage?.celebrate(won === 1, { colors: G.colors }); later(won === 1 ? 1700 : 2200, () => ctx.onFinish({ ...r, timeMs: time.ms(), difficulty: d })); }
+    function finish(won, text) { over = true; time.pause(); draw(); quit.disabled = true; const r = (G.score || outcome)(won, G.share?.(s), d); msg.textContent = text || G.end?.(s, won) || (won === 1 ? 'You win!' : won === 0 ? 'A draw.' : 'The computer wins.'); msg.className = `g-msg ${won === 1 ? 'ok' : won === 2 ? 'bad' : ''}`; view?.end?.(won, s); stage?.celebrate(won === 1, { colors: G.colors }); later(won === 1 ? 1700 : 2200, () => ctx.onFinish({ ...r, timeMs: time.ms(), difficulty: d })); }
     const lock = setInterval(() => { const left = Math.ceil(ctx.hints.lockedFor() / 1000); quit.disabled = over || left > 0; (quit.querySelector('span') || quit).textContent = left > 0 ? `Give up (${left}s)` : 'Give up'; }, 250);
-    const onKey = (e) => { if (paused || over || e.ctrlKey || e.metaKey || e.altKey || !e.key.startsWith('Arrow')) return; const at = document.activeElement; const from = board.contains(at) ? at : null; e.preventDefault(); if (from) jump(board, from, e.key); else board.querySelector('button:not([disabled]), [tabindex="0"]')?.focus(); };
+    const onKey = (e) => { if (paused || over || e.ctrlKey || e.metaKey || e.altKey) return; if (G.key && s.p === 1) { const m = G.key(s, e.key); if (m != null) { e.preventDefault(); act(m); return; } } if (!e.key.startsWith('Arrow')) return; const at = document.activeElement; const from = board.contains(at) ? at : null; e.preventDefault(); if (from) jump(board, from, e.key); else board.querySelector('button:not([disabled]), [tabindex="0"]')?.focus(); };
     document.addEventListener('keydown', onKey); next();
     return { pause() { paused = true; time.pause(); root.style.visibility = 'hidden'; }, resume() { paused = false; if (!over) time.resume(); root.style.visibility = ''; const f = waiting; waiting = null; f?.(); }, destroy() { over = true; view?.stop?.(); clearInterval(lock); for (const t of timers) clearTimeout(t.id); document.removeEventListener('keydown', onKey); } };
   } };

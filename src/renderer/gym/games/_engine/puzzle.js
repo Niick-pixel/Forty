@@ -107,7 +107,7 @@ export function puzzleGame(G) {
         pause() { paused = true; clearTimeout(end); time.pause(); // the result waits too
           root.style.visibility = 'hidden'; },
         resume() { paused = false; if (!done) time.resume(); else if (send) end = setTimeout(send, wait); root.style.visibility = ''; },
-        destroy() { done = true; send = null; clearInterval(tick); clearTimeout(end); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerup', up); },
+        destroy() { done = true; send = null; view?.stop?.(); clearInterval(tick); clearTimeout(end); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerup', up); },
       };
     },
   };

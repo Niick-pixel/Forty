@@ -50,11 +50,13 @@ export function createStage({ label = '', before = null } = {}) {
   board.addEventListener('load', later, true);
   board.addEventListener('click', (e) => { if (!plan?.voiced && e.target.closest?.('button')) say('tap'); });
 
+  const unscale = () => { const r = board.firstElementChild; if (r) r.style.zoom = r.style.width = r.style.maxWidth = ''; zoom = 0; };
+
   const api = {
     el, room, board, left, right, side, tools, more, hud, note, msg, strip,
-    grid(cols, rows, o = {}) { plan = { cols, rows, voiced: true, ...o }; was = ''; el.classList.add('cells'); measure(); return api; },
+    grid(cols, rows, o = {}) { unscale(); plan = { cols, rows, voiced: true, ...o }; was = ''; el.classList.add('cells'); measure(); return api; },
     /** This game sizes itself (a canvas, a frame): it only wants to know the room. */
-    own(o = {}) { plan = { own: true, voiced: true, ...o }; el.classList.add('own'); return api; },
+    own(o = {}) { unscale(); plan = { own: true, voiced: true, ...o }; el.classList.add('own'); return api; },
     /** It may be enlarged this much and no more: for text. */
     most(z) { plan = { ...plan, most: z }; later(); return api; },
     wide() { el.classList.add('wide'); was = ''; later(); return api; },
