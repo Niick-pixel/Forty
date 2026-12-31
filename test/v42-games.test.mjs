@@ -61,9 +61,9 @@ test('rail yard: set right, every train arrives; short orders: remembered right,
 });
 
 test('putting games away: 80 of the old ones, nothing forgotten, and your choice counts', () => {
-  assert.equal(Object.keys(RETIRED).length, 80); for (const id of Object.keys(RETIRED)) { assert.ok(byId(id), id); assert.ok(BEFORE.some((g) => g.meta.id === id), id); } assert.equal(BEFORE.length, 176); assert.equal(ALL.length, 190); assert.equal(BASE.length, 110);
+  assert.equal(Object.keys(RETIRED).length, 80); for (const id of Object.keys(RETIRED)) { assert.ok(byId(id), id); assert.ok(BEFORE.some((g) => g.meta.id === id), id); } assert.equal(BEFORE.length, 176); assert.equal(ALL.length, 196); assert.equal(BASE.length, 116);
   for (const s of SKILLS) assert.ok(BASE.filter((g) => g.meta.skills[0] === s).length >= 5, s);
-  choose({ gamesBack: ['stroop'], gamesAway: ['hex', 'riddles'] }); assert.ok(GAMES.includes(byId('stroop'))); assert.ok(!GAMES.includes(byId('hex'))); assert.equal(GAMES.length, 110); assert.equal(canGo('explain-back'), false); assert.equal(canGo('set-game'), true); assert.equal(BASE.length, 110, 'the daily five doesn’t change with it');
+  choose({ gamesBack: ['stroop'], gamesAway: ['hex', 'riddles'] }); assert.ok(GAMES.includes(byId('stroop'))); assert.ok(!GAMES.includes(byId('hex'))); assert.equal(GAMES.length, 116); assert.equal(canGo('explain-back'), false); assert.equal(canGo('set-game'), true); assert.equal(BASE.length, 116, 'the daily five doesn’t change with it');
   choose({}); assert.deepEqual(GAMES, BASE); const s = new storeModule.Store(null); assert.deepEqual(s.get().gamesBack, []); assert.deepEqual(s.set({ gamesAway: ['nim', '<b>', 'nim'] }).gamesAway, ['nim']);
 });
 
@@ -74,6 +74,6 @@ test('one game, several ways to play it: every way opens, only the first is in t
 
 test('what you finished before stays: path levels, and a list you had completed', () => {
   const now = BASE.map((g) => g.meta); const before = BEFORE.map((g) => g.meta); const rounds = levelsOf('attention', before)[0].slice(0, 3).map((id) => ({ gameId: id, difficulty: 1, performance: 0.9, at: 1 })); assert.equal(pathOf('attention', before, rounds).level, 1); assert.equal(pathOf('attention', now, rounds, before).level >= 1, true);
-  const all = shelf({ rounds: BASE.map((g, i) => ({ gameId: g.meta.id, skills: g.meta.skills, at: i + 1, performance: 1, accuracy: 1, difficulty: 1, timeMs: 1 })), games: BASE.map((g) => g.meta.id) }).find((a) => a.id === 'gall'); assert.equal(all.done, true); assert.equal(all.at, 110);
+  const all = shelf({ rounds: BASE.map((g, i) => ({ gameId: g.meta.id, skills: g.meta.skills, at: i + 1, performance: 1, accuracy: 1, difficulty: 1, timeMs: 1 })), games: BASE.map((g) => g.meta.id) }).find((a) => a.id === 'gall'); assert.equal(all.done, true); assert.equal(all.at, 116);
   assert.equal(new Set(fiveFor('2026-12-31', now).map((x) => byId(x.gameId).meta.skills[0])).size, 5);
 });

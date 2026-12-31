@@ -21,9 +21,9 @@ const PAGE = async (LEVEL_, ids, extra, LONG_) => {
   const real = window.setTimeout.bind(window); const now0 = performance.now.bind(performance); const date0 = Date.now.bind(Date); const base = now0(); const dbase = date0(); const X = 20;
   const int0 = window.setInterval.bind(window); window.setTimeout = (f, ms = 0, ...a) => real(f, ms / X, ...a); window.setInterval = (f, ms = 0, ...a) => int0(f, Math.max(4, ms / X), ...a); performance.now = () => base + (now0() - base) * X; Date.now = () => dbase + (date0() - dbase) * X; window.requestAnimationFrame = (f) => real(() => f(performance.now()), 1); window.cancelAnimationFrame = (id) => clearTimeout(id);
   // random clicks can't finish these, or they need the internet or a history; they only have to run without errors
-  const LUCK = 'rush-hour sudoku fifteen hanoi wordle map-quiz checkers chess-engine yesterday apod-quiz art-quiz species-quiz'.split(' ');
+  const LUCK = 'rush-hour sudoku killer-sudoku fifteen hanoi wordle map-quiz checkers chess-engine yesterday apod-quiz art-quiz species-quiz'.split(' ');
   const rest = (ms) => new Promise((r) => { real(r, ms); }); const out = []; let errors = []; const onErr = (e) => errors.push(String(e.reason?.stack || e.error?.stack || e.reason || e.message).slice(0, 300)); window.addEventListener('error', onErr); window.addEventListener('unhandledrejection', onErr);
-  const view = document.getElementById('view'); const still = (el) => el.innerHTML.replace(/ \(\d+ ?s\)/g, '').replace(/ disabled=""/g, ''); // the countdown on "Show solution" belongs to the page
+  const view = document.getElementById('view'); const still = (el) => el.innerHTML.replace(/ \(\d+ ?s\)/g, '').replace(/ disabled=""/g, '').replace(/ z-index: -?\d+;/g, ''); // the countdown on "Show solution" belongs to the page; a card that lands gives up its place in front
   for (const { id, difficulty = LEVEL_ } of ids) {
     console.log(`now playing ${id}`);
     const g = ALL.find((x) => x.meta.id === id); errors = []; const stage = createStage({ label: id }); const inner = document.createElement('div'); inner.className = 'stg-root'; stage.board.append(inner); const root = stage.el; view.replaceChildren(root); const seed = `play ${id}`; const rng = makeRng(`${seed} moves${extra}`); const t0 = performance.now(); let result = null; let ends = 0;

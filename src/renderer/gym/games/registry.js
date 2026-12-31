@@ -2,6 +2,9 @@
 // module loads only when you open it, so the app starts fast.
 import { meta as lanternValley } from './lantern-valley/logic.js';
 import { meta as clockmaker } from './clockmaker/logic.js';
+import { meta as stairsOfGlass } from './stairs-of-glass/logic.js';
+import { meta as handsOfFortune } from './hands-of-fortune/logic.js';
+import { meta as lostPage } from './lost-page/logic.js';
 import { meta as nightMail } from './night-mail/logic.js';
 import { meta as mentalMath } from './mental-math/logic.js';
 import { meta as stroop } from './stroop/logic.js';
@@ -179,6 +182,9 @@ export const ALL = [
   // new in 6.0
   G(lanternValley, () => import('./lantern-valley/index.js')),
   G(clockmaker, () => import('./clockmaker/index.js')),
+  G(stairsOfGlass, () => import('./stairs-of-glass/index.js')),
+  G(handsOfFortune, () => import('./hands-of-fortune/index.js')),
+  G(lostPage, () => import('./lost-page/index.js')),
   G(nightMail, () => import('./night-mail/index.js')),
   // the long ones: moving, building, exploring
   G(fallingBlocks, () => import('./falling-blocks/index.js')),

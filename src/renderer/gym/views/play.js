@@ -47,7 +47,7 @@ async function mountOne(el, opts) {
   const { meta } = entry; const family = opts.swap ? FAMILIES[PART_OF[meta.id]] : null; const [low, high] = meta.difficultyRange; const from = lastPress();
   let difficulty = (!opts.swapped && opts.difficulty) || await window.api.suggestDifficulty(meta.skills, meta.difficultyRange); difficulty = Math.min(high, Math.max(low, difficulty));
   let past = await window.api.gameRounds(meta.id).catch(() => null) || { rounds: 0, last: [], best: null, usualMs: null };
-  let seed = (!opts.swapped && opts.seed) || randomSeed(); let instance = null; let pausedByBlur = false; let phase = 'intro'; // intro | playing | paused | results
+  const day = `day${Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5)}`; const today = () => meta.daily && localStorage.getItem(`daily.${meta.id}`) !== day; let seed = (!opts.swapped && opts.seed) || (today() ? day : randomSeed()); let instance = null; let pausedByBlur = false; let phase = 'intro'; // intro | playing | paused | results
   let cleanups = []; let made = 0;
 
   const stage = createStage({ label: meta.name }); el.append(stage.el); el.classList.add('fills');
@@ -117,6 +117,7 @@ async function mountOne(el, opts) {
   async function results(raw) {
     setPlace(meta.id, null);
     phase = 'results'; pauseBtn.hidden = true; const game = instance; instance = null; let saved;
+    if (seed === day) localStorage.setItem(`daily.${meta.id}`, day);
     try { saved = await window.api.recordResult({ ...raw, seed }, meta); } catch (err) { toast(`Could not save the result: ${err.message}`); }
     game?.destroy(); await opts.onResult?.(saved?.result || raw); if (phase !== 'results') return;
     const r = saved?.result || raw; const before = past; past = await window.api.gameRounds(meta.id).catch(() => null) || past; if (phase !== 'results') return; stage.el.dataset.phase = 'results'; stage.el.classList.remove('wide'); stage.later();
