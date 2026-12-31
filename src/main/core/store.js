@@ -67,6 +67,7 @@ const DEFAULTS = {
 
   bar: 6, // 6: the six pages of 4.1 were set up once
   openOn: 'today', // today | last: the page Forty opens with
+  spacesOff: [], // 'work' and 'gym' can be left out of the bar; Life can't
   dailyHello: true, // the logo and what it means, the first time you open Forty each day
   helloOn: '', // the last day it showed
   morningCheckin: true, // Life shows the check-in over Today, once a day
@@ -114,6 +115,7 @@ function sanitize(partial) {
       case 'glass': if (GLASS.includes(v)) out[k] = v; break;
       case 'wallpaper': if (WALLPAPERS.includes(v)) out[k] = v; break;
       case 'helloOn': if (/^(\d{4}-\d{2}-\d{2})?$/.test(v)) out[k] = v; break;
+      case 'spacesOff': if (Array.isArray(v)) out[k] = ['work', 'gym'].filter((x) => v.includes(x)); break;
       case 'wallMove': if (WALL_MOVES.includes(v)) out[k] = v; break;
       case 'look': out[k] = v; break; // merged with what's there in set()
       case 'nav': out[k] = cleanNav(v); break;

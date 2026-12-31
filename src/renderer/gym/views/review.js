@@ -1,6 +1,7 @@
 // Spaced repetition (FSRS): recall the answer, reveal it, and grade yourself honestly. The
 // scheduler brings each card back just before you'd forget it.
 import { h, fill, toast, plural } from '../../ui/dom.js';
+import { ask } from '../../views/data.js';
 
 const TYPE_LABEL = { fact: 'Fact', video: 'Video', vocab: 'Word', keyword: 'Keyword' };
 const GRADES = [
@@ -115,7 +116,7 @@ export async function renderCards(el) {
     h('div', { class: 'row' }, h('strong', { style: { flex: 1 } }, c.front),
       h('span', { class: 'muted small' }, c.due ? `due ${new Date(c.due).toLocaleDateString()}` : 'new'),
       h('button', { class: 'btn small ghost', type: 'button', onclick: async () => {
-        if (!confirm('Delete this card?')) return;
+        if (!await ask('Delete this card?', c.front, 'Delete')) return;
         await window.api.deleteCard(c.id);
         draw(items.filter((x) => x.id !== c.id));
       } }, 'Delete')),

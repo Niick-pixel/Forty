@@ -15,6 +15,7 @@ import { renderLicenses } from './views/misc.js';
 import { tellIssues } from './views/data.js';
 import { renderWhatsNew } from './views/whats-new.js';
 import { renderWelcome } from './views/welcome.js';
+import { openSearch as findAny } from './search.js';
 import { showNotice } from './ui/notice.js';
 import { startWall, applyWall } from './ui/wall/wall.js';
 import { openThemes, changeTheme } from './ui/themes.js';
@@ -75,6 +76,9 @@ async function moveTab(id, before) {
   list.splice(i < 0 ? list.length : i, 0, nav[space].find((n) => n.id === id)); state.settings = await window.api.setSettings({ nav: { ...nav, [space]: list } }); fillDock(); dock.set(lit(nowAt));
 }
 
+/** Life is always there; Work and Mind can be switched off in Settings, Bar and pages. */
+const used = () => SPACES.filter(([id]) => !(state.settings.spacesOff || []).includes(id));
+function fillSpaces() { sw.fill(used().map(([value, label]) => ({ value, label }))); if (space) sw.set(space); }
 function fillDock() {
   const order = state.settings.nav[space].filter((n) => !n.off).map((n) => spaces[space].nav.find((p) => p.id === n.id)).filter(Boolean);
   const items = order.map((n) => ({ value: n.id, label: n.label, title: n.label, icon: pageIcon(n.id) }));
@@ -101,7 +105,7 @@ async function openMore() {
 function buildBar() {
   const tools = h('div', { class: 'tools' }, iconButton('search', 'Search (Ctrl+K)', () => openSearch()));
   const bar = document.querySelector('.bar');
-  sw.fill(SPACES.map(([value, label]) => ({ value, label })));
+  fillSpaces();
   bar.append(brand, h('span', { class: 'bar-left' }, sw.el), dock.el, h('span', { class: 'bar-right' }, newBtn, tools));
   bar.addEventListener('dblclick', (e) => { if (!e.target.closest('.lg, .lg-switch')) window.api.toggleMaximize(); });
   // at the bottom left, in the room beside the page. In a small window there is no such room: then it's in the bar
@@ -205,38 +209,7 @@ async function route() {
 }
 
 // ---- search: Ctrl+K looks in this space, Ctrl+Shift+K in all of them
-let searching = false;
-async function openSearch(both = false) {
-  if (searching) return;
-  searching = true;
-  const where = both ? SPACES.map(([id]) => id) : [space];
-  const hint = both ? 'Search everything' : { gym: 'Search games and keywords', work: 'Search your applications', life: 'Search Life' }[space];
-  const href = await sheet((close) => {
-    const input = h('input', { type: 'text', placeholder: hint, 'aria-label': hint, 'aria-controls': 'found', autofocus: true, autocomplete: 'off', spellcheck: 'false' });
-    const list = h('ul', { id: 'found', role: 'listbox', 'aria-label': 'Results' });
-    let items = []; let at = 0; let turn = 0;
-    const mark = () => [...list.children].forEach((li, i) => { li.setAttribute('aria-selected', String(i === at)); if (i === at) li.scrollIntoView({ block: 'nearest' }); });
-    const update = async () => {
-      const q = input.value.trim();
-      const mine = ++turn;
-      const found = q ? (await Promise.all(where.map((s) => spaces[s].search(q)))).flat() : [];
-      if (mine !== turn) return; // a newer search is on its way
-      items = found; at = 0;
-      fill(list, items.length ? items.map((it) => h('li', { role: 'option', onclick: () => close(it.href) }, h('span', {}, it.label), h('span', { class: 'label' }, it.kind)))
-        : q ? h('li', { class: 'muted' }, 'Nothing found') : null);
-      mark();
-    };
-    input.addEventListener('input', update);
-    input.addEventListener('keydown', (e) => {
-      const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-      if (d && items.length) { e.preventDefault(); at = (at + d + items.length) % items.length; mark(); }
-      if (e.key === 'Enter' && items[at]) { e.preventDefault(); close(items[at].href); }
-    });
-    return [h('div', { class: 'field-row' }, icon('search'), input, h('kbd', {}, 'Esc')), list];
-  }, { cls: 'finder', label: hint });
-  searching = false;
-  if (href) location.hash = href;
-}
+const openSearch = (both = false) => findAny({ space, spaces, both, go });
 
 function keys(e) {
   if (e.key === 'F11') {
@@ -245,7 +218,7 @@ function keys(e) {
     return;
   }
   if (!e.ctrlKey || e.altKey) return;
-  if (e.key === 'Tab') { e.preventDefault(); if (!document.querySelector('dialog[open]')) { const ids = SPACES.map(([id]) => id); go(last.get(ids[(ids.indexOf(space) + (e.shiftKey ? ids.length - 1 : 1)) % ids.length])); } return; }
+  if (e.key === 'Tab') { e.preventDefault(); if (!document.querySelector('dialog[open]')) { const ids = used().map(([id]) => id); go(last.get(ids[(ids.indexOf(space) + (e.shiftKey ? ids.length - 1 : 1)) % ids.length])); } return; }
   if (/^\d$/.test(e.key) && !e.shiftKey && !document.querySelector('dialog[open]')) { // the pages in the bar, from left to right
     const to = state.settings.nav[space].filter((n) => !n.off)[(Number(e.key) + 9) % 10]; const p = to && spaces[space].nav.find((x) => x.id === to.id);
     if (p) { e.preventDefault(); go(p.href.slice(1)); }
@@ -280,11 +253,11 @@ async function main() {
   window.api.onBlur(() => { root.dataset.idle = ''; });
   window.api.onFocus(() => { delete root.dataset.idle; greet(page.split('?')[0]); });
   window.api.onSettings((s) => {
-    const themed = s.theme !== root.dataset.theme; const barred = JSON.stringify(s.nav) !== JSON.stringify(state.settings.nav);
+    const themed = s.theme !== root.dataset.theme; const barred = JSON.stringify([s.nav, s.spacesOff]) !== JSON.stringify([state.settings.nav, state.settings.spacesOff]);
     state.settings = s; gym.settled(s);
     if (themed) changeTheme(() => { root.dataset.theme = s.theme; applyLook(); setTone(); }); else applyLook();
     applyDayLight(); applyWall();
-    if (barred) { fillDock(); showSpace(space, page.startsWith('/settings') ? 'settings' : nowAt); }
+    if (barred) { fillSpaces(); fillDock(); showSpace(space, page.startsWith('/settings') ? 'settings' : nowAt); }
     applyQuality();
     showNote();
   });

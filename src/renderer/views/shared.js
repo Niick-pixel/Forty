@@ -51,11 +51,11 @@ export function sharedSection(field) {
     const old = s?.older ? field('Older versions', `${plural(s.older, 'entry', 'entries')} that a newer change replaced.`, button('Look…', older)) : null;
     if (!s) { fill(box, h('p', { class: 'muted' }, 'Sharing with other computers needs the Life database, which isn’t open.')); return; }
     if (!s.on) {
-      fill(box, field('On all your computers', s.oneDrive ? 'Keep your data in your OneDrive, so every computer with Forty has the same.' : 'Keep your data in a folder that all your computers can reach, for example in OneDrive.',
+      fill(box, h('h3', {}, 'Your other computers'), field('On all your computers', s.oneDrive ? 'Keep your data in your OneDrive, so every computer with Forty has the same.' : 'Keep your data in a folder that all your computers can reach, for example in OneDrive.',
         h('div', { class: 'row' }, s.oneDrive ? button('Use OneDrive', () => begin('onedrive'), 'primary') : null, button(s.oneDrive ? 'Another folder…' : 'Choose a folder…', () => begin('pick'), s.oneDrive ? '' : 'primary'))), old);
       return;
     }
-    fill(box,
+    fill(box, h('h3', {}, 'Your other computers'),
       field('On all your computers', describeSync(s), s.question
         ? h('div', { class: 'row' }, button('Put them back', async () => draw(await window.api.sync.answer('back')), 'primary'), button('I deleted them', async () => draw(await window.api.sync.answer('gone'))))
         : button('Check now', async () => draw(await window.api.sync.now())), s.question || s.newerApp || s.problem ? 'warn' : ''),

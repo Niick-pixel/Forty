@@ -108,6 +108,8 @@ contextBridge.exposeInMainWorld('api', {
   statsSummary: call('stats:summary'),
   exportStats: call('stats:export'),
   resetStats: call('stats:reset'),
+  statsAside: call('stats:aside'),
+  bringStatsBack: call('stats:bringBack'),
 
   // medicine
   meds: {

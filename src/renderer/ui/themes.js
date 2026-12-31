@@ -24,6 +24,7 @@ export function changeTheme(change) {
 
 /** One small picture per theme or wallpaper, painted in its own colours. */
 const swatch = (theme, kind = 'sheets') => { const { c } = PALETTES[theme] || PALETTES.day; const at = { sheets: `linear-gradient(118deg, ${c[0]} 0 22%, ${c[2]} 22% 44%, ${c[3]} 44% 66%, ${c[4]} 66% 84%, ${c[5]} 84%)`, dunes: `radial-gradient(120% 70% at 20% 110%, ${c[2]} 60%, transparent 61%), radial-gradient(120% 80% at 90% 105%, ${c[3]} 62%, transparent 63%), linear-gradient(${c[1]}, ${c[4]})`, aurora: `linear-gradient(100deg, transparent 20%, ${c[2]} 38%, transparent 52%, ${c[4]} 66%, transparent 82%), linear-gradient(${c[0]}, ${c[1]})` }[kind]; return at || null; };
+export const lookOf = (theme) => swatch(theme);
 const row = (label, list, value, onPick, cls) => { const box = h('div', { class: `looks ${cls}`, role: 'radiogroup', 'aria-label': label });
   const mark = (id) => [...box.children].forEach((b) => { const on = b.dataset.id === id; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
   const pick = async (id, b) => { const was = box.querySelector('[aria-checked=true]')?.dataset.id; mark(id); const r = b.getBoundingClientRect(); from = [r.left + r.width / 2, r.top + r.height / 2]; try { if (await onPick(id) === false) mark(was); } catch (err) { mark(was); toast(String(err.message).replace(/^.*?Error: /, ''), 5000); } };

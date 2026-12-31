@@ -2,7 +2,7 @@
 //   stats.json     per-day totals, personal bests, explored keywords
 //   history.jsonl  one line per finished game (the raw record; everything else can be rebuilt from it)
 const path = require('path');
-const { readJson, writeJson, appendJsonl, readJsonl } = require('../core/json-file');
+const { readJson, writeJson, appendJsonl, readJsonl, writeAtomic } = require('../core/json-file');
 
 const SESSION_GAP_MS = 30 * 60 * 1000; // plays closer together than this are one session
 
@@ -146,6 +146,18 @@ class Stats {
     const out = {};
     for (const d of Object.values(this.data.days)) for (const [g, n] of Object.entries(d.byGame || {})) out[g] = (out[g] || 0) + n;
     return out;
+  }
+
+  /** Puts what was kept aside together with what came since: days add up, the better best counts. */
+  bringBack(old, history = []) {
+    const now = this.data; const days = structuredClone(old.days || {});
+    const add = (a, b) => { for (const [k, v] of Object.entries(b)) a[k] = v && typeof v === 'object' ? add(a[k] || {}, v) : typeof v === 'number' ? (Number(a[k]) || 0) + v : v; return a; };
+    for (const [d, x] of Object.entries(now.days)) days[d] = add(days[d] || emptyDay(), x);
+    const bests = { ...old.bests }; for (const [g, b] of Object.entries(now.bests)) if (!(bests[g]?.score >= b.score)) bests[g] = b;
+    const keywords = { ...old.keywords }; for (const [k, x] of Object.entries(now.keywords)) { const o = keywords[k]; keywords[k] = o ? { ...o, ...x, first: Math.min(o.first, x.first), count: o.count + x.count, ...((o.sessions || x.sessions) && { sessions: (o.sessions || 0) + (x.sessions || 0), bestQuiz: Math.max(o.bestQuiz || 0, x.bestQuiz || 0), bestExplain: Math.max(o.bestExplain || 0, x.bestExplain || 0) }) } : x; }
+    const lines = [...history, ...this.history()].sort((a, b) => a.at - b.at);
+    this.data = { ...now, days, bests, keywords, lastPlayAt: Math.max(old.lastPlayAt || 0, now.lastPlayAt || 0) }; writeJson(this.file, this.data);
+    if (this.historyFile) writeAtomic(this.historyFile, lines.map((l) => `${JSON.stringify(l)}\n`).join('')); else this.memoryHistory = lines;
   }
 
   /** Everything, for export. */

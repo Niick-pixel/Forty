@@ -1,17 +1,10 @@
 // What's new: the bundled CHANGELOG.md, newest version first. Shown once after an update
 // (Home links here until you've seen it), and any time from Settings.
-import { h } from '../ui/dom.js';
-
-/** Splits the changelog into versions: [{ title, body: string[] }]. Pure; exported for tests. */
-export function parseChangelog(md) {
-  const out = [];
-  for (const line of String(md || '').split('\n')) {
-    const m = /^## (.+)$/.exec(line);
-    if (m) out.push({ title: m[1].trim(), body: [] });
-    else if (out.length) out.at(-1).body.push(line);
-  }
-  return out;
-}
+import { h, fill } from '../ui/dom.js';
+import { motion } from '../ui/motion.js';
+import { lookOf } from '../ui/themes.js';
+import { face } from '../life/feel.js';
+import { parseChangelog } from '../../shared/changelog.js';
 
 /** Inline markdown: **bold**, *italic* and `code`; everything else is plain text (never HTML). */
 function inline(text) {
@@ -55,15 +48,26 @@ export function renderBody(lines) {
   return root;
 }
 
+/** The big ones of a version: a small moving picture, a sentence, and where to try it. A version without them is only its text. */
+const FEATURES = {
+  '6.0.0': [
+    ['A wallpaper that moves', 'Sheets, dunes or northern lights drift behind the glass. Pick one with the round button at the bottom left.', '#/settings/look', () => h('div', { class: 'wn-walls' }, ['day', 'dusk', 'forest', 'night'].map((t) => h('i', { style: { background: lookOf(t) } })))],
+    ['A check-in of taps', 'How you feel, what fits, what the day should be. One screen after the other, and nothing to type.', '#/life/today?ask=checkin', () => h('div', { class: 'wn-faces' }, [0, 1, 2, 3, 4].map((i) => h('i', { class: `m${i + 1}` }, face(i))))],
+    ['Home is one page', 'Today and Home are one now: your day, your three, water, habits and medicine, in cards you arrange.', '#/life/today', () => h('div', { class: 'wn-cards' }, [1, 2, 3, 4, 5].map(() => h('i', {})))],
+    ['Settings on nine pages', 'Every reminder is in one place, and typing finds any switch and lights it up.', '#/settings/reminders', () => h('div', { class: 'wn-rows' }, [1, 2, 3].map(() => h('i', {}, h('u', {}))))],
+  ],
+};
+
 export async function renderWhatsNew(el) {
   const [md, info] = await Promise.all([window.api.changelog(), window.api.info()]);
-  const versions = parseChangelog(md);
-  window.api.setSettings({ lastSeenVersion: info.version });
-  el.append(h('div', { class: 'page' },
-    h('div', { class: 'page-head' }, h('h1', {}, 'What’s new'), h('span', { class: 'muted small' }, `You have Forty ${info.version}`)),
-    versions.length ? null : h('p', { class: 'muted' }, 'The changelog isn’t available.'),
-    versions.slice(0, 1).map((v) => h('div', { class: 'lg-card hero' }, h('h2', {}, v.title), renderBody(v.body))),
-    versions.length > 1 ? h('details', { style: { marginTop: '16px' } },
-      h('summary', {}, 'Earlier versions'),
-      versions.slice(1).map((v) => h('div', { class: 'lg-card', style: { marginTop: '10px' } }, h('h2', {}, v.title), renderBody(v.body)))) : null));
+  const versions = parseChangelog(md); window.api.setSettings({ lastSeenVersion: info.version });
+  const num = (v) => v.title.split(':')[0].trim(); let at = 0; const big = h('div', { class: 'wn-big' }); const text = h('section', { class: 'lg-card wn-text scroll-in', tabindex: 0 });
+  const pills = h('div', { class: 'wn-pills', role: 'group', 'aria-label': 'Versions' }, versions.map((v, i) => h('button', { type: 'button', class: 'chip', title: v.title, onclick: () => { at = i; draw(true); } }, num(v))));
+  function draw(move = false) {
+    const v = versions[at]; if (!v) return; const f = FEATURES[num(v)] || []; [...pills.children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === at))); big.hidden = !f.length;
+    fill(big, f.map(([title, say, href, pic]) => h('article', { class: 'lg-card wn-card' }, h('div', { class: 'wn-pic', 'aria-hidden': 'true' }, pic()), h('h3', {}, title), h('p', {}, say), h('a', { class: 'btn small', href }, 'Try it'))));
+    fill(text, h('h2', {}, v.title), h('div', { class: 'wn-cols' }, renderBody(v.body))); text.scrollTop = 0; if (move) motion.run([...big.children, text], { translateY: [18, 0], opacity: [0, 1], duration: 260, delay: (_, i) => i * 45, ease: 'outCubic' });
+  }
+  el.append(h('div', { class: 'page fills whats-new' }, h('div', { class: 'page-head' }, h('h1', {}, 'What’s new'), h('span', { class: 'muted small' }, `You have Forty ${info.version}`)), versions.length ? [pills, big, text] : h('p', { class: 'muted' }, 'The changelog isn’t available.')));
+  draw();
 }

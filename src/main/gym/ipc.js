@@ -13,6 +13,8 @@ const ID = /^[a-z0-9-]{1,80}$/;
  * @param {object} deps
  * @param {Electron.IpcMain} deps.ipcMain
  */
+const { Aside } = require('./aside');
+
 function registerGymIpc({
   ipcMain, dialog, store, stats, ratings, bank, dateKey, getWindow, engines, knowledge, media, srs, ai, reminders,
   onActivity = () => {}, testReminder = () => {}, providers, learning, sessions, daily, ownChess,
@@ -214,12 +216,16 @@ function registerGymIpc({
   });
   handle('stats:practice', (ms) => { stats.recordPractice(num(ms, 0, 30 * 60 * 1000, 0)); onActivity(); return true; });
   handle('stats:summary', () => ({ ...stats.summary(), ratings: ratings.all() }));
+  const aside = new Aside({ stats, ratings, daily, ownChess });
   handle('stats:reset', () => {
+    aside.keep(); // nothing is deleted: it's kept next to the other files, and can come back
     stats.reset();
     ratings.reset();
     daily.reset(); ownChess.reset();
     return true;
   });
+  handle('stats:aside', () => aside.since());
+  handle('stats:bringBack', () => aside.bringBack());
   handle('stats:export', async (format) => {
     const csv = format === 'csv';
     const { canceled, filePath } = await dialog.showSaveDialog(getWindow(), {

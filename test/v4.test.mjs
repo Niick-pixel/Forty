@@ -80,11 +80,11 @@ test('the light of the day is weak, never jumps, and is nothing at noon', () => 
 const make = (t, start) => { const c = { t: new Date(start).getTime() }; const life = new LifeDb(tmp()); const s = new LifeSpace({ life, meds: null, now: () => c.t }); t.after(() => { s.focus.stop(); life.close(); }); return { s, c, life }; };
 
 test('your year as a story: counted from what you noted, nothing invented, nothing about medicine', (t) => {
-  const { s } = make(t, '2026-12-20T10:00'); const empty = story(s, 2026); assert.equal(empty.active, 0); assert.equal(empty.sleep, null); assert.deepEqual(empty.books, []); assert.equal(empty.over, false);
-  s.day.setMetric('2026-03-01', 'sleep_min', 480); s.day.setMetric('2026-03-02', 'sleep_min', 420); s.day.setMetric('2026-03-02', 'move_min', 30); s.day.setMetric('2025-12-31', 'sleep_min', 60); s.saveMonth('2026-03', 'Bed earlier'); s.day.setLine('2026-03-02', 'A good one');
+  const { s } = make(t, '2026-12-20T10:00'); const empty = story(s, 2026); assert.equal(empty.active, 0); assert.equal(empty.move, 0); assert.deepEqual(empty.books, []); assert.equal(empty.over, false);
+  s.day.setMetric('2026-03-01', 'sleep_min', 480); s.day.setMetric('2026-03-02', 'sleep_min', 420); s.day.setMetric('2026-03-02', 'move_min', 30); s.day.setMetric('2025-12-31', 'move_min', 60); s.saveMonth('2026-03', 'Bed earlier'); s.day.setLine('2026-03-02', 'A good one');
   const h = s.day.addHabit({ name: 'Read', rule: { freq: 'daily' } }); const id = h?.id || h; for (const d of ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-14']) s.day.setHabit(id, d, true);
-  const y = story(s, 2026); assert.equal(y.sleep, 450); assert.equal(y.nights, 2); assert.equal(y.move, 30); assert.equal(y.months[2].change, 'Bed earlier'); assert.equal(y.best.date, '2026-03-01'); assert.deepEqual([y.runs[0].name, y.runs[0].n], ['Read', 3]); assert.equal(y.lines.n, 1);
-  assert.equal(story(s, 2025).nights, 1); assert.equal(story(s, 2025).over, true); assert.doesNotMatch(fs.readFileSync(new URL('../src/main/life/story.js', import.meta.url), 'utf8'), /FROM (doses|meds|medicines)/);
+  const y = story(s, 2026); assert.equal('sleep' in y || 'nights' in y, false, 'hours of sleep aren’t part of it any more'); assert.equal(y.move, 30); assert.equal(y.months[2].change, 'Bed earlier'); assert.deepEqual([y.runs[0].name, y.runs[0].n], ['Read', 3]); assert.equal(y.lines.n, 1);
+  assert.equal(story(s, 2025).move, 60); assert.equal(story(s, 2025).over, true); assert.doesNotMatch(fs.readFileSync(new URL('../src/main/life/story.js', import.meta.url), 'utf8'), /FROM (doses|meds|medicines)/);
   const run = longest({ freq: 'daily' }, '2026-01-01', new Set(['2026-01-01', '2026-01-02', '2026-01-04']), '2026-01-01', '2026-01-05', new Set(['2026-01-03'])); assert.equal(run.n, 3, 'a day off doesn’t break it');
 });
 
@@ -94,4 +94,16 @@ test('the small window: the next thing by the clock, and nothing it may do to a 
   const at = (x) => nextThing(s.today(), new Date(`2026-12-22T${x}`)); assert.equal(at('10:00').title, 'Later'); assert.equal(at('16:00').title, 'The big one'); s.day.setTop(T, 1, { done: true }); assert.deepEqual([at('16:00').title, at('16:00').late], ['Early', true]);
   const names = []; createSmall({ ipcMain: { handle: (n, f) => names.push([n, f]) }, store: { get: () => ({ small: false }), set() {} }, space: s });
   assert.deepEqual(names.map(([n]) => n.slice(6)).sort(), ['add', 'close', 'drink', 'get', 'open', 'tick', 'undo']); for (const [, f] of names) assert.throws(() => f({ sender: {} }), /Not allowed/);
+});
+
+test('count from today: the numbers start at zero, nothing is lost, and the old ones come back on top of the new', () => {
+  const dir = tmp(); let at = new Date('2027-01-05T10:00').getTime(); const now = () => at; const dateKey = (t = at) => new Date(t).toISOString().slice(0, 10);
+  const { Stats } = require('../src/main/gym/stats.js'); const { Ratings } = require('../src/main/gym/rating.js'); const { Aside } = require('../src/main/gym/aside.js');
+  const make = () => { const p = { stats: new Stats(dir, { now, dateKey }), ratings: new Ratings(dir, { now, dateKey }), daily: new Daily(dir, { now, dateKey }), ownChess: new OwnChess(dir, { now }) }; return { ...p, aside: new Aside({ ...p, now }) }; };
+  const play = (p, score) => { at += 60000; const r = { gameId: 'simon', score, accuracy: 0.8, performance: 0.8, difficulty: 3, timeMs: 60000, skills: ['memory'] }; p.stats.record(r); p.ratings.record(r); };
+  const p = make(); p.aside.keep(); assert.equal(p.aside.since(), null, 'nothing to put aside, nothing kept');
+  play(p, 30); play(p, 50); p.aside.keep(); for (const k of ['stats', 'ratings', 'daily', 'ownChess']) p[k].reset();
+  assert.equal(p.stats.history().length, 0); assert.equal(p.stats.summary().totals.games, 0); play(p, 40);
+  const q = make(); assert.ok(q.aside.since(), 'it’s on disk'); assert.equal(q.aside.bringBack(), 1); assert.equal(q.aside.since(), null);
+  const z = make(); assert.equal(z.stats.summary().totals.games, 3); assert.equal(z.stats.history().length, 3); assert.equal(z.stats.data.bests.simon.score, 50); assert.equal(z.stats.data.days['2027-01-05'].games, 3); assert.equal(Object.values(z.ratings.data)[0].n, 3); assert.equal(z.aside.bringBack(), 0, 'only once');
 });

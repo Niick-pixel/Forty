@@ -1,6 +1,7 @@
 // Ways to play besides the Daily Mix (spec §5): Pick a skill, Marathon, and your own playlists.
 import { h, fill, toast } from '../../ui/dom.js';
 import { state } from '../../state.js';
+import { ask } from '../../views/data.js';
 import { runPlan } from './run.js';
 import { GAMES, byId } from '../games/registry.js';
 import { SKILLS, SKILL_LABELS } from '../../../shared/game-contract.js';
@@ -73,7 +74,7 @@ export async function renderPlaylists(el) {
           h('a', { class: 'btn small primary', href: `#/playlist/${p.id}` }, 'Play'),
           h('button', { class: 'btn small', type: 'button', onclick: () => edit(p) }, 'Edit'),
           h('button', { class: 'btn small ghost', type: 'button', onclick: async () => {
-            if (!confirm(`Delete “${p.name}”?`)) return;
+            if (!await ask(`Delete “${p.name}”?`, 'The games stay. Only this list goes.', 'Delete')) return;
             await savePlaylists(playlists().filter((x) => x.id !== p.id));
             draw();
           } }, 'Delete')))))

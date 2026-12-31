@@ -20,11 +20,11 @@ function story(space, year) {
   const today = space.day.today(); const y = Number.isInteger(year) && year > 1900 && year < 2300 ? year : Number(today.slice(0, 4)); const from = `${y}-01-01`; const last = `${y}-12-31`; const to = last < today ? last : today;
   const db = space.life.db; const all = (sql, ...a) => db.prepare(sql).all(...a).map((r) => ({ ...r })); const one = (sql, ...a) => db.prepare(sql).get(...a);
   const t0 = momentOf(from, '00:00'); const t1 = momentOf(`${y + 1}-01-01`, '00:00');
-  const months = Array.from({ length: 12 }, (_, i) => ({ month: `${y}-${pad(i + 1)}`, nights: 0, sleep: 0, move: 0, pages: 0, water: 0, mood: 0, moods: 0, done: 0, change: '' })); const of = (d) => months[Number(d.slice(5, 7)) - 1];
-  const h = from <= to ? space.history(from, to).days : {}; const metrics = all('SELECT date, kind, value FROM metrics WHERE date BETWEEN ? AND ?', from, to); let best = null; let moodDay = null;
+  const months = Array.from({ length: 12 }, (_, i) => ({ month: `${y}-${pad(i + 1)}`, move: 0, pages: 0, water: 0, mood: 0, moods: 0, done: 0, change: '' })); const of = (d) => months[Number(d.slice(5, 7)) - 1];
+  const h = from <= to ? space.history(from, to).days : {}; const metrics = all('SELECT date, kind, value FROM metrics WHERE date BETWEEN ? AND ?', from, to); let moodDay = null;
   for (const r of metrics) {
     const m = of(r.date);
-    if (r.kind === 'sleep_min') { m.nights++; m.sleep += r.value; if (!best || r.value > best.value) best = { date: r.date, value: r.value }; } else if (r.kind === 'move_min') m.move += r.value; else if (r.kind === 'water') m.water += r.value;
+    if (r.kind === 'move_min') m.move += r.value; else if (r.kind === 'water') m.water += r.value;
     else if (r.kind === 'mood') { m.mood += r.value; m.moods++; if (!moodDay || r.value > moodDay.value) moodDay = { date: r.date, value: r.value }; }
   }
   for (const r of all('SELECT date, sum(pages) n FROM reading_log WHERE date BETWEEN ? AND ? GROUP BY date', from, to)) of(r.date).pages += r.n;
@@ -40,7 +40,7 @@ function story(space, year) {
   const info = space.day.year(y); const focus = space.focus.month(from, to); const kinds = all('SELECT kind, sum(minutes) min FROM moves WHERE date BETWEEN ? AND ? GROUP BY kind ORDER BY min DESC LIMIT 4', from, to);
   return {
     year: y, today, to, over: last < today, months, word: info.word, goals: info.goals.map((g) => ({ title: g.title, done: Boolean(g.done_at) })),
-    active: Object.values(h).filter((x) => x.done).length, done: sum('done'), nights: sum('nights'), sleep: sum('nights') ? sum('sleep') / sum('nights') : null, best,
+    active: Object.values(h).filter((x) => x.done).length, done: sum('done'),
     books: all('SELECT title, author FROM books WHERE finished_at >= ? AND finished_at < ? ORDER BY finished_at', t0, t1), pages: sum('pages'), move: sum('move'), kinds, runs, bestDays, focus: { min: focus.min, sessions: focus.sessions, hour: focus.hour },
     water: sum('water'), mood: sum('moods') ? sum('mood') / sum('moods') : null, moods: sum('moods'), moodDay: moodDay && { ...moodDay, line: lineOf.get(moodDay.date) || '' },
     lines: { n: lines.length, some: lines.length <= 4 ? lines : [0, 1, 2, 3].map((i) => lines[Math.floor(((i + 0.5) * lines.length) / 4)]) }, dates: one('SELECT count(*) n FROM plan_done WHERE date BETWEEN ? AND ?', from, to).n,
