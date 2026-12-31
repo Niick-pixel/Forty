@@ -12,6 +12,8 @@
 // PART=7 is what 3.0 added: coming back after days away.
 // LIFE_OUT=folder for screenshots, SIZE=1920x1080, THEME=sand
 const { app, BrowserWindow } = require('electron'); const fs = require('fs'); const os = require('os'); const path = require('path');
+// Windows sometimes can't hand over a picture of the window (UnknownVizError): ask again, up to five times
+const picture = async (w) => { for (let i = 0; ; i++) { try { return (await w.webContents.capturePage()).toPNG(); } catch (e) { if (i === 4) throw e; console.log(`picture again: ${e.message}`); await new Promise((r) => { setTimeout(r, 400); }); } } };
 const OUT = process.env.LIFE_OUT || path.join(__dirname, '..', 'smoke', 'life'); fs.mkdirSync(OUT, { recursive: true });
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mgt-')); app.setPath('userData', dir); const set = app.setPath.bind(app); app.setPath = (n, p) => (n === 'userData' ? undefined : set(n, p));
 if (process.env.PART > '1') require('electron').globalShortcut.register = () => false; // another part, running at the same time, owns it
@@ -29,7 +31,7 @@ setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, SLOW > 1 ? 150000 : 8
 let started = false;
 app.on('browser-window-created', (_e, win) => { win.webContents.on('console-message', (m) => { if ((m.level === 'error' || m.level === 'warning') && !require('./not-ours.cjs')(m)) { console.log('page:', m.message); bad++; } }); if (started || ['Medicine', 'Quick capture', 'Forty, small'].includes(win.getTitle())) return; started = true; win.webContents.once('did-finish-load', () => go(win).then(() => require('./leave.cjs')(bad ? 1 : 0), (e) => { console.log('FAIL', e); app.exit(1); })); });
 async function go(win) {
-  const js = (c) => win.webContents.executeJavaScript(c).catch((e) => { throw new Error(`${e.message}\nin: ${c.slice(0, 300)}`); }); const shot = async (n, w = win) => fs.writeFileSync(path.join(OUT, `${n}.png`), (await w.webContents.capturePage()).toPNG());
+  const js = (c) => win.webContents.executeJavaScript(c).catch((e) => { throw new Error(`${e.message}\nin: ${c.slice(0, 300)}`); }); const shot = async (n, w = win) => fs.writeFileSync(path.join(OUT, `${n}.png`), await picture(w));
   const ok = (what, x) => { console.log(x ? 'ok ' : 'BAD', what); if (x) good++; else bad++; };
   const mouse = (type, x, y) => win.webContents.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 });
   const key = async (keyCode, modifiers = []) => { win.webContents.sendInputEvent({ type: 'keyDown', keyCode, modifiers }); win.webContents.sendInputEvent({ type: 'keyUp', keyCode, modifiers }); await wait(90); };
@@ -527,7 +529,7 @@ ok('nothing overlaps in the queue', await js('(() => { const r = [...document.qu
     const s = (c) => w.webContents.executeJavaScript(c); const water = await js('api.life.today().then((d) => d.water)'); ok('it says when the next dose is, not which', !/Sample/.test(await s('document.body.innerText')) && /Next dose/.test(await s('document.body.innerText')));
     await s("document.querySelector('.s-water .btn').click()"); await wait(700); ok('a glass from there counts', await js('api.life.today().then((d) => d.water)') === water + 1); const next = await s("document.querySelector('.s-next b').textContent"); const doneOf = () => js('api.life.today().then((d) => [...d.plans.map((p) => p.doneAt), ...d.top.map((x) => x.doneAt), ...d.sent.map((x) => x.done_at), ...d.habits.map((h) => h.done)].filter(Boolean).length)');
     const was = await doneOf(); await s("document.querySelector('.s-next .check').click()"); await wait(900); ok(`“${next}” is ticked`, await doneOf() === was + 1); await s("document.querySelector('[aria-label^=Take]').click()"); await wait(700); ok('and can be taken back', await doneOf() === was);
-    ok('it can’t answer a dose', await s("Object.keys(window.small).sort().join() === 'add,close,drink,get,onChanged,open,tick,undo'")); await js('api.setSettings({ smallNames: true })'); await wait(700); ok('the name only if you ask for it', /Sample/.test(await s('document.body.innerText'))); if (process.env.LIFE_OUT) fs.writeFileSync(path.join(process.env.LIFE_OUT, 'small.png'), (await w.webContents.capturePage()).toPNG());
+    ok('it can’t answer a dose', await s("Object.keys(window.small).sort().join() === 'add,close,drink,get,onChanged,open,tick,undo'")); await js('api.setSettings({ smallNames: true })'); await wait(700); ok('the name only if you ask for it', /Sample/.test(await s('document.body.innerText'))); if (process.env.LIFE_OUT) fs.writeFileSync(path.join(process.env.LIFE_OUT, 'small.png'), await picture(w));
     w.setBounds({ ...w.getBounds(), x: 40, y: 60 }); w.emit('moved'); await s("document.querySelector('[aria-label^=Close]').click()").catch(() => 0); await wait(500); ok('closing it switches it off', !small() && await js('api.getSettings().then((x) => x.small === false && x.smallAt.x === 40)')); await js('api.setSettings({ small: true })'); await wait(1500); ok('and it comes back where it was', small()?.getBounds().x === 40);
   }
 }

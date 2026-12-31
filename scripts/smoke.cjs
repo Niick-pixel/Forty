@@ -7,6 +7,8 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { app, BrowserWindow } = require('electron');
+// Windows sometimes can't hand over a picture of the window (UnknownVizError): ask again, up to five times
+const picture = async (w) => { for (let i = 0; ; i++) { try { return (await w.webContents.capturePage()).toPNG(); } catch (e) { if (i === 4) throw e; console.log(`picture again: ${e.message}`); await new Promise((r) => { setTimeout(r, 400); }); } } };
 
 const OUT = path.resolve(process.env.SMOKE_OUT || 'smoke');
 const [W, H] = (process.env.SMOKE_SIZE || '1280x820').split('x').map(Number);
@@ -48,12 +50,12 @@ async function walk(win) {
     if (state.broken || !state.text) problems.push(`${p}: empty or broken`);
     if (state.wide) problems.push(`${p}: scrolls sideways`);
     const name = (p === '/' ? 'today' : p.slice(1).replace(/\//g, '-')).replace(/[<>:"|?*=]/g, '-'); // Windows allows none of these in a file name
-    fs.writeFileSync(path.join(OUT, `${name}.png`), (await win.webContents.capturePage()).toPNG());
+    fs.writeFileSync(path.join(OUT, `${name}.png`), await picture(win));
     // long pages: also save what is further down (SMOKE_SCROLL=how many screens)
     for (let i = 1; i <= Number(process.env.SMOKE_SCROLL || 0); i++) {
       await win.webContents.executeJavaScript(`document.getElementById("view").scrollTop = ${i} * (innerHeight - 100); 0`);
       await wait(500);
-      fs.writeFileSync(path.join(OUT, `${name}-${i}.png`), (await win.webContents.capturePage()).toPNG());
+      fs.writeFileSync(path.join(OUT, `${name}-${i}.png`), await picture(win));
     }
     console.log(`${problems.length === before ? 'ok ' : 'BAD'} ${p} → ${state.hash} (${state.space})`);
   }
@@ -92,7 +94,7 @@ async function driveShell(win) {
   await press('K', ['control', 'shift']);
   for (const c of 'entropy') await press(c);
   await expect('Ctrl+Shift+K finds Mind keywords from Life', '/Entropy/.test(document.querySelector("#found").innerText)', true);
-  fs.writeFileSync(path.join(OUT, 'search.png'), (await win.webContents.capturePage()).toPNG());
+  fs.writeFileSync(path.join(OUT, 'search.png'), await picture(win));
   await press('Return');
   await expect('Enter opens the result', '/^#\\/gym\\/learn\\/keyword\\//.test(location.hash)', true);
   const reminder = { time: '10:00', minutes: 10, sound: 'chime', volume: 0, mandatory: false };
