@@ -7,6 +7,7 @@
 //   draw(g, s, C)          C: the theme's colours   hud(s) → [[name, value], …]   say?(s) → text under the picture
 //   over(s) → null | { text, ok, accuracy, performance, score? }     giveUp?(s) → the same, when you stop early
 //   sounds?(s, before) → [name or [name, options], …]   what is heard after a step; before is what `heard(s)` gave last time
+//   side?(s) → nodes for the right rail   tools?: [[icon, label, key]] like buttons, in the left rail   s.v is free for what is only looks
 //   wide: true   the picture gets the whole width; the numbers and buttons stay in the strip
 //   buttons?: [[label, key]]   the same keys as buttons, for the mouse   label(s) → what a screen reader hears
 import { h, fill } from '../../../ui/dom.js';
@@ -31,13 +32,13 @@ export function arcadeGame(G) {
     const canvas = h('canvas', { class: 'arc-pic', tabindex: '0', role: 'img', style: { aspectRatio: `${G.W} / ${G.H}`, '--arc': String(G.W / G.H) } }); const g = canvas.getContext('2d'); const C = colours(); text.font = getComputedStyle(document.body).fontFamily;
     const at = places(root, ctx, 'arc'); const { s: stage, msg, hud, sound } = at; at.board.append(canvas); s.say = sound; s.fx = null;
     const keys = (G.buttons || []).map(([label, key]) => h('button', { type: 'button', class: stage ? 'stg-tool' : 'btn small', tabindex: '-1', onpointerdown: (e) => { e.preventDefault(); held.add(key); press(key); }, onpointerup: () => held.delete(key), onpointerleave: () => held.delete(key) }, label));
-    const giveUp = () => { if (!done && !paused) finish(G.giveUp?.(s) || { text: 'Not this time.', ok: false, accuracy: 0, performance: 0 }); }; const quit = stage ? tool('flag', 'Give up', giveUp) : h('button', { type: 'button', class: 'btn small', onclick: giveUp }, 'Give up'); at.tools.append(...keys, quit);
-    if (stage) { stage.own(); canvas.classList.add('fit'); }
+    const giveUp = () => { if (!done && !paused) finish(G.giveUp?.(s) || { text: 'Not this time.', ok: false, accuracy: 0, performance: 0 }); }; const quit = stage ? tool('flag', 'Give up', giveUp) : h('button', { type: 'button', class: 'btn small', onclick: giveUp }, 'Give up'); at.tools.append(...(G.tools || []).map(([ic, label, key]) => (stage ? tool(ic, label, () => press(key), { tabindex: '-1' }) : h('button', { type: 'button', class: 'btn small', onclick: () => press(key) }, label))), ...keys, quit); s.v = {};
+    if (stage) { stage.own({ ratio: G.W / G.H }); canvas.classList.add('fit'); }
     let said = null; let shown = '';
     function draw() {
       const w = Math.round((canvas.clientWidth || G.W) * Math.min(2, devicePixelRatio || 1)); if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round((w * G.H) / G.W); }
       g.setTransform(canvas.width / G.W, 0, 0, canvas.width / G.W, 0, 0); g.clearRect(0, 0, G.W, G.H); g.lineJoin = 'round'; g.lineCap = 'round'; G.draw(g, s, C);
-      const now = G.hud(s); const k = JSON.stringify(now); if (k !== shown) { shown = k; showHud(hud, now); }
+      const now = G.hud(s); const k = JSON.stringify(now); if (k !== shown) { shown = k; showHud(hud, now); if (stage && G.side) fill(at.side, G.side(s, C)); }
       const t = G.say?.(s) || ''; if (t !== said) { said = t; if (!done) msg.textContent = t; } canvas.setAttribute('aria-label', G.label?.(s) || G.meta.name);
     }
     function after() { if (done) return; draw(); const o = G.over(s); if (o) finish(o); }

@@ -3,7 +3,7 @@ import { OBJECTS } from '../_data/emoji.js';
 
 export const meta = {
   id: 'kims-game',
-  name: "Kim's game",
+  name: 'Objects on a tray',
   blurb: 'Study a tray of objects. One disappears: which one?',
   howTo: ['Memorise the objects before the time runs out (or press Ready).', 'Then pick the object that was removed.', 'At higher levels the tray is shuffled too.'],
   skills: ['memory', 'attention'],

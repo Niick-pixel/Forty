@@ -1,8 +1,10 @@
 import { meta, strength, scoreGame, parseScore, whiteShare, fmtEval, classify, capCp } from './logic.js';
 import { Chess } from '../../../vendor/chess/chess.js';
-import { chessBoard, checkedKing, parseUci } from '../_engine/chessboard.js';
+import { chessBoard, checkedKing, parseUci, changeLook, tray } from '../_engine/chessboard.js';
 import { h, extLink, fill } from '../../../ui/dom.js';
 import { clock } from '../_engine/common.js';
+import { places, showHud, tool } from '../../stage/stage.js';
+import { choices } from '../../../ui/kit.js';
 
 export { meta };
 
@@ -57,7 +59,7 @@ export function start(root, ctx) {
   let board = null;
   let offProgress = null;
   const card = h('div', { class: 'quiz-card wide' }, h('p', { class: 'muted' }, 'Checking for the engine…'));
-  root.append(card);
+  const at = places(root, ctx, 'ce'); const { s: stage, msg: status } = at; at.board.append(card); stage?.most(1.3);
 
   window.api.engineStatus().then((st) => {
     if (destroyed) return;
@@ -94,17 +96,11 @@ export function start(root, ctx) {
   async function play(st) {
     // ---- before the game: colour and coach
     const pick = await new Promise((resolve) => {
-      let color = 'random';
-      let coach = true;
-      const colors = [['w', 'White'], ['b', 'Black'], ['random', 'Random']].map(([v, label]) => h('button', {
-        class: `chip${v === color ? ' on' : ''}`, type: 'button', 'aria-pressed': String(v === color),
-        onclick: (e) => { color = v; colors.forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); },
-      }, label));
-      const coachBox = h('input', { type: 'checkbox', class: 'switch', role: 'switch', 'aria-label': 'Coach', checked: true, onchange: (e) => { coach = e.target.checked; } });
-      fill(card,
-        h('h3', {}, `Stockfish, level ${ctx.difficulty}`),
-        h('div', { class: 'field' }, h('div', {}, 'Play as'), h('div', { class: 'chips' }, colors)),
-        h('div', { class: 'field' }, h('div', {}, h('div', {}, 'Coach'), h('div', { class: 'hint' }, 'Hints, take-backs, a live evaluation bar, and a move-by-move review at the end. Each hint or take-back costs a little score.')), coachBox),
+      let color = 'random'; let coach = true;
+      fill(card, h('h3', {}, `Stockfish, level ${ctx.difficulty}`),
+        choices({ label: 'Play as', value: color, options: [['w', 'White'], ['b', 'Black'], ['random', 'Random']], onChange: (v) => { color = v; } }),
+        choices({ label: 'Coach', value: 'on', options: [['on', 'With a coach'], ['off', 'On my own']], onChange: (v) => { coach = v === 'on'; } }),
+        h('p', { class: 'muted' }, 'The coach gives hints and take-backs, shows who is ahead, and goes through the game with you at the end. Each hint or take-back costs a little score.'),
         h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => resolve({ color, coach }) }, 'Start the game')));
       card.querySelector('.btn.primary').focus();
     });
@@ -121,14 +117,13 @@ export function start(root, ctx) {
     let evalToken = 0;
     const positions = [chess.fen()]; // for the review
 
-    const status = h('div', { class: 'g-msg', 'aria-live': 'polite' });
-    const moves = h('div', { class: 'chess-moves' });
+    const make = (name, label, fn, attrs = {}) => (stage ? tool(name, label, fn, attrs) : h('button', { class: 'btn small', type: 'button', onclick: fn, ...attrs }, label)); const moves = h('div', { class: 'chess-moves' }); const lost = h('div', { class: 'cb-trays' });
     const evalFill = h('div', { class: 'eval-fill' });
     const evalText = h('div', { class: 'eval-text' }, '0.0');
     const evalBar = h('div', { class: `eval-bar${player === 'b' ? ' flipped' : ''}`, title: 'Evaluation (White’s view)', hidden: !coach }, evalFill, evalText);
-    const resign = h('button', { class: 'btn small', type: 'button', onclick: () => end('loss', 'You resigned.') }, 'Resign');
-    const hintBtn = h('button', { class: 'btn small', type: 'button', hidden: !coach, onclick: hint }, 'Hint');
-    const backBtn = h('button', { class: 'btn small', type: 'button', hidden: !coach, onclick: takeBack }, 'Take back');
+    const resign = make('flag', 'Resign', () => end('loss', 'You resigned.'));
+    const hintBtn = make('search', 'Hint', hint, { hidden: !coach });
+    const backBtn = make('undo', 'Take back', takeBack, { hidden: !coach });
     const after2 = h('div', { class: 'row' });
     board = chessBoard({
       orientation: player,
@@ -139,18 +134,15 @@ export function start(root, ctx) {
         after(m);
       },
     });
-    fill(card, h('div', { class: 'chess-layout coach' }, h('div', { class: 'row', style: { alignItems: 'stretch', gap: '8px' } }, evalBar, board.el), h('div', { class: 'chess-side' },
-      h('h3', { class: 'quiz-prompt' }, `You play ${player === 'w' ? 'White' : 'Black'}`),
-      h('div', { class: 'muted small' }, `Stockfish, level ${ctx.difficulty} (skill ${s.skill} of 20)${coach ? ' · coach on' : ''}`),
-      status, moves, h('div', { class: 'row' }, hintBtn, backBtn, resign), after2,
-      h('p', { class: 'muted small' }, 'Engine: Stockfish 19 (GPL-3.0). See Licenses.'))));
+    fill(at.board, h('div', { class: 'ce-table' }, evalBar, board.el)); stage?.grid(8.7, 8, { cap: 140, frame: 14 }); fill(at.tools, backBtn, hintBtn, make('panel', 'Change the board', () => changeLook()), resign); showHud(at.hud, [['You', player === 'w' ? 'White' : 'Black'], ['Skill', `${s.skill} of 20`]]);
+    fill(at.side, lost, moves, after2, h('p', { class: 'muted small' }, 'Engine: Stockfish 19 (GPL-3.0). See Licenses.'));
 
     const render = (m) => {
       board.set(chess.board());
       board.last(m?.from, m?.to);
       board.check(checkedKing(chess));
-      const hist = chess.history();
-      moves.textContent = hist.reduce((acc, san, i) => acc + (i % 2 ? ` ${san}\n` : `${i / 2 + 1}. ${san}`), '');
+      const hist = chess.history(); fill(lost, tray(chess.board(), player === 'w' ? 'b' : 'w', 'You took'), tray(chess.board(), player, 'Stockfish took'));
+      fill(moves, Array.from({ length: Math.ceil(hist.length / 2) }, (_, i) => h('p', {}, h('small', {}, `${i + 1}`), h('span', {}, hist[i * 2]), h('span', {}, hist[i * 2 + 1] || ''))));
       moves.scrollTop = moves.scrollHeight;
     };
     render();
@@ -267,7 +259,7 @@ export function start(root, ctx) {
       [resign, hintBtn, backBtn].forEach((b) => { b.disabled = true; });
       status.textContent = text;
       status.className = `g-msg ${outcome === 'win' ? 'ok' : outcome === 'loss' ? 'bad' : ''}`;
-      time.pause();
+      time.pause(); stage?.celebrate(outcome === 'win');
       const result = { ...scoreGame({ outcome, plies: chess.history().length, difficulty: ctx.difficulty, help }), timeMs: time.ms(), difficulty: ctx.difficulty };
       const finish = h('button', { class: 'btn primary', type: 'button', onclick: () => ctx.onFinish(result) }, 'Finish');
       const review = h('button', { class: 'btn', type: 'button', hidden: !analyst || chess.history().length < 2, onclick: () => { review.disabled = true; runReview(); } }, 'Review my game');
@@ -324,8 +316,8 @@ export function start(root, ctx) {
   }
 
   return {
-    pause() { time.pause(); card.style.visibility = 'hidden'; },
-    resume() { time.resume(); card.style.visibility = ''; },
+    pause() { time.pause(); root.style.visibility = 'hidden'; },
+    resume() { time.resume(); root.style.visibility = ''; },
     destroy() { destroyed = true; offProgress?.(); board?.destroy(); engine?.terminate(); analystRef.current?.terminate(); },
   };
 }

@@ -1,20 +1,26 @@
 import { meta, generate, move, turn, won, open } from './logic.js';
 import { puzzleGame } from '../_engine/puzzle.js';
-import { card, slot, dragging, SUITS } from '../_engine/cards.js';
+import { cardTable, CARD_H } from '../_engine/patience.js';
 import { h } from '../../../ui/dom.js';
 
 export { meta };
+const G = 1.16; const W = 6 * G + 1; const H = 6.1; const TOP = 1.68; const NAMES = ['spades', 'hearts', 'diamonds', 'clubs'];
+const rest = (s) => s.home.reduce((a, b) => a + b, 0);
+export function places(s, p) {
+  const deal = (act) => { const t = turn(s, p.by); if (t) act(t); }; const cards = []; const add = (c, x, y, up, more = {}) => cards.push({ c, x, y, z: cards.length, up, ...more });
+  s.stock.forEach((c, i) => add(c, Math.floor(i / 8) * 0.012, -Math.floor(i / 8) * 0.012, false, { on: 'stock' })); const fan = Math.min(3, p.by); s.waste.forEach((c, i) => { const k = Math.max(0, i - (s.waste.length - Math.min(fan, s.waste.length))); add(c, G + k * 0.28, 0, true, i === s.waste.length - 1 ? { from: 'w' } : {}); });
+  s.home.forEach((n, q) => { for (let r = 0; r < n; r++) add(r * 4 + q, (3 + q) * G, 0, true, r === n - 1 ? { from: `h${q}`, on: 'h' } : { on: 'h' }); });
+  const piles = [{ id: 'stock', x: 0, y: 0, text: s.stock.length ? '' : '↻', label: s.stock.length ? `Stock: turn ${p.by} ${p.by === 1 ? 'card' : 'cards'}` : 'Turn the waste over', tap: deal }, ...s.home.map((_, q) => ({ id: `h${q}`, x: (3 + q) * G, y: 0, suit: q, label: `Home of ${NAMES[q]}` }))];
+  s.cols.forEach((col, i) => { const room = H - TOP - CARD_H; let a = 0.13; let b = 0.36; const need = col.down.length * a + Math.max(0, col.up.length - 1) * b; if (need > room) { a *= room / need; b *= room / need; } col.down.forEach((c, k) => add(c, i * G, TOP + k * a, false, { on: `c${i}` })); col.up.forEach((c, k) => add(c, i * G, TOP + col.down.length * a + k * b, true, { from: `c${i}:${k}`, on: `c${i}` })); piles.push({ id: `c${i}`, x: i * G, y: TOP, h: Math.min(need, room) + CARD_H, label: `Column ${i + 1}, empty` }); });
+  return { cards, piles };
+}
+const go = (s, from, to) => move(s, from, to[0] === 'h' ? 'h' : to);
+export const take = (s, from) => (from === 'w' ? s.waste.slice(-1) : from[0] === 'h' ? [(s.home[from[1]] - 1) * 4 + Number(from[1])] : s.cols[from[1]].up.slice(Number(from.slice(3))));
+const auto = (s, from) => move(s, from, 'h') || s.cols.reduce((a, _, j) => a || move(s, from, `c${j}`), null);
+const allHome = (s) => { let t = s; for (let on = true; on;) { on = false; for (const f of ['w', ...t.cols.map((c, i) => `c${i}:${c.up.length - 1}`)]) { const n = f.endsWith('-1') ? null : move(t, f, 'h'); if (n) { t = n; on = true; break; } } } return t; };
 export const game = puzzleGame({
-  meta, make: generate, init: (p) => p.start, solved: (p, s) => won(s), par: () => 420,
-  note: (p, s) => `${s.home.reduce((a, b) => a + b, 0)} of 52 cards home · ${s.stock.length} in the stock.`,
-  draw(p, s, act, { redraw, done }) {
-    if (p.for !== s) { p.for = s; p.sel = null; } const go = (from, to) => { const t = move(s, from, to); p.sel = null; if (t) act(t); else redraw(); }; const home = (from) => { const t = move(s, from, 'h'); if (t) act(t); }; const deal = () => { if (!done) { p.sel = null; act(turn(s, p.by)); } };
-    const click = (from, to) => { if (done) return; if (p.sel === null) { if (from) { p.sel = from; redraw(); } return; } if (p.sel === from) { const t = move(s, from, 'h') || s.cols.reduce((a, _, j) => a || move(s, from, `c${j}`), null); p.sel = null; if (t) act(t); else redraw(); return; } const t = to && move(s, p.sel, to); p.sel = null; if (t) act(t); else { if (from) p.sel = from; redraw(); } };
-    const take = (from) => (from === 'w' ? s.waste.slice(-1) : from[0] === 'h' ? [(s.home[from[1]] - 1) * 4 + Number(from[1])] : s.cols[from[1]].up.slice(Number(from.slice(3)))); const longest = Math.max(...s.cols.map((c) => c.down.length * 0.45 + c.up.length)); const gap = Math.min(30, Math.floor(330 / Math.max(8, longest))); const small = Math.max(7, Math.round(gap * 0.45)); const shown = s.waste.slice(-Math.min(3, p.by));
-    const wrap = h('div', { class: 'cdeck' }, h('div', { class: 'cd-top' }, h('div', { class: 'cd-place' }, s.stock.length ? h('button', { type: 'button', 'data-k': 'stock', class: 'pcard down', 'aria-label': `Stock: turn ${p.by} ${p.by === 1 ? 'card' : 'cards'}`, onclick: deal }) : slot('↻', { k: 'stock', label: 'Turn the waste over', onclick: deal })), h('div', { class: 'cd-place cd-waste', 'data-drag': s.waste.length ? 'w' : null }, shown.map((c, i) => { const last = i === shown.length - 1; const el = card(c, { k: last ? 'w' : `w${i}`, sel: last && p.sel === 'w', onclick: last ? () => click('w', null) : null, onsend: last ? () => home('w') : null }); el.style.left = `${i * 22}px`; return el; })), h('span', { class: 'cd-gap' }), s.home.map((n, q) => h('div', { class: 'cd-place', 'data-pile': 'h', 'data-drag': n ? `h${q}` : null }, n ? card((n - 1) * 4 + q, { k: `h${q}`, sel: p.sel === `h${q}`, onclick: () => click(`h${q}`, 'h') }) : slot(SUITS[q], { k: `h${q}`, label: `home of ${['spades', 'hearts', 'diamonds', 'clubs'][q]}`, onclick: () => click(null, 'h') })))),
-      h('div', { class: 'cd-cols' }, s.cols.map((c, i) => h('div', { class: 'cd-col', 'data-pile': `c${i}`, style: { height: `${106 + c.down.length * small + Math.max(0, c.up.length - 1) * gap}px` } }, c.up.length ? [...c.down.map((x, k) => card(x, { y: k * small, down: true })), ...c.up.map((x, k) => { const el = card(x, { k: `c${i}:${k}`, y: c.down.length * small + k * gap, sel: p.sel === `c${i}:${k}`, onclick: () => click(`c${i}:${k}`, `c${i}`), onsend: () => home(`c${i}:${c.up.length - 1}`) }); el.dataset.drag = `c${i}:${k}`; return el; })] : slot('', { k: `c${i}`, label: `empty column ${i + 1}`, onclick: () => click(null, `c${i}`) })))));
-    return done ? wrap : dragging(wrap, { take, drop: (from, pile) => { if (pile) go(from, pile[0] === 'h' ? 'h' : pile); else redraw(); } });
-  },
-  extra(p, s, act) { if (won(s) || !open(s)) return null; const all = () => { let t = s; for (let go = true; go;) { go = false; for (const f of ['w', ...t.cols.map((c, i) => `c${i}:${c.up.length - 1}`)]) { const n = f.endsWith('-1') ? null : move(t, f, 'h'); if (n) { t = n; go = true; break; } } } return t; }; return h('button', { type: 'button', class: 'btn primary', onclick: () => act(all()) }, 'Finish: send everything home'); },
+  meta, make: generate, init: (p) => p.start, solved: (p, s) => won(s), par: () => 420, cls: 'ca-game', quiet: true, ending: 5200, sound: () => null, key: () => null,
+  hud: (p, s) => [['Home', `${rest(s)} of 52`], ['In the stock', s.stock.length]], note: () => 'Drag a card, or click it twice to send it off. A click on the stock turns cards.', mount: cardTable({ size: [W, H], places, take, move: go, auto, pace: 60, dealt: { x: 0, y: 0 }, order: (a, b, first) => (first ? a.y - b.y || a.x - b.x : a.c - b.c) }),
+  extra(p, s, act) { if (won(s) || !open(s)) return null; return h('button', { type: 'button', class: 'btn primary', onclick: () => act(allHome(s)) }, 'Send everything home'); },
 });
 export const start = game.start;

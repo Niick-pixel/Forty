@@ -4,7 +4,7 @@ import { byId, canGo, sameSkill } from '../games/registry.js';
 import { makeRng, randomSeed, formatSeedCode, parseSeedCode } from '../../../shared/rng.js';
 import { SKILL_LABELS } from '../../../shared/game-contract.js';
 import { state } from '../../state.js';
-import { sheet, pill, iconButton } from '../../ui/kit.js';
+import { sheet, pill, iconButton, choices } from '../../ui/kit.js';
 import { icon } from '../../ui/icons.js';
 import { lastPress, SOFT } from '../../ui/moves.js';
 import { putAway } from '../away.js';
@@ -14,6 +14,7 @@ import { roundLine } from '../../../shared/round-line.js';
 import { gameCover } from '../cover.js';
 import { createStage, tool } from '../stage/stage.js';
 import { still } from '../stage/pieces.js';
+import { FAMILIES, PART_OF } from '../../../shared/retired.js';
 import { hush, loudness, setLoudness, say, LEVELS } from '../stage/voice.js';
 
 const MARK = { off: 'eyeoff', soft: 'bell', full: 'bell' };
@@ -32,18 +33,23 @@ function soundButton() {
  * @returns {() => void} cleanup
  */
 export async function mountGame(el, opts) {
+  let stop = () => {}; let turn = 0; // another way to play the same game is another round of another id, on a new stage
+  const go = async (gameId, swapped) => { const n = ++turn; stop(true); const off = await mountOne(el, { ...opts, gameId, swapped, swap: opts.once || opts.onDone ? null : (id) => go(id, true) }); if (n === turn) stop = off; else off(true); };
+  await go(opts.gameId); return () => { turn++; stop(); };
+}
+async function mountOne(el, opts) {
   const entry = byId(opts.gameId);
   if (!entry) { el.append(h('p', {}, 'Unknown game.')); return () => {}; }
-  const { meta } = entry; const [low, high] = meta.difficultyRange; const from = lastPress();
-  let difficulty = opts.difficulty || await window.api.suggestDifficulty(meta.skills, meta.difficultyRange); difficulty = Math.min(high, Math.max(low, difficulty));
+  const { meta } = entry; const family = opts.swap ? FAMILIES[PART_OF[meta.id]] : null; const [low, high] = meta.difficultyRange; const from = lastPress();
+  let difficulty = (!opts.swapped && opts.difficulty) || await window.api.suggestDifficulty(meta.skills, meta.difficultyRange); difficulty = Math.min(high, Math.max(low, difficulty));
   let past = await window.api.gameRounds(meta.id).catch(() => null) || { rounds: 0, last: [], best: null, usualMs: null };
-  let seed = opts.seed || randomSeed(); let instance = null; let pausedByBlur = false; let phase = 'intro'; // intro | playing | paused | results
+  let seed = (!opts.swapped && opts.seed) || randomSeed(); let instance = null; let pausedByBlur = false; let phase = 'intro'; // intro | playing | paused | results
   let cleanups = []; let made = 0;
 
   const stage = createStage({ label: meta.name }); el.append(stage.el); el.classList.add('fills');
   const under = h('span', { class: 'label' }); const pauseBtn = h('button', { class: 'stg-pause', type: 'button', title: 'Pause (Esc)', 'aria-label': 'Pause', onclick: () => togglePause(), hidden: true }, icon('pause'));
-  fill(stage.strip.firstChild, opts.onDone ? null : iconButton('left', 'Back to all games', () => { location.hash = '#/gym/games'; }), h('div', {}, h('h1', {}, meta.name), under)); stage.strip.append(h('div', { class: 'stg-keys' }, soundButton(), pauseBtn));
-  const label = () => { under.textContent = opts.subtitle || `${levelName(difficulty)}, level ${difficulty}`; };
+  fill(stage.strip.firstChild, opts.onDone ? null : iconButton('left', 'Back to all games', () => { location.hash = '#/gym/games'; }), h('div', {}, h('h1', {}, family?.name || meta.name), under)); stage.strip.append(h('div', { class: 'stg-keys' }, soundButton(), pauseBtn));
+  const label = () => { under.textContent = opts.subtitle || `${family ? `${family.modes[meta.id]}. ` : ''}${levelName(difficulty)}, level ${difficulty}`; };
   const code = () => formatSeedCode({ gameId: meta.id, difficulty, seed });
 
   /** The round's code: copy it, or type one. The same code is always the same puzzle. */
@@ -62,10 +68,11 @@ export async function mountGame(el, opts) {
     const set = (d) => { difficulty = Math.min(high, Math.max(low, d)); label(); if (opts.once) return; name.textContent = `${levelName(difficulty)}`; bar.querySelectorAll('[role=radio]').forEach((b, i) => { b.setAttribute('aria-checked', String(low + i === difficulty)); b.tabIndex = low + i === difficulty ? 0 : -1; b.classList.toggle('in', low + i <= difficulty); b.setAttribute('aria-label', `${low + i}`); }); };
     const start = h('button', { class: 'btn primary big stg-go', type: 'button', onclick: play }, icon('play'), 'Start', h('kbd', {}, 'Enter')); const pic = gameCover(meta, true); const frame = h('div', { class: 'stg-cover' }, pic);
     stage.board.append(frame); const f = facts();
-    fill(stage.side, h('p', { class: 'stg-goal' }, meta.blurb), f.length ? h('dl', { class: 'stg-facts' }, f.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))) : null, past.last.length >= 3 ? rounds(past.last.slice(-10)) : null, bar, start, rules(!past.rounds),
+    const ways = family ? choices({ label: 'Way to play', options: Object.entries(family.modes), value: meta.id, onChange: (id) => { if (id !== meta.id) { say('tap'); opts.swap(id); } } }) : null;
+    fill(stage.side, ways, h('p', { class: 'stg-goal' }, meta.blurb), f.length ? h('dl', { class: 'stg-facts' }, f.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))) : null, past.last.length >= 3 ? rounds(past.last.slice(-10)) : null, bar, start, rules(!past.rounds),
       h('div', { class: 'stg-foot' }, pill('Puzzle code', seedSheet, { ic: 'copy' }), opts.once || opts.onDone || !canGo(meta.id) ? null : pill('Put away', async () => { if (await putAway(meta.id, true)) location.hash = '#/gym/games'; }, { ic: 'eyeoff', title: 'Out of the list, mixes and check-ins. Its rounds stay, and Games, Put away has it.' })));
     set(difficulty); start.focus({ preventScroll: true });
-    if (!still()) { if (from && !made) { const r = frame.getBoundingClientRect(); frame.animate([{ transform: `translate(${from.left + from.width / 2 - r.left - r.width / 2}px, ${from.top + from.height / 2 - r.top - r.height / 2}px) scale(${Math.max(0.1, Math.min(1, from.width / r.width))})`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: SOFT }); } [...stage.side.children].forEach((x, i) => x.animate([{ opacity: 0, translate: '18px 0' }, { opacity: 1, translate: '0 0' }], { duration: 300, delay: 40 + i * 35, easing: SOFT, fill: 'backwards' })); }
+    if (!still()) { if (from && !made && !opts.swapped) { const r = frame.getBoundingClientRect(); frame.animate([{ transform: `translate(${from.left + from.width / 2 - r.left - r.width / 2}px, ${from.top + from.height / 2 - r.top - r.height / 2}px) scale(${Math.max(0.1, Math.min(1, from.width / r.width))})`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: SOFT }); } [...stage.side.children].forEach((x, i) => x.animate([{ opacity: 0, translate: '18px 0' }, { opacity: 1, translate: '0 0' }], { duration: 300, delay: 40 + i * 35, easing: SOFT, fill: 'backwards' })); }
     made += 1;
   }
 
@@ -134,8 +141,8 @@ export async function mountGame(el, opts) {
   const offAlarm = window.api.onAlarmActive((on) => { if (on) onBlur(); }); // a medicine alarm doesn't take the focus, so it pauses the game by itself
   cleanups.push(() => document.removeEventListener('keydown', onKey), offBlur, offAlarm);
 
-  if (opts.autostart) play(); else intro();
-  return () => { phase = 'gone'; drop(); stage.stop(); cleanups.forEach((f) => f()); cleanups = []; clear(stage.el); };
+  if (opts.autostart && !opts.swapped) play(); else intro();
+  return (whole) => { phase = 'gone'; drop(); stage.stop(); cleanups.forEach((f) => f()); cleanups = []; clear(stage.el); if (whole) stage.el.remove(); };
 }
 
 export async function renderPlay(el, params) {

@@ -22,7 +22,7 @@ export function createStage({ label = '', before = null } = {}) {
   const hud = h('div', { class: 'stg-hud arc-hud' }); const note = h('div', { class: 'pz-note', 'aria-live': 'polite' }); const msg = h('div', { class: 'g-msg', 'aria-live': 'polite' });
   const status = h('div', { class: 'stg-status' }, note, msg); const tools = h('div', { class: 'stg-tools' }); const more = h('div', { class: 'stg-more' }); const left = h('aside', { class: 'stg-left' }, before, tools, more); const side = h('div', { class: 'stg-side' });
   const right = h('aside', { class: 'stg-right' }, side); const board = h('div', { class: 'stg-board' }); const room = h('div', { class: 'stg-room' }, board); const strip = h('header', { class: 'stg-top' }, h('div', { class: 'stg-name' }), status, hud);
-  const body = h('div', { class: 'stg-body' }, left, room, right); const el = h('div', { class: 'stg play-stage lg-card', 'aria-label': label || null, role: label ? 'region' : null }, strip, body);
+  const probe = h('i', { class: 'stg-probe', 'aria-hidden': 'true' }); const body = h('div', { class: 'stg-body' }, left, room, right, probe); const el = h('div', { class: 'stg play-stage lg-card', 'aria-label': label || null, role: label ? 'region' : null }, strip, body);
   let plan = null; let was = ''; let frame = 0; let fxs = null; let gone = false; let zoom = 0;
 
   /** Older games draw in fixed pixels: they are enlarged or made smaller until they fill the room. */
@@ -34,14 +34,20 @@ export function createStage({ label = '', before = null } = {}) {
     const cap = plan?.most ?? 2.1; let lo = 0.55; let hi = shrinkOnly ? zoom || cap : cap; if (fits(hi)) lo = hi; else for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m; }
     zoom = Math.floor(lo * 100) / 100; if (!fits(zoom) && zoom <= 0.56) board.classList.add('scrolls');
   }
+  /** A long picture on a tall screen would be a narrow band between the rails. There the rails go under it, and it gets the whole width. */
+  function lay() {
+    const ratio = plan?.cols ? null : plan?.ratio; let low = false;
+    if ((ratio || plan?.cols) && !el.classList.contains('wide')) { const W = body.clientWidth; const H = body.clientHeight; const css = getComputedStyle(body); const gap = parseFloat(css.columnGap) || 0; const rail = parseFloat(getComputedStyle(probe).width) || 210; const foot = parseFloat(getComputedStyle(probe).height) || 110; const size = (w, hh) => (ratio ? Math.min(w, hh * ratio) : cellFor({ w, h: hh - (plan.under || 0) }, plan.cols, plan.rows, plan)); low = size(W, H - foot - gap) > size(W - 2 * (rail + gap), H) * 1.18; }
+    el.classList.toggle('low', low);
+  }
   function measure() {
-    frame = 0; if (gone || !el.isConnected) return; const key = `${room.clientWidth}x${room.clientHeight}`;
+    frame = 0; if (gone || !el.isConnected) return; lay(); const key = `${room.clientWidth}x${room.clientHeight}`;
     if (plan?.cols) { if (key !== was) { const c = cellFor({ w: room.clientWidth, h: room.clientHeight - (plan.under || 0) }, plan.cols, plan.rows, plan); room.style.setProperty('--cell', `${c}px`); plan.size?.(c); } }
     else if (!plan?.own) scale(key === was);
     was = key;
   }
   const later = () => { frame ||= requestAnimationFrame(measure); };
-  const sizes = new ResizeObserver(later); sizes.observe(room);
+  const sizes = new ResizeObserver(later); sizes.observe(room); sizes.observe(body);
   let tall = 0; const changes = new MutationObserver((list) => {
     for (const m of list) if (m.type === 'attributes' && m.attributeName === 'class' && m.target.matches?.('.g-msg') && !m.target.closest('.stg-status')) { const c = m.target.classList; if (c.contains('ok') && !/\bok\b/.test(m.oldValue || '')) say('bead', { note: 2 }); else if (c.contains('bad') && !/\bbad\b/.test(m.oldValue || '')) say('no'); }
     if (plan?.cols || plan?.own) return; const root = board.firstElementChild; const now = root ? root.scrollHeight : 0; if (Math.abs(now - tall) > 3) { tall = now; later(); }
@@ -56,7 +62,7 @@ export function createStage({ label = '', before = null } = {}) {
     el, room, board, left, right, side, tools, more, hud, note, msg, strip,
     grid(cols, rows, o = {}) { unscale(); plan = { cols, rows, voiced: true, ...o }; was = ''; el.classList.add('cells'); measure(); return api; },
     /** This game sizes itself (a canvas, a frame): it only wants to know the room. */
-    own(o = {}) { unscale(); plan = { own: true, voiced: true, ...o }; el.classList.add('own'); return api; },
+    own(o = {}) { unscale(); plan = { own: true, voiced: true, ...o }; el.classList.add('own'); later(); return api; },
     /** It may be enlarged this much and no more: for text. */
     most(z) { plan = { ...plan, most: z }; later(); return api; },
     wide() { el.classList.add('wide'); was = ''; later(); return api; },
@@ -70,7 +76,7 @@ export function createStage({ label = '', before = null } = {}) {
       if (cells.length) { const o = (from || cells[0]).getBoundingClientRect(); const c = api.cell; for (const x of cells) { const r = x.getBoundingClientRect(); const d = Math.hypot(r.x - o.x, r.y - o.y) / c; x.animate([{ transform: 'none' }, { transform: 'translateY(-8px) scale(1.04)' }, { transform: 'none' }], { duration: 260, delay: 120 + d * 26, easing: 'ease-in-out' }); } }
       const css = getComputedStyle(document.body); api.fx.confetti(colors || [css.getPropertyValue('--accent').trim() || '#8af', '#f4b740', '#5fc29b', '#e8746a', '#7aa7ff'], 110);
     },
-    clear() { plan = null; was = ''; zoom = 0; tall = 0; fxs?.stop(); fxs = null; el.classList.remove('cells', 'own', 'wide'); board.className = 'stg-board'; board.replaceChildren(); for (const x of [tools, more, hud, note, msg, side]) x.replaceChildren(); msg.className = 'g-msg'; room.style.removeProperty('--cell'); },
+    clear() { plan = null; was = ''; zoom = 0; tall = 0; fxs?.stop(); fxs = null; el.classList.remove('cells', 'own', 'wide', 'low'); board.className = 'stg-board'; board.replaceChildren(); for (const x of [tools, more, hud, note, msg, side]) x.replaceChildren(); msg.className = 'g-msg'; room.style.removeProperty('--cell'); },
     freeze(on) { for (const a of room.getAnimations({ subtree: true })) { if (on) a.pause(); else if (a.playState === 'paused') a.play(); } if (on) fxs?.pause(); else fxs?.resume(); },
     stop() { gone = true; cancelAnimationFrame(frame); sizes.disconnect(); changes.disconnect(); fxs?.stop(); }, later,
   };

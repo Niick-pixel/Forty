@@ -10,18 +10,18 @@ import storeModule from '../src/main/core/store.js';
 const metas = GAMES.map((g) => g.meta);
 
 test('every game has a mood and a length, and every filter finds something', () => {
-  assert.equal(metas.length, 137);
+  assert.equal(metas.length, 110);
   for (const m of metas) { assert.ok(moodsOf(m).length, `${m.id} has no mood`); assert.ok(lengthOf(m)); }
   for (const [mood] of MOODS) assert.ok(metas.filter((m) => matches(m, { mood })).length >= 5, mood);
   for (const [length] of LENGTHS) assert.ok(metas.some((m) => matches(m, { length })), length);
   for (const skill of SKILLS) assert.ok(metas.some((m) => matches(m, { skill })), skill);
-  assert.equal(metas.filter((m) => matches(m)).length, 137, 'no filter hides nothing');
+  assert.equal(metas.filter((m) => matches(m)).length, 110, 'no filter hides nothing');
 });
 
 test('filters add up', () => {
   const got = metas.filter((m) => matches(m, { skill: 'logic', length: 'long', mood: 'calm', q: 'sudoku' }));
   assert.ok(got.length && got.every((m) => m.skills.includes('logic') && lengthOf(m) === 'long'));
-  assert.deepEqual(metas.filter((m) => matches(m, { favourites: new Set(['nim']) })).map((m) => m.id), ['nim']);
+  assert.deepEqual(metas.filter((m) => matches(m, { favourites: new Set(['hex']) })).map((m) => m.id), ['hex']);
   assert.equal(metas.filter((m) => matches(m, { favourites: new Set() })).length, 0);
 });
 

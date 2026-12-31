@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL, BASE, BEFORE, GAMES, byId, canGo, choose } from '../src/renderer/gym/games/registry.js';
-import { RETIRED } from '../src/shared/retired.js';
+import { RETIRED, FAMILIES, PART_OF } from '../src/shared/retired.js';
+import { matches } from '../src/shared/browse.js';
 import { BORDERS } from '../src/renderer/gym/games/_data/borders.js';
 import { makeRng } from '../src/shared/rng.js';
 import { estimateSec } from '../src/shared/mix-plan.js';
@@ -59,15 +60,20 @@ test('rail yard: set right, every train arrives; short orders: remembered right,
   const k = G['short-orders']; const o = k.make(makeRng('k'), 7); for (let i = 0; i < 9000 && !k.over(o); i++) { k.tick(o, 0.1); const g = o.seats[o.at]; if (g && g.show <= 0 && i % 6 === 0) { if (o.plate.length < g.order.length) k.add(o, g.order[o.plate.length]); else k.serve(o); } } assert.equal(o.tips, o.guests);
 });
 
-test('putting games away: 53 of the old ones, nothing forgotten, and your choice counts', () => {
-  assert.equal(Object.keys(RETIRED).length, 53); for (const id of Object.keys(RETIRED)) { assert.ok(byId(id), id); assert.ok(BEFORE.some((g) => g.meta.id === id), id); } assert.equal(BEFORE.length, 176); assert.equal(ALL.length, 190); assert.equal(BASE.length, 137);
+test('putting games away: 80 of the old ones, nothing forgotten, and your choice counts', () => {
+  assert.equal(Object.keys(RETIRED).length, 80); for (const id of Object.keys(RETIRED)) { assert.ok(byId(id), id); assert.ok(BEFORE.some((g) => g.meta.id === id), id); } assert.equal(BEFORE.length, 176); assert.equal(ALL.length, 190); assert.equal(BASE.length, 110);
   for (const s of SKILLS) assert.ok(BASE.filter((g) => g.meta.skills[0] === s).length >= 5, s);
-  choose({ gamesBack: ['stroop'], gamesAway: ['nim', 'riddles'] }); assert.ok(GAMES.includes(byId('stroop'))); assert.ok(!GAMES.includes(byId('nim'))); assert.equal(GAMES.length, 137); assert.equal(canGo('explain-back'), false); assert.equal(canGo('set-game'), true); assert.equal(BASE.length, 137, 'the daily five doesn’t change with it');
+  choose({ gamesBack: ['stroop'], gamesAway: ['hex', 'riddles'] }); assert.ok(GAMES.includes(byId('stroop'))); assert.ok(!GAMES.includes(byId('hex'))); assert.equal(GAMES.length, 110); assert.equal(canGo('explain-back'), false); assert.equal(canGo('set-game'), true); assert.equal(BASE.length, 110, 'the daily five doesn’t change with it');
   choose({}); assert.deepEqual(GAMES, BASE); const s = new storeModule.Store(null); assert.deepEqual(s.get().gamesBack, []); assert.deepEqual(s.set({ gamesAway: ['nim', '<b>', 'nim'] }).gamesAway, ['nim']);
+});
+
+test('one game, several ways to play it: every way opens, only the first is in the list', () => {
+  for (const [id, f] of Object.entries(FAMILIES)) { assert.ok(BASE.includes(byId(id)), id); assert.equal(Object.keys(f.modes)[0], id); assert.equal(byId(id).meta.name, f.name); for (const m of Object.keys(f.modes)) { assert.ok(byId(m), m); assert.equal(PART_OF[m], id); if (m !== id) assert.ok(!BASE.includes(byId(m)), m); } }
+  assert.ok(matches(byId('sudoku').meta, { q: 'killer' }), 'a way to play is found by its name');
 });
 
 test('what you finished before stays: path levels, and a list you had completed', () => {
   const now = BASE.map((g) => g.meta); const before = BEFORE.map((g) => g.meta); const rounds = levelsOf('attention', before)[0].slice(0, 3).map((id) => ({ gameId: id, difficulty: 1, performance: 0.9, at: 1 })); assert.equal(pathOf('attention', before, rounds).level, 1); assert.equal(pathOf('attention', now, rounds, before).level >= 1, true);
-  const all = shelf({ rounds: BASE.map((g, i) => ({ gameId: g.meta.id, skills: g.meta.skills, at: i + 1, performance: 1, accuracy: 1, difficulty: 1, timeMs: 1 })), games: BASE.map((g) => g.meta.id) }).find((a) => a.id === 'gall'); assert.equal(all.done, true); assert.equal(all.at, 137);
+  const all = shelf({ rounds: BASE.map((g, i) => ({ gameId: g.meta.id, skills: g.meta.skills, at: i + 1, performance: 1, accuracy: 1, difficulty: 1, timeMs: 1 })), games: BASE.map((g) => g.meta.id) }).find((a) => a.id === 'gall'); assert.equal(all.done, true); assert.equal(all.at, 110);
   assert.equal(new Set(fiveFor('2026-12-31', now).map((x) => byId(x.gameId).meta.skills[0])).size, 5);
 });

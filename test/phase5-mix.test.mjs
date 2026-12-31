@@ -63,7 +63,7 @@ test('mix: weaker skills are favoured and recent games avoided', () => {
   const fresh = gameWeight(byId['set-game'], { ratings: {}, recent: [], now });
   const played = gameWeight(byId['set-game'], { ratings: {}, recent: [{ gameId: 'set-game', at: now - 3600e3 }], now });
   assert.ok(played < fresh / 5);
-  const tatham = gameWeight(byId['tatham-solo'], { ratings: {}, recent: [], now });
+  const tatham = gameWeight(byId['tatham-loopy'], { ratings: {}, recent: [], now });
   assert.ok(tatham < gameWeight(byId.zebra, { ratings: {}, recent: [], now }) / 5);
 });
 

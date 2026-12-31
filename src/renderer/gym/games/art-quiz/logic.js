@@ -2,7 +2,7 @@
 // it made, and (higher up) who made it? Pictures are saved as you play, so later rounds work offline.
 export const meta = {
   id: 'art-quiz',
-  name: 'Art through time',
+  name: 'Pictures',
   blurb: 'A real artwork from The Met or the Art Institute of Chicago: when was it made, and by whom?',
   howTo: ['Look closely: style, materials, clothing, technique.', 'Pick the era (or the artist). Number keys work.'],
   skills: ['knowledge'],

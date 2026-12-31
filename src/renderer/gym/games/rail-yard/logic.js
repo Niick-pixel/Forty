@@ -18,7 +18,7 @@ export const key = (s, k) => { const n = s.nodes.find((x) => x.key === Number(k)
 /** The way between two points: straight out, a slope, straight in. */
 export const track = (a, b) => { const m = Math.min(46, (b.x - a.x) / 3); return [[a.x, a.y], [a.x + 12, a.y], [a.x + 12 + m, b.y], [b.x, b.y]]; };
 export function along(line, dist) { for (let i = 1; i < line.length; i++) { const [x, y] = line[i - 1]; const [u, v] = line[i]; const len = Math.hypot(u - x, v - y); if (dist <= len) return { x: x + ((u - x) * dist) / len, y: y + ((v - y) * dist) / len, a: Math.atan2(v - y, u - x) }; dist -= len; } return null; }
-const way = (s, t) => (t.at < 0 ? [[-30, s.nodes[0].y], [s.nodes[0].x, s.nodes[0].y]] : track(s.nodes[t.at], s.nodes[t.to]));
+export const way = (s, t) => (t.at < 0 ? [[-30, s.nodes[0].y], [s.nodes[0].x, s.nodes[0].y]] : track(s.nodes[t.at], s.nodes[t.to]));
 export const place = (s, t) => along(way(s, t), t.go);
 export function tick(s, dt) {
   if (over(s)) return; s.t += dt; s.wait -= dt; if (s.wait <= 0 && s.sent < s.trains) { s.on.push({ c: s.list[s.sent], at: -1, to: 0, go: 0 }); s.sent++; s.wait = Math.max(1.5, s.gap * (1 - 0.45 * (s.sent / s.trains))); }

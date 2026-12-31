@@ -1,152 +1,52 @@
 import { meta, N, EXIT_ROW, generate, fromPack, isSolved, scoreRound } from './logic.js';
-import { h, fill } from '../../../ui/dom.js';
-import { clock, loadPack } from '../_engine/common.js';
+import { h } from '../../../ui/dom.js';
+import { clock, loadPack, waits } from '../_engine/common.js';
+import { svg } from '../_engine/draw.js';
+import { places, showHud, tool } from '../../stage/stage.js';
+import { layer, refuse, still } from '../../stage/pieces.js';
 
 export { meta };
 
-const CELL = 64;
+const PAINT = ['#d9433b', '#3f7fd0', '#4f9d69', '#e2a33a', '#8d6bc4', '#4cb3b8', '#e07f4f', '#7d8aa0', '#d678a4', '#a3b545', '#54688f', '#c9b18a', '#6fb1e0', '#b0624f', '#5d8f86', '#9c7bd6'];
+const WHAT = ['Red car', 'Taxi', 'Van', 'Car', 'Estate car', 'Lorry', 'Bus'];
+/** A vehicle seen from above, nose to the right: 100 long for every field, 100 wide. */
+function vehicle(i, len, wide) {
+  const L = len * 100; const c = i === 0 ? PAINT[0] : PAINT[1 + ((i - 1) % (PAINT.length - 1))]; const kind = i === 0 ? 0 : len === 3 ? 5 + (i % 2) : 1 + ((i * 7) % 4); const body = kind === 1 ? '#f2c230' : c; const glass = '#26324a'; const x0 = 9; const x1 = L - 9;
+  const base = [['rect', { x: x0 + 3, y: 17, width: x1 - x0 - 6, height: 72, rx: 14, fill: 'rgb(0 0 0 / .3)' }], ...[[x0 + 18, 10], [x0 + 18, 82], [x1 - 40, 10], [x1 - 40, 82]].map(([x, y]) => ['rect', { x, y, width: 24, height: 8, rx: 3, fill: '#171a22' }]), ['rect', { x: x0, y: 13, width: x1 - x0, height: 74, rx: kind === 5 || kind === 6 ? 9 : 20, fill: body }], ['rect', { x: x0 + 4, y: 16, width: x1 - x0 - 8, height: 14, rx: 7, fill: 'rgb(255 255 255 / .26)' }]];
+  const lamps = [['rect', { x: x1 - 6, y: 20, width: 6, height: 15, rx: 3, fill: '#fff4c2', class: 'rh-lamp' }], ['rect', { x: x1 - 6, y: 65, width: 6, height: 15, rx: 3, fill: '#fff4c2', class: 'rh-lamp' }], ['rect', { x: x0, y: 20, width: 5, height: 14, rx: 2, fill: '#ff6a5a' }], ['rect', { x: x0, y: 66, width: 5, height: 14, rx: 2, fill: '#ff6a5a' }]];
+  const beam = i === 0 ? [['path', { d: `M${x1} 22L${x1 + 150} -14V60L${x1} 36ZM${x1} 64L${x1 + 150} 40V114L${x1} 78Z`, fill: '#fff2b0', class: 'rh-beam' }]] : [];
+  const top = kind === 5 ? [['rect', { x: x0 + 3, y: 10, width: L * 0.66, height: 80, rx: 5, fill: '#eef0f4' }], ...[0.2, 0.4, 0.6].map((k) => ['path', { d: `M${x0 + 3 + L * 0.66 * k * 1.25} 12V88`, stroke: 'rgb(0 0 0 / .13)', 'stroke-width': 2 }]), ['rect', { x: L * 0.79, y: 18, width: 17, height: 64, rx: 7, fill: glass }]]
+    : kind === 6 ? [['rect', { x: x0 + 14, y: 22, width: L - 62, height: 56, rx: 6, fill: 'rgb(255 255 255 / .2)' }], ...[0.18, 0.42, 0.66].map((k) => ['rect', { x: L * k, y: 34, width: 40, height: 32, rx: 5, fill: 'rgb(0 0 0 / .16)' }]), ['rect', { x: x1 - 24, y: 19, width: 13, height: 62, rx: 6, fill: glass }]]
+      : [['path', { d: `M${L * 0.64} 21Q${L * 0.76} 50 ${L * 0.64} 79L${L * 0.54} 72V28Z`, fill: glass }], ['path', { d: `M${L * 0.2} 24Q${L * 0.15} 50 ${L * 0.2} 76L${L * 0.28} 70V30Z`, fill: glass }], ['path', { d: `M${L * 0.29} 22H${L * 0.55}L${L * 0.51} 27H${L * 0.31}ZM${L * 0.29} 78H${L * 0.55}L${L * 0.51} 73H${L * 0.31}Z`, fill: glass }], ['rect', { x: L * 0.29, y: 29, width: L * 0.24, height: 42, rx: 8, fill: `color-mix(in srgb, ${body} 82%, #fff)` }], ...(kind === 1 ? [['rect', { x: L * 0.36, y: 36, width: 17, height: 28, rx: 4, fill: '#1c2029' }], ['path', { d: `M${L * 0.72} 28H${L * 0.8}M${L * 0.72} 72H${L * 0.8}`, stroke: '#1c2029', 'stroke-width': 5, 'stroke-dasharray': '5 5' }]] : kind === 2 ? [['path', { d: `M${L * 0.32} 38H${L * 0.5}M${L * 0.32} 50H${L * 0.5}M${L * 0.32} 62H${L * 0.5}`, stroke: 'rgb(0 0 0 / .28)', 'stroke-width': 4 }]] : i === 0 ? [['path', { d: `M${x0 + 4} 44H${x1 - 4}V56H${x0 + 4}Z`, fill: 'rgb(255 255 255 / .8)', 'mix-blend-mode': 'normal' }]] : [])];
+  const pic = svg([L, 100], i === 0 ? [...beam, ...base, top.at(-1), ...top.slice(0, -1), ...lamps] : [...base, ...top, ...lamps], '', { 'aria-hidden': 'true', width: null, height: null, class: `rh-pic${wide ? '' : ' tall'}`, overflow: 'visible' }); return { pic, name: WHAT[kind] };
+}
 
 export function start(root, ctx) {
-  const time = clock();
-  let destroyed = false;
-  let handlers = null;
-  const holder = h('div', { class: 'g-center' }, h('p', { class: 'muted' }, 'Setting up the traffic…'));
-  root.append(holder);
-
-  loadPack('rush-hour')
-    .then((pack) => fromPack(ctx.rng, ctx.difficulty, pack))
-    .catch(() => null)
-    .then((p) => {
-      if (destroyed) return;
-      const puzzle = p || generate(ctx.rng, ctx.difficulty);
-      handlers = play(puzzle);
-    });
+  const time = clock(); const wait = waits(); let destroyed = false; let handlers = null; const at = places(root, ctx, 'rh-root'); const { s: stage, sound, msg, note } = at; msg.textContent = 'Setting up the traffic…';
+  loadPack('rush-hour').then((pack) => fromPack(ctx.rng, ctx.difficulty, pack)).catch(() => null).then((p) => { if (destroyed) return; handlers = play(p || generate(ctx.rng, ctx.difficulty)); });
 
   function play({ vehicles, start: st0, optimal }) {
-    const st = st0.slice();
-    let moves = 0;
-    let lastMoved = -1;
-    let selected = 0;
-    let done = false;
-
-    const tally = h('div', { class: 'muted small', 'aria-live': 'polite' });
-    const board = h('div', { class: 'rh-board', style: { width: `${N * CELL}px`, height: `${N * CELL}px` } },
-      h('div', { class: 'rh-exit', style: { top: `${EXIT_ROW * CELL}px`, height: `${CELL}px` }, 'aria-hidden': 'true' }, '→'));
-    const els = vehicles.map((v, i) => {
-      const el = h('button', {
-        class: `rh-car${i === 0 ? ' red' : ''}${v.len === 3 ? ' truck' : ''}`,
-        type: 'button',
-        'aria-label': i === 0 ? 'Red car' : `${v.len === 3 ? 'Lorry' : 'Car'} ${i}, moves ${v.h ? 'left and right' : 'up and down'}`,
-        style: { width: `${(v.h ? v.len : 1) * CELL - 8}px`, height: `${(v.h ? 1 : v.len) * CELL - 8}px` },
-        onfocus: () => select(i),
-      });
-      el.addEventListener('pointerdown', (e) => drag(e, i));
-      board.append(el);
-      return el;
-    });
-    fill(holder, tally, board, h('p', { class: 'muted small' }, `Best possible: ${optimal} moves. Drag, or select a vehicle and use the arrow keys.`));
-
-    const place = (i) => {
-      const v = vehicles[i];
-      const r = v.h ? v.fixed : st[i];
-      const c = v.h ? st[i] : v.fixed;
-      els[i].style.transform = `translate(${c * CELL + 4}px, ${r * CELL + 4}px)`;
-    };
-    vehicles.forEach((_, i) => place(i));
-    const update = () => { tally.textContent = `Moves: ${moves}`; };
-    update();
-
-    function select(i) {
-      els[selected].classList.remove('selected');
-      selected = i;
-      els[i].classList.add('selected');
-    }
-
+    let st = st0.slice(); let moves = 0; let lastMoved = -1; let selected = 0; let done = false; const past = []; msg.textContent = ''; note.textContent = 'Drag the cars. The red one has to reach the gate.';
+    const lot = layer(N, N, 'rh-lot'); const gate = h('div', { class: 'rh-gate', 'aria-hidden': 'true', style: { '--row': EXIT_ROW } }, h('i')); const board = h('div', { class: 'rh-yard' }, h('div', { class: 'rh-road', 'aria-hidden': 'true', style: { '--row': EXIT_ROW } }), lot, gate); at.board.append(board); stage?.grid(N + 1.5, N, { cap: 176, frame: 30 });
+    const els = vehicles.map((v, i) => { const { pic, name } = vehicle(i, v.len, v.h); const el = h('button', { class: `rh-v${i === 0 ? ' mine' : ''}`, type: 'button', style: { width: `calc(var(--cell, 64px) * ${v.h ? v.len : 1})`, height: `calc(var(--cell, 64px) * ${v.h ? 1 : v.len})`, '--len': v.len }, 'aria-label': `${name}${i ? ` ${i}` : ''}, moves ${v.h ? 'left and right' : 'up and down'}`, onfocus: () => select(i) }, pic); el.addEventListener('pointerdown', (e) => drag(e, i)); lot.append(el); return el; });
+    const xy = (i, p = st[i]) => (vehicles[i].h ? [p, vehicles[i].fixed] : [vehicles[i].fixed, p]); const place = (i, p) => { const [x, y] = xy(i, p); els[i].style.translate = `calc(${x} * var(--cell, 64px)) calc(${y} * var(--cell, 64px))`; }; vehicles.forEach((_, i) => place(i));
+    const mk = (name, label, fn) => (stage ? tool(name, label, fn) : h('button', { type: 'button', class: 'btn small', onclick: fn }, label)); const undoBtn = mk('undo', 'Undo', () => { const b = past.pop(); if (!b || done) return; ({ st, moves, lastMoved } = b); st = st.slice(); vehicles.forEach((_, i) => place(i)); sound('slide'); update(); }); const again = mk('refresh', 'Start over', () => { if (done || !past.length) return; st = st0.slice(); moves = 0; lastMoved = -1; past.length = 0; vehicles.forEach((_, i) => place(i)); sound('slide'); update(); });
+    const quit = mk('flag', 'Give up', () => { if (done || ctx.hints.lockedFor() > 0) return; done = true; time.pause(); msg.textContent = 'Not this time.'; stage?.celebrate(false); update(); wait.after(1400, () => ctx.onFinish({ score: 0, accuracy: 0, performance: 0, timeMs: time.ms(), difficulty: ctx.difficulty })); }); at.tools.append(undoBtn, again, quit); const lock = setInterval(() => { const left = Math.ceil(ctx.hints.lockedFor() / 1000); quit.disabled = done || left > 0; (quit.querySelector('span') || quit).textContent = left > 0 ? `Give up (${left}s)` : 'Give up'; }, 250);
+    function update() { showHud(at.hud, [['Moves', moves], ['Fewest', optimal]]); undoBtn.disabled = again.disabled = done || !past.length; } update();
+    function select(i) { els[selected].classList.remove('selected'); selected = i; els[i].classList.add('selected'); }
     /** How far vehicle i can slide from its current position: [min, max] positions. */
-    function range(i) {
-      const v = vehicles[i];
-      const occupied = new Set();
-      vehicles.forEach((w, j) => {
-        if (j === i) return;
-        for (let k = 0; k < w.len; k++) occupied.add(w.h ? `${w.fixed},${st[j] + k}` : `${st[j] + k},${w.fixed}`);
-      });
-      const free = (p) => !occupied.has(v.h ? `${v.fixed},${p}` : `${p},${v.fixed}`);
-      let lo = st[i], hi = st[i];
-      while (lo - 1 >= 0 && free(lo - 1)) lo--;
-      while (hi + v.len < N && free(hi + v.len)) hi++;
-      return [lo, hi];
-    }
-
-    function commit(i, pos) {
-      if (pos === st[i] || done) return;
-      st[i] = pos;
-      if (i !== lastMoved) moves += 1; // sliding the same vehicle again continues the same move
-      lastMoved = i;
-      place(i);
-      update();
-      if (isSolved(st)) finish();
-    }
-
+    function range(i) { const v = vehicles[i]; const taken = new Set(); vehicles.forEach((w, j) => { if (j !== i) for (let k = 0; k < w.len; k++) taken.add(w.h ? `${w.fixed},${st[j] + k}` : `${st[j] + k},${w.fixed}`); }); const free = (p) => !taken.has(v.h ? `${v.fixed},${p}` : `${p},${v.fixed}`); let lo = st[i]; let hi = st[i]; while (lo - 1 >= 0 && free(lo - 1)) lo--; while (hi + v.len < N && free(hi + v.len)) hi++; return [lo, hi]; }
+    function commit(i, pos) { if (pos === st[i] || done) return; past.push({ st: st.slice(), moves, lastMoved }); st = st.slice(); st[i] = pos; if (i !== lastMoved) moves += 1; lastMoved = i; place(i); update(); if (isSolved(st)) finish(); } // sliding the same vehicle again continues the same move
     function drag(e, i) {
-      if (done) return;
-      select(i);
-      e.preventDefault();
-      const v = vehicles[i];
-      const [lo, hi] = range(i);
-      const origin = v.h ? e.clientX : e.clientY;
-      const startPos = st[i];
-      const el = els[i];
-      el.setPointerCapture(e.pointerId);
-      el.classList.add('dragging');
-      const moveTo = (ev) => {
-        const delta = ((v.h ? ev.clientX : ev.clientY) - origin) / CELL;
-        const p = Math.min(hi, Math.max(lo, startPos + delta));
-        const r = v.h ? v.fixed : p;
-        const c = v.h ? p : v.fixed;
-        el.style.transform = `translate(${c * CELL + 4}px, ${r * CELL + 4}px)`;
-        return Math.round(p);
-      };
-      const up = (ev) => {
-        el.removeEventListener('pointermove', moveTo);
-        el.removeEventListener('pointerup', up);
-        el.removeEventListener('pointercancel', up);
-        el.classList.remove('dragging');
-        const p = moveTo(ev);
-        place(i);
-        commit(i, p);
-        place(i);
-      };
-      el.addEventListener('pointermove', moveTo);
-      el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', up);
+      if (done || e.button) return; select(i); const v = vehicles[i]; const [lo, hi] = range(i); const cell = lot.clientWidth / N; const origin = v.h ? e.clientX : e.clientY; const from = st[i]; const el = els[i]; let p = from; let bumped = false; el.setPointerCapture(e.pointerId); el.classList.add('dragging');
+      const moveTo = (ev) => { const want = from + ((v.h ? ev.clientX : ev.clientY) - origin) / cell; p = Math.min(hi, Math.max(lo, want)); const hit = want < lo - 0.05 || want > hi + 0.05; if (hit && !bumped) { sound('wood', { at: el }); if (!still()) el.animate([{ scale: '1' }, { scale: v.h ? '.975 1.02' : '1.02 .975' }, { scale: '1' }], { duration: 150 }); } bumped = hit; place(i, p); };
+      const up = () => { el.removeEventListener('pointermove', moveTo); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.classList.remove('dragging'); const to = Math.round(p); if (to !== st[i]) { sound('slide', { at: el }); commit(i, to); } else place(i); };
+      el.addEventListener('pointermove', moveTo); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     }
-
-    function onKey(e) {
-      if (done) return;
-      const v = vehicles[selected];
-      const dir = v.h ? { ArrowLeft: -1, ArrowRight: 1 }[e.key] : { ArrowUp: -1, ArrowDown: 1 }[e.key];
-      if (!dir) return;
-      e.preventDefault();
-      const [lo, hi] = range(selected);
-      commit(selected, Math.min(hi, Math.max(lo, st[selected] + dir)));
-    }
-    document.addEventListener('keydown', onKey);
-    els[0].focus();
-
-    function finish() {
-      done = true;
-      time.pause();
-      els[0].classList.add('leaving');
-      tally.textContent = `Out in ${moves} moves (best possible ${optimal}).`;
-      setTimeout(() => ctx.onFinish({ ...scoreRound({ moves, optimal, difficulty: ctx.difficulty }), timeMs: time.ms(), difficulty: ctx.difficulty }), 1000);
-    }
-
-    return { board, destroy: () => { done = true; document.removeEventListener('keydown', onKey); } };
+    function onKey(e) { if (done || e.target.closest?.('dialog')) return; if (e.ctrlKey && e.key.toLowerCase() === 'z') { undoBtn.click(); return; } const v = vehicles[selected]; const dir = v.h ? { ArrowLeft: -1, ArrowRight: 1 }[e.key] : { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!dir) return; e.preventDefault(); const [lo, hi] = range(selected); const to = Math.min(hi, Math.max(lo, st[selected] + dir)); if (to === st[selected]) { refuse(els[selected].firstChild); sound('wood'); } else { sound('slide'); commit(selected, to); } }
+    document.addEventListener('keydown', onKey); els[0].focus({ preventScroll: true });
+    function finish() { done = true; time.pause(); update(); msg.textContent = moves === optimal ? `Out in ${moves} moves. It can’t be done in fewer.` : `Out in ${moves} moves. The fewest is ${optimal}.`; msg.className = 'g-msg ok'; gate.classList.add('open'); els[0].classList.add('lights'); sound('note', { note: 2 }); wait.after(still() ? 0 : 380, () => { els[0].classList.add('away'); els[0].style.translate = `calc(${N + 0.1} * var(--cell, 64px)) calc(${EXIT_ROW} * var(--cell, 64px))`; stage?.celebrate(true, { colors: PAINT.slice(0, 6) }); }); wait.after(2500, () => ctx.onFinish({ ...scoreRound({ moves, optimal, difficulty: ctx.difficulty }), timeMs: time.ms(), difficulty: ctx.difficulty })); }
+    return { destroy: () => { done = true; clearInterval(lock); document.removeEventListener('keydown', onKey); } };
   }
-
-  return {
-    pause() { time.pause(); holder.style.visibility = 'hidden'; },
-    resume() { time.resume(); holder.style.visibility = ''; },
-    destroy() { destroyed = true; handlers?.destroy(); },
-  };
+  return { pause() { time.pause(); wait.pause(); root.style.visibility = 'hidden'; }, resume() { time.resume(); wait.resume(); root.style.visibility = ''; }, destroy() { destroyed = true; wait.clear(); handlers?.destroy(); } };
 }

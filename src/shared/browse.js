@@ -1,6 +1,7 @@
 // Finding a game: by skill, by how long it takes, and by what you're in the mood for.
 // Pure: test/gym-browse.test.mjs checks that every game can be found each way.
 import { estimateSec } from './mix-plan.js';
+import { FAMILIES } from './retired.js';
 
 export const LENGTHS = [['quick', 'Under 2 min', 0, 120], ['medium', '2 to 5 min', 120, 300], ['long', 'Over 5 min', 300, Infinity]];
 export const MOODS = [
@@ -28,7 +29,7 @@ export function matches(meta, { q = '', skill = '', length = '', mood = '', favo
   if (length && lengthOf(meta) !== length) return false;
   if (mood && !moodsOf(meta).includes(mood)) return false;
   if (favourites && !favourites.has(meta.id)) return false;
-  const text = `${meta.name} ${meta.blurb} ${meta.skills.join(' ')}`.toLowerCase();
+  const text = `${meta.name} ${meta.blurb} ${meta.skills.join(' ')} ${Object.values(FAMILIES[meta.id]?.modes || {}).join(' ')}`.toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => text.includes(w));
 }
 

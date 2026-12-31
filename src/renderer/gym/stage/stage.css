@@ -16,6 +16,8 @@
 .stg[data-phase="intro"] .stg-body { grid-template-columns: 0 minmax(0, 1fr) clamp(330px, 24vw, 560px); } .stg[data-phase="intro"] .stg-left { visibility: hidden; }
 .stg[data-phase="results"] .stg-body { grid-template-columns: 0 minmax(0, 1fr) clamp(300px, 19vw, 460px); } .stg[data-phase="results"] .stg-left { visibility: hidden; }
 .stg.wide .stg-body { grid-template-columns: 0 minmax(0, 1fr) 0; gap: 0; } .stg.wide :is(.stg-left, .stg-right) { visibility: hidden; }
+.stg-body { position: relative; } .stg-probe { position: absolute; visibility: hidden; width: var(--rail); height: clamp(96px, 5.8vw, 150px); }
+.stg.low[data-phase="playing"] .stg-body { grid-template: minmax(0, 1fr) clamp(96px, 5.8vw, 150px) / auto minmax(0, 1fr); transition: none; } .stg.low[data-phase="playing"] .stg-room { grid-area: 1 / 1 / 2 / 3; } .stg.low[data-phase="playing"] .stg-left { grid-area: 2 / 1; flex-direction: row; align-items: center; } .stg.low[data-phase="playing"] :is(.stg-tools, .stg-more) { display: flex; flex-flow: row wrap; gap: 8px; align-content: center; } .stg.low[data-phase="playing"] .stg-tool { width: auto; } .stg.low[data-phase="playing"] .stg-right { grid-area: 2 / 2; visibility: visible; } .stg.low[data-phase="playing"] .stg-side { flex-direction: row; align-items: center; justify-content: flex-end; gap: clamp(20px, 2vw, 52px); } .stg.low[data-phase="playing"] .stg-side > * { flex: 0 1 auto; max-width: 34em; }
 .stg-room { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; container-type: size; perspective: 1600px; } .stg-room > .fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
 .stg-board { display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; transition: filter .5s; } .stg-board.lost { filter: saturate(.62); } .stg-board.scrolls { overflow-y: auto; }
 .stg-board > .stg-root { display: grid; place-items: center; } .stg.own .stg-root, .stg-board.full .stg-root { width: 100%; height: 100%; }
@@ -32,7 +34,7 @@
 .stg-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
 
 /* tools */
-.stg-tools, .stg-more { display: flex; flex-direction: column; gap: 8px; } .stg-tools:empty, .stg-more:empty { display: none; }
+.stg-tools, .stg-more { display: flex; flex-direction: column; gap: 8px; } .stg-tools:has(> :nth-child(8)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .stg-tools:empty, .stg-more:empty { display: none; }
 .stg-tool, .stg-left .btn { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: clamp(40px, 2vw, 50px); padding: 0 16px; border: 0; border-radius: 15px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: inherit; font-weight: 600; text-align: start; cursor: pointer; transition: background .15s, scale .15s, opacity .15s; } .stg-tool kbd { margin-inline-start: auto; opacity: .7; } .stg-tool:hover, .stg-left .btn:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); } .stg-tool:active, .stg-left .btn:active { scale: .97; } .stg-tool:disabled, .stg-left .btn:disabled { opacity: .5; cursor: default; }
 .stg-tool svg { width: 18px; height: 18px; flex: none; } .stg-tool[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 
@@ -46,7 +48,7 @@
 @media (max-width: 1180px) { .stg-body { grid-template-columns: 180px minmax(0, 1fr) 0; } .stg[data-phase="playing"] .stg-right { visibility: hidden; } }
 
 /* pictures that move, and grids of cells */
-.arc-pic.fit { width: min(100cqw, calc(100cqh * var(--arc))); height: auto; border-radius: clamp(12px, 1vw, 22px); }
+.arc-pic.fit { justify-self: center; align-self: center; width: min(100cqw, calc(100cqh * var(--arc))); height: auto; border-radius: clamp(12px, 1vw, 22px); }
 .pz-board { grid-template-columns: repeat(var(--cols), var(--cell, var(--px))); grid-auto-rows: var(--cell, var(--px)); font-size: calc(var(--cell, var(--px)) * .46); position: relative; }
 .pz-board > .pc { font-size: inherit; } .pz-cell b { font-weight: inherit; } .stg .pz-cell small { font-size: calc(var(--cell) * .2); left: 7%; top: 5%; } .stg .pz-cell em { font-size: calc(var(--cell) * .17); }
 /* on paper every colour is mixed for paper, by day and by night */
