@@ -41,7 +41,7 @@ app.on('browser-window-created', (_e, win) => { const c = win.webContents; c.on(
 
 const innerBig = W >= 1360 && H >= 720; const EMPTY = process.env.WHAT === 'empty'; // empty: a Forty nobody has written in yet
 
-const SQUARE = new Set('sudoku killer-sudoku twenty48 reversi connect-four go9 gomoku checkers chess-puzzles chess-engine rush-hour lights-out simon fifteen'.split(' '));
+const SQUARE = new Set('sudoku killer-sudoku twenty48 reversi connect-four go9 gomoku checkers chess-puzzles rush-hour simon fifteen'.split(' '));
 async function go(win) {
   const js = (c) => win.webContents.executeJavaScript(c); let bad = 0; let n = 0;
   win.webContents.on('console-message', (m) => { if (m.level === 'error' && !require('./not-ours.cjs')(m)) { bad++; console.log('BAD page error:', m.message, m.sourceId, m.lineNumber); } });

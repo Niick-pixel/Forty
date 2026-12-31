@@ -79,7 +79,7 @@ class Stats {
 
   /** One chess puzzle solved: what it was about, and whether it went right the first time. Kept with its day, like the games. */
   recordThemes(themes, clean) {
-    const day = this.day(); day.themes ||= {}; day.themesClean ||= {};
+    const day = this.#day(this.dateKey(this.now())); day.themes ||= {}; day.themesClean ||= {};
     for (const t of new Set(themes)) { day.themes[t] = (day.themes[t] || 0) + 1; if (clean) day.themesClean[t] = (day.themesClean[t] || 0) + 1; }
     this.save();
   }

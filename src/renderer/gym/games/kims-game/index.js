@@ -16,7 +16,7 @@ export function start(root, ctx) {
   let tick = 0;
   let done = false;
 
-  const card = h('div', { class: 'quiz-card' });
+  const card = h('div', { class: 'kim-card' }); const marks = []; const dots = () => h('div', { class: 'qz-dots', role: 'img', 'aria-label': `Tray ${i + 1} of ${ROUNDS}` }, rounds.map((_, k) => h('i', { class: marks[k] || (k === i ? 'now' : null) })));
   root.append(card);
 
   const tile = (o) => h('div', { class: 'kim-item', title: o.name }, h('span', { 'aria-hidden': 'true' }, o.glyph), h('span', { class: 'sr-only' }, o.name));
@@ -27,10 +27,11 @@ export function start(root, ctx) {
     const bar = h('div', { class: 'g-timefill' });
     const ready = h('button', { class: 'btn primary', type: 'button', onclick: quiz }, 'Ready (Enter)');
     fill(card, 
-      h('div', { class: 'muted small' }, `Tray ${i + 1} / ${ROUNDS} · ${r.tray.length} objects`),
-      h('div', { class: 'g-timebar' }, bar),
-      h('div', { class: 'kim-tray' }, r.tray.map(tile)),
-      h('div', { class: 'row' }, ready));
+      dots(),
+      h('h3', { class: 'quiz-prompt' }, `Remember these ${r.tray.length} objects`),
+      h('div', { class: 'kim-tray m-wood' }, r.tray.map(tile)),
+      h('div', { class: 'rd-study' }, h('div', { class: 'g-timebar' }, bar), ready));
+    ctx.stage?.sound('card');
     ready.focus();
     remaining = studyMs(ctx.difficulty);
     run(bar);
@@ -56,19 +57,19 @@ export function start(root, ctx) {
       ? r.tray.map((o, k) => (k === r.goneIndex ? h('div', { class: 'kim-item empty', 'aria-label': 'empty spot' }) : tile(o)))
       : r.left.map(tile);
     const msg = h('div', { class: 'g-msg', 'aria-live': 'polite' });
-    const buttons = r.options.map((o, k) => h('button', { class: 'btn option', type: 'button', onclick: () => choose(k) },
-      h('kbd', {}, String(k + 1)), ' ', h('span', { class: 'kim-opt', 'aria-hidden': 'true' }, o.glyph), ' ', o.name));
+    const buttons = r.options.map((o, k) => h('button', { class: 'answer', type: 'button', onclick: () => choose(k) },
+      h('kbd', {}, String(k + 1)), h('span', { class: 'kim-opt', 'aria-hidden': 'true' }, o.glyph), h('span', { class: 'answer-text' }, o.name), h('i', { class: 'answer-mark', 'aria-hidden': 'true' })));
     fill(card, 
-      h('div', { class: 'muted small' }, `Tray ${i + 1} / ${ROUNDS}`),
-      h('div', { class: 'kim-tray' }, slots),
+      dots(),
+      h('div', { class: 'kim-tray m-wood' }, slots),
       h('h3', { class: 'quiz-prompt' }, 'Which object is missing?'),
-      h('div', { class: 'options' }, buttons),
+      h('div', { class: 'answers two' }, buttons),
       msg);
     card.choose = (k) => {
       if (phase !== 'quiz') return;
       phase = 'feedback';
       const ok = k === r.answer;
-      if (ok) correct += 1;
+      if (ok) correct += 1; marks[i] = ok ? 'ok' : 'bad'; card.firstChild.children[i].className = marks[i]; ctx.stage?.sound(ok ? 'note' : 'no', { note: 3 + i }); const back = tile(r.gone); const hole = card.querySelector('.kim-item.empty'); if (hole) hole.replaceWith(back); else card.querySelector('.kim-tray').append(back); back.classList.add('back');
       buttons.forEach((b, j) => { b.disabled = true; if (j === r.answer) b.classList.add('right'); else if (j === k) b.classList.add('wrong'); });
       msg.textContent = ok ? 'Correct.' : `It was the ${r.gone.name}.`;
       msg.className = `g-msg ${ok ? 'ok' : 'bad'}`;
@@ -81,7 +82,7 @@ export function start(root, ctx) {
     if (done) return;
     i += 1;
     if (i < ROUNDS) return study();
-    done = true;
+    done = true; ctx.stage?.celebrate(correct / ROUNDS >= 0.6);
     time.pause();
     const accuracy = correct / ROUNDS;
     ctx.onFinish({ score: Math.round(correct * 100 * (1 + ctx.difficulty / 10)), accuracy, performance: accuracy, timeMs: time.ms(), difficulty: ctx.difficulty });

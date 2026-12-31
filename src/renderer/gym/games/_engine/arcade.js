@@ -6,7 +6,7 @@
 //   point?(s, x, y, kind)  the mouse: 'move' 'down' 'up' 'alt'
 //   draw(g, s, C)          C: the theme's colours   hud(s) → [[name, value], …]   say?(s) → text under the picture
 //   over(s) → null | { text, ok, accuracy, performance, score? }     giveUp?(s) → the same, when you stop early
-//   sounds?(s, before) → [name or [name, options], …]   what is heard after a step; before is what `heard(s)` gave last time
+//   s.say(name, options)   a sound; sparks(s, x, y, colour, n) and drawSparks(g, s, dt): little pieces that fly off
 //   side?(s) → nodes for the right rail   tools?: [[icon, label, key]] like buttons, in the left rail   s.v is free for what is only looks
 //   wheel?(s, by): the mouse wheel, one step   sideKey?(s) → string: the rail is drawn again when it changes   freeze?(s) → plain data, thaw?(data, rng) → s: a long game that can be left and gone on with
 //   wide: true   the picture gets the whole width; the numbers and buttons stay in the strip
@@ -26,6 +26,13 @@ export const alpha = (hex, a) => `color-mix(in srgb, ${hex} ${Math.round(a * 100
 export function round(g, x, y, w, hh, r = 4) { g.beginPath(); g.roundRect(x, y, w, hh, r); }
 export function disc(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); }
 export function text(g, t, x, y, size, fill_, align = 'center') { g.font = `600 ${size}px ${text.font || 'sans-serif'}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = fill_; g.fillText(t, x, y); }
+
+/** Little pieces that fly off a brick or a row. They live in s.v and are only looks. */
+export function sparks(s, x, y, color, n = 8, speed = 120) { if (still()) return; const list = s.v.bits ||= []; for (let i = 0; i < n && list.length < 260; i++) { const a = Math.random() * Math.PI * 2; const v = speed * (0.35 + Math.random()); list.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.4, r: 2 + Math.random() * 4, t: 0.5 + Math.random() * 0.4, color, turn: Math.random() * 6 }); } }
+export function moveSparks(s, dt) { if (!s.v.bits?.length) return; for (const b of s.v.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 520 * dt; b.t -= dt; b.turn += dt * 9; } s.v.bits = s.v.bits.filter((b) => b.t > 0); }
+export function drawSparks(g, s) { for (const b of s.v.bits || []) { g.save(); g.globalAlpha = Math.min(1, b.t * 3); g.translate(b.x, b.y); g.rotate(b.turn); g.fillStyle = b.color; g.fillRect(-b.r, -b.r * 0.6, b.r * 2, b.r * 1.2); g.restore(); } }
+/** A dark sky with a few stars, the background of the moving games. */
+export function nightSky(g, w, hh, r = 14) { const c = g.createLinearGradient(0, 0, 0, hh); c.addColorStop(0, '#2b3a66'); c.addColorStop(1, '#131a30'); g.fillStyle = c; round(g, 0, 0, w, hh, r); g.fill(); g.fillStyle = 'rgb(255 255 255 / .16)'; for (let i = 0; i < 46; i++) { const x = (i * 397) % w; const y = (i * 211 + i * i * 7) % hh; g.fillRect(x, y, i % 5 ? 1.4 : 2.4, i % 5 ? 1.4 : 2.4); } }
 
 export function arcadeGame(G) {
   return { meta: G.meta, start(root, ctx) {

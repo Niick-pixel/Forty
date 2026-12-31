@@ -1,7 +1,7 @@
 // The pure parts behind the 6.0 game stage: sizes, sentences, families of awards, decks and tiles.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { createRequire } from 'node:module';
 import { makeRng } from '../src/shared/rng.js'; import { roundLine } from '../src/shared/round-line.js';
-import { cellFor } from '../src/renderer/gym/stage/stage.js'; import { families } from '../src/renderer/gym/views/milestones.js'; import { shelf } from '../src/shared/awards.js';
+import { cellFor } from '../src/renderer/gym/stage/stage.js'; import { families } from '../src/shared/award-families.js'; import { shelf } from '../src/shared/awards.js';
 import { deckOf } from '../src/renderer/gym/games/_engine/pictures.js'; import { owners } from '../src/renderer/gym/games/_engine/stones.js'; import { taken } from '../src/renderer/gym/games/_engine/chessboard.js';
 import * as t48 from '../src/renderer/gym/games/twenty48/index.js'; import { init } from '../src/renderer/gym/games/twenty48/logic.js';
 import { places as klondike } from '../src/renderer/gym/games/klondike/index.js'; import { generate as dealK, turn } from '../src/renderer/gym/games/klondike/logic.js';

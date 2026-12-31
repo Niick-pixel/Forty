@@ -169,6 +169,13 @@ function parseColor(css) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+/** From one turned position to another along the shortest way: q 0 to 1. Rows of m are the turned axes. */
+export function between(a, b) {
+  const mul = (x, y) => x.map((r) => [0, 1, 2].map((c) => r[0] * y[0][c] + r[1] * y[1][c] + r[2] * y[2][c])); const T = (x) => [0, 1, 2].map((i) => x.map((r) => r[i])); const d = mul(b, T(a)); const angle = Math.acos(Math.max(-1, Math.min(1, (d[0][0] + d[1][1] + d[2][2] - 1) / 2)));
+  let axis = [d[2][1] - d[1][2], d[0][2] - d[2][0], d[1][0] - d[0][1]]; let len = Math.hypot(...axis); if (len < 1e-6) { const k = [0, 1, 2].reduce((m, i) => (d[i][i] > d[m][m] ? i : m), 0); axis = [0, 1, 2].map((i) => (d[i][k] + (i === k ? 1 : 0))); len = Math.hypot(...axis) || 1; } const [x, y, z] = axis.map((v) => v / len);
+  return (q) => { const s = Math.sin(angle * q); const c = Math.cos(angle * q); const v = 1 - c; return mul([[c + x * x * v, x * y * v - z * s, x * z * v + y * s], [y * x * v + z * s, c + y * y * v, y * z * v - x * s], [z * x * v - y * s, z * y * v + x * s, c + z * z * v]], a); };
+}
+
 export const game = trialsGame({
   meta,
   keys: [{ key: 'ArrowLeft', alt: ['f'], label: '← Same (F)' }, { key: 'ArrowRight', alt: ['j'], label: 'Mirror (J) →' }],
@@ -179,13 +186,15 @@ export const game = trialsGame({
   render: (stage, t) => {
     const css = getComputedStyle(document.documentElement);
     const colors = { fill: parseColor(css.getPropertyValue('--accent') || '#b6a6ff'), edge: 'rgba(0,0,0,0.55)' };
-    const a = h('canvas', { width: 240, height: 240, class: 'mr-canvas', 'aria-label': 'Figure A' });
-    const b = h('canvas', { width: 240, height: 240, class: 'mr-canvas', 'aria-label': 'Figure B' });
+    const a = h('canvas', { width: 480, height: 480, class: 'mr-canvas', 'aria-label': 'Figure A' });
+    const b = h('canvas', { width: 480, height: 480, class: 'mr-canvas', 'aria-label': 'Figure B' });
     stage.append(h('div', { class: 'mr-pair' }, a, b));
     drawFigure(a, t.shape, t.left, colors);
     drawFigure(b, t.other, t.right, colors);
   },
   score: (args) => defaultScore({ ...args, targetRt: 4000 }),
   gapMs: 500,
+  // The right figure turns until it stands like the left one: then you see whether they are the same.
+  reveal: (stage, t, r) => { const b = stage.querySelectorAll('canvas')[1]; if (!b || matchMedia('(prefers-reduced-motion: reduce)').matches) return 0; const css = getComputedStyle(document.body); const colors = { fill: r.ok ? [70, 190, 135] : [226, 104, 86], edge: 'rgba(0,0,0,0.55)' }; void css; const t0 = performance.now(); const ms = 900; const turn = between(t.right, t.left); const step = () => { if (!b.isConnected) return; const q = Math.min(1, (performance.now() - t0) / ms); drawFigure(b, t.other, turn(q * q * (3 - 2 * q)), colors); if (q < 1) requestAnimationFrame(step); }; step(); return 1500; },
   intro: 'Same object rotated (←), or a mirror image (→)?',
 });

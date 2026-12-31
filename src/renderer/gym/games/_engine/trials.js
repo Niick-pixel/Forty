@@ -26,7 +26,7 @@ export function defaultScore({ responses, difficulty, targetRt = 600 }) {
   };
 }
 
-export function trialsGame({ meta, keys, makeTrials, render, expect, limitMs, foreperiodMs, score, intro, gapMs = 350, targetRt }) {
+export function trialsGame({ meta, keys, makeTrials, render, expect, limitMs, foreperiodMs, score, intro, gapMs = 350, targetRt, reveal }) {
   return {
     meta,
     start(root, ctx) {
@@ -42,7 +42,7 @@ export function trialsGame({ meta, keys, makeTrials, render, expect, limitMs, fo
 
       const stage = h('div', { class: 'trial-stage', 'aria-live': 'off' });
       const msg = h('div', { class: 'g-msg', 'aria-live': 'polite' });
-      const tally = h('div', { class: 'muted small' });
+      const tally = h('div', { class: 'tr-bar', role: 'img' }, trials.map(() => h('i')));
       const buttons = keys.map((k, idx) => h('button', { class: 'btn', type: 'button', onclick: () => respond(idx) }, k.label));
       root.append(h('div', { class: 'g-center' }, tally, stage, h('div', { class: 'row trial-keys' }, buttons), msg,
         intro ? h('p', { class: 'muted small' }, intro) : null));
@@ -50,7 +50,7 @@ export function trialsGame({ meta, keys, makeTrials, render, expect, limitMs, fo
       function next() {
         if (phase === 'done' || paused) return;
         clearTimeout(timer);
-        tally.textContent = `${i + 1} / ${trials.length}`;
+        tally.setAttribute('aria-label', `${i + 1} of ${trials.length}`); tally.children[i].className = 'now';
         fill(stage, h('div', { class: 'trial-fix' }, '+'));
         phase = 'fore';
         const fore = foreperiodMs ? foreperiodMs(ctx.rng, trials[i]) : 400;
@@ -83,19 +83,19 @@ export function trialsGame({ meta, keys, makeTrials, render, expect, limitMs, fo
       }
 
       function record(r, note) {
-        responses.push(r);
+        responses.push(r); tally.children[i].className = r.ok ? 'ok' : 'bad'; ctx.stage?.sound(r.ok ? 'tap' : 'no', { gain: 0.7 }); const old = trials[i]; const rest = reveal && !r.early ? reveal(stage, old, r) : 0; // how long the answer needs
         msg.textContent = note;
         msg.className = `g-msg ${r.ok ? 'ok' : 'bad'}`;
-        clear(stage);
+        if (!rest) clear(stage);
         i += 1;
-        if (i >= trials.length) return finish();
+        if (i >= trials.length) return rest ? void (phase = 'gap', timer = setTimeout(finish, rest)) : finish();
         phase = 'gap';
-        timer = setTimeout(next, r.early ? 900 : gapMs);
+        timer = setTimeout(next, r.early ? 900 : rest || gapMs);
       }
 
       function finish() {
         phase = 'done';
-        const s = (score || defaultScore)({ trials, responses, difficulty: ctx.difficulty, targetRt });
+        const s = (ctx.stage?.celebrate(responses.filter((x) => x.ok).length >= responses.length * 0.6), score || defaultScore)({ trials, responses, difficulty: ctx.difficulty, targetRt });
         ctx.onFinish({ ...s, timeMs: Math.round(activeMs), difficulty: ctx.difficulty });
       }
 

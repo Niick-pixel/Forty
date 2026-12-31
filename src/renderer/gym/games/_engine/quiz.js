@@ -7,7 +7,7 @@ import { clock, clamp01 } from './common.js';
 import { icon } from '../../../ui/icons.js';
 import { still } from '../../stage/pieces.js';
 
-export function quizGame({ meta, makeQuestions, load, secondsPerQuestion, render, renderOption }) {
+export function quizGame({ meta, makeQuestions, load, secondsPerQuestion, render, renderOption, after }) {
   return {
     meta,
     start(root, ctx) {
@@ -59,7 +59,7 @@ export function quizGame({ meta, makeQuestions, load, secondsPerQuestion, render
           dots.children[i].className = marks[i]; sound(ok ? 'note' : 'no', { note: run + 2 }); const right = q.options[q.answer];
           feedback.textContent = drawn ? (k < 0 ? 'Time’s up. The right one is marked.' : ok ? 'Correct.' : 'Not that one. The right one is marked.') : k < 0 ? `Time’s up. The answer is ${right}.` : ok ? 'Correct.' : `The answer is ${right}. You picked ${q.options[k]}.`;
           feedback.className = `g-msg ${ok ? 'ok' : 'bad'}`; if (q.explain) { explain.textContent = q.explain; explain.hidden = false; }
-          next.hidden = false; next.focus({ preventScroll: true });
+          after?.(card, q, ok); next.hidden = false; next.focus({ preventScroll: true });
         }
         card.choose = choose;
 

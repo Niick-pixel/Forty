@@ -23,16 +23,22 @@ export const answerState = (p) => ({ at: p.answer.map((a) => ({ rot: 0, flip: fa
 const outline = (a, u) => { const [x, y, q] = read(a); const c = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]; const pts = q === undefined ? c : [c[q], c[(q + 1) % 4], [x + 0.5, y + 0.5]]; return `M${pts.map((v) => v.map((n) => Math.round(n * u * 10) / 10).join(' ')).join('L')}Z`; };
 export const path = (list, u) => list.map((a) => outline(a, u)).join('');
 
+/** The edge around a shape: the lines between its own atoms are left out. */
+export function rim(list, u) {
+  const at = (v) => v.map((n) => Math.round(n * 2)).join(); const edges = new Map(); for (const a of list) { const [x, y, q] = read(a); const c = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]]; const pts = q === undefined ? c : [c[q], c[(q + 1) % 4], [x + 0.5, y + 0.5]]; pts.forEach((v, i) => { const w = pts[(i + 1) % pts.length]; const back = `${at(w)}|${at(v)}`; if (edges.has(back)) edges.delete(back); else edges.set(`${at(v)}|${at(w)}`, [at(v), at(w)]); }); }
+  let d = ''; while (edges.size) { const [k, [from, to]] = edges.entries().next().value; edges.delete(k); const line = [from, to]; for (let go = true; go && line.at(-1) !== from;) { go = false; for (const [j, [a, b]] of edges) if (a === line.at(-1)) { line.push(b); edges.delete(j); go = true; break; } } d += `M${line.map((p) => p.split(',').map((n) => Math.round((n / 2) * u * 10) / 10).join(' ')).join('L')}Z`; } return d;
+}
+
 export function piecesGame({ meta, make, par, hint = 'Drag a piece onto the shape.' }) {
   return puzzleGame({
-    meta, make, init, solved, answer: answerState, par,
+    meta, make, init, solved, cls: 'pcg', stage: (st) => st.low(2.8), sound: (p, a, b) => { const on = (s) => s.at.filter((x) => x.on).length; return on(a) !== on(b) || a.at.some((x, i) => x.on && (x.x !== b.at[i].x || x.y !== b.at[i].y)) ? 'wood' : a.sel !== b.sel ? ['tap', { gain: 0.5 }] : 'slide'; }, answer: answerState, par,
     note: (p) => `${hint}${p.turn ? ' R or right click turns it' : ''}${p.flip ? ', F flips it' : ''}`,
     key: (p, s, dir) => { if (s.sel < 0) return null; const v = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[dir]; return edit(s, s.sel, (a) => (a.on ? { ...a, x: a.x + v[0], y: a.y + v[1] } : { ...a, on: true })); },
     draw(p, s, act) {
       const [tw, th] = size(p.target); const u = Math.min(64, Math.floor(420 / Math.max(tw, th))); const pad = 1; const W = (tw + pad * 2) * u; const H = (th + pad * 2) * u; const taken = new Map(); s.at.forEach((a, i) => { if (a.on) cellsOf(p, s, i).forEach((c) => taken.set(c, (taken.get(c) || 0) + 1)); });
-      const board = node('svg', { viewBox: `${-pad * u} ${-pad * u} ${W} ${H}`, width: W, height: H, class: 'pc-board', role: 'img', 'aria-label': 'The shape to fill' }); board.append(node('path', { d: path(p.target, u), class: `pc-target${p.target[0].split(',').length > 2 ? ' plain' : ''}` }));
+      const board = node('svg', { viewBox: `${-pad * u} ${-pad * u} ${W} ${H}`, width: W, height: H, class: 'pc-board m-wood', role: 'img', 'aria-label': 'The shape to fill' }); const plain = p.target[0].split(',').length > 2; board.append(node('path', { d: plain ? rim(p.target, u) : path(p.target, u), class: 'pc-target' }), node('path', { d: rim(p.target, u), class: 'pc-rim' }));
       const turn = (i, what) => act(edit(s, i, (a) => (what === 'flip' ? { ...a, flip: !a.flip } : { ...a, rot: (a.rot + 1) % 4 }), i));
-      const shape = (i, k) => { const list = turned(p.pieces[i], s.at[i].rot, s.at[i].flip); const g = node('path', { d: path(list, k), class: `pc${s.sel === i ? ' sel' : ''}`, style: `--tone:${TONES[i % TONES.length]}` }); return g; };
+      const shape = (i, k) => { const list = turned(p.pieces[i], s.at[i].rot, s.at[i].flip); return node('path', { d: rim(list, k), class: `pcx${s.sel === i ? ' sel' : ''}`, style: `--tone:${TONES[i % TONES.length]}` }); };
       const grab = (e, i) => {
         if (e.button) return; e.preventDefault(); const rect = board.getBoundingClientRect(); const z = rect.width / W; const list = turned(p.pieces[i], s.at[i].rot, s.at[i].flip); const [w, hh] = size(list); const a = s.at[i]; const start = [e.clientX, e.clientY];
         const box = e.currentTarget.getBoundingClientRect(); const off = a.on ? [(e.clientX - rect.left) / z / u - pad - a.x, (e.clientY - rect.top) / z / u - pad - a.y] : [((e.clientX - box.left) / box.width) * w, ((e.clientY - box.top) / box.height) * hh];

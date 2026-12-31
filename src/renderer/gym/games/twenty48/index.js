@@ -29,7 +29,7 @@ function mount(board, ui) {
   box.addEventListener('pointermove', (e) => { if (!drag) return; const [dir, n] = way(e); tilt(dir, Math.min(1, n / 60)); if (dir !== drag.dir) { drag.dir = dir; hint(dir); } });
   const drop = (e) => { if (!drag) return; const [dir, n] = way(e); drag = null; tilt(null); hint(null); if (e.type === 'pointerup' && dir && n > 38) { const next = push(ui.p, now, dir); if (next) ui.act(next); else refuse(box); } }; box.addEventListener('pointerup', drop); box.addEventListener('pointercancel', drop);
   return {
-    fit: (stage) => stage.grid(N, N, { frame: 22, cap: 210 }), refuse: () => { refuse(box); ui.sound('no'); }, stop: () => clearTimeout(wait),
+    fit: (stage) => stage.grid(N, N, { frame: 22, cap: 262 }), refuse: () => { refuse(box); ui.sound('no'); }, stop: () => clearTimeout(wait),
     draw(s, before) {
       finish?.(); const back = !before || !s.dir || s.n <= before.n; now = s; if (back) { p.show(tiles(s), { quick: !before }); return; }
       const born = s.b.findIndex((v, i) => v && !before.ids.includes(s.ids[i])); const old = new Map(before.ids.map((x, i) => [x, before.b[i]]));

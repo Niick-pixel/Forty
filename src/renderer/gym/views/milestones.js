@@ -8,6 +8,7 @@ import { shelf as pages } from '../../ui/pages.js';
 import { BASE } from '../games/registry.js';
 import { LESSONS } from '../academy/lessons.js';
 import { shelf, reachedBy } from '../../../shared/awards.js';
+import { families } from '../../../shared/award-families.js';
 
 const all = (rec) => ({ ...rec, games: BASE.map((g) => g.meta.id), lessonsAll: LESSONS.length });
 /** The lines for under a result: what this round finished. */
@@ -16,14 +17,8 @@ export const stones = (rec) => shelf(all(rec));
 /** What's closest, the nearest first. Things not begun come last. */
 export const nearly = (list, n = 4) => list.filter((a) => !a.done).sort((a, b) => b.have / b.n - a.have / a.n || a.n - b.n).slice(0, n);
 
-const FAMILY = { r: 'Rounds', d: 'Days trained', s: 'Days in a row', h: 'Hours', g: 'Different games', w: 'Wins', p: 'Clean rounds', e: 'Ratings', f: 'Daily fives', gold: 'Gold days', k: 'Keywords', c: 'Reviews', a: 'Chess lessons', l: 'Hard levels' };
 const when = (t) => new Date(t).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' });
 
-/** @returns [{ name, icon, steps }] the families, then everything that stands alone */
-export function families(list) {
-  const by = new Map(); const rest = []; for (const a of list) { const k = a.id.match(/^([a-z]+)\d/)?.[1]; if (FAMILY[k]) by.set(k, [...(by.get(k) || []), a]); else rest.push(a); }
-  return [...[...by].map(([k, steps]) => ({ name: FAMILY[k], icon: steps[0].icon, steps })), { name: 'One of a kind', icon: 'star', steps: rest }];
-}
 
 function emblem(f) {
   const n = Math.min(6, f.steps.length); const got = f.steps.filter((a) => a.done).length; const next = f.steps.find((a) => !a.done); const full = Math.floor((got / f.steps.length) * n + 1e-6); const part = f.steps.length > 6 ? (got / f.steps.length) * n - full : next ? next.have / next.n : 0;

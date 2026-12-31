@@ -1,151 +1,43 @@
 import { meta, genLadder, buildGraph, shortestPath, oneLetterApart, wordLength, scoreRound } from './logic.js';
-import { h } from '../../../ui/dom.js';
+import { h, fill } from '../../../ui/dom.js';
+import { loadPack, clock } from '../_engine/common.js';
+import { places, showHud, tool } from '../../stage/stage.js';
+import { still, refuse } from '../../stage/pieces.js';
 
 export { meta };
-
-let packPromise = null;
-const loadPack = () => (packPromise ||= fetch(new URL('../../../assets/packs/words-en.json', import.meta.url)).then((r) => r.json()));
-const graphCache = {};
-const validCache = {};
-const fullGraphCache = {};
+const graphCache = {}; const validCache = {}; const fullGraphCache = {}; const KEYS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 
 export function start(root, ctx) {
-  let destroyed = false;
-  let api = { pause() {}, resume() {}, destroy() { destroyed = true; } };
-  const loading = h('p', { class: 'muted' }, 'Loading words…');
-  root.append(loading);
-
-  const ready = loadPack().then((pack) => {
-    if (destroyed) return;
-    loading.remove();
-    api = run(root, ctx, pack);
-  });
-  ready.catch((err) => { loading.textContent = `Could not load the word list: ${err.message}`; });
-
-  return {
-    pause: () => api.pause(),
-    resume: () => api.resume(),
-    destroy: () => { destroyed = true; api.destroy(); },
-  };
+  let gone = false; let api = null; let paused = false; const at = places(root, ctx, 'wl-game'); at.msg.textContent = 'Loading words…';
+  loadPack('words-en').then((pack) => { if (gone) return; at.msg.textContent = ''; api = run(at, ctx, pack); if (paused) api.pause(); }).catch((err) => { at.msg.textContent = `Could not load the word list: ${err.message}`; });
+  return { pause() { paused = true; root.style.visibility = 'hidden'; api?.pause(); }, resume() { paused = false; root.style.visibility = ''; api?.resume(); }, destroy() { gone = true; api?.destroy(); } };
 }
 
-function run(root, ctx, pack) {
-  const len = wordLength(ctx.difficulty);
-  const ladder = genLadder(ctx.rng, ctx.difficulty, pack, graphCache);
-  const valid = validCache[len] || (validCache[len] = new Set(pack[`valid${len}`]));
-  const fullGraph = fullGraphCache[len] || (fullGraphCache[len] = buildGraph(valid)); // hints from any word
-  const path = [ladder.start];
-  let hints = 0;
-  let elapsed = 0;
-  let last = performance.now();
-  let paused = false;
-  let done = false;
-  let tick = 0;
-
-  const rungs = h('div', { class: 'ladder' });
-  const input = h('input', {
-    type: 'text', class: 'g-answer', maxlength: String(len), autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Next word',
-  });
-  const msg = h('div', { class: 'g-msg', 'aria-live': 'polite' });
-  const counter = h('div', { class: 'g-tally muted' });
-  const hintBtn = h('button', { class: 'btn small', type: 'button', onclick: hint }, 'Hint');
-  const giveUpBtn = h('button', { class: 'btn small', type: 'button', onclick: giveUp }, 'Show solution');
-  root.append(h('div', { class: 'g-center' },
-    h('p', { class: 'muted' }, `Get from ${ladder.start.toUpperCase()} to ${ladder.end.toUpperCase()} in ${ladder.steps} steps (or more).`),
-    rungs, input, msg, counter, h('div', { class: 'row' }, hintBtn, giveUpBtn)));
-
-  function rung(word, prev, cls = '') {
-    const el = h('div', { class: `rung ${cls}` });
-    [...word].forEach((ch, k) => el.append(prev && prev[k] !== ch ? h('span', { class: 'changed' }, ch) : ch));
-    return el;
+/** A ladder of letter tiles. Choose a tile, then the letter that takes its place: the next rung drops in. */
+function run(at, ctx, pack) {
+  const len = wordLength(ctx.difficulty); const ladder = genLadder(ctx.rng, ctx.difficulty, pack, graphCache); const valid = validCache[len] ||= new Set(pack[`valid${len}`]); const full = fullGraphCache[len] ||= buildGraph(valid);
+  const path = [ladder.start]; const time = clock(); let sel = 0; let hints = 0; let done = false; let tip = null; let paused = false; let end = 0; const { sound } = at; at.s?.low(2.6);
+  const say = (t, cls = '') => { at.msg.textContent = t; at.msg.className = `g-msg ${cls}`; }; const now = () => path[path.length - 1];
+  const rungs = h('div', { class: 'wl-ladder' }); const keys = h('div', { class: 'wl-keys', role: 'group', 'aria-label': 'Letters' }, KEYS.map((r) => h('div', {}, [...r].map((c) => h('button', { type: 'button', class: 'wl-k', 'data-c': c, tabindex: '-1', 'aria-label': c.toUpperCase(), onclick: () => put(c) }, c.toUpperCase()))))); at.board.append(h('div', { class: 'wl' }, rungs, keys));
+  const undo = tool('undo', 'Undo a step', back); const help = tool('spark', 'Hint', hint); const show = tool('key', 'Show solution', giveUp); at.tools.append(undo, help, show); const word = (b, t) => { (b.querySelector('span') || b).textContent = t; };
+  function draw(fresh) {
+    const tiles = (w, prev, live) => [...w].map((c, k) => h(live ? 'button' : 'span', { ...(live ? { type: 'button', 'aria-pressed': String(k === sel), 'aria-label': `Letter ${k + 1}: ${c.toUpperCase()}`, onclick: () => { sel = k; tip = null; draw(); } } : {}), class: `wl-t m-tile${prev && prev[k] !== c ? ' changed' : ''}${live && k === sel ? ' sel' : ''}` }, c.toUpperCase())); const last = path.length - 1; const there = now() === ladder.end;
+    fill(rungs, path.map((w, i) => h('div', { class: `wl-rung${i === last && !there ? ' live' : ''}${w === ladder.end ? ' end' : ''}` }, tiles(w, path[i - 1], i === last && !done && !there))), there ? null : [h('div', { class: 'wl-gap', 'aria-hidden': 'true' }), h('div', { class: 'wl-rung end' }, tiles(ladder.end))]);
+    if (fresh && !still()) { const el = rungs.children[last]; el.animate([{ opacity: 0, translate: '0 -40%' }, { opacity: 1, translate: '0 0' }], { duration: 220, easing: 'ease-out' }); el.querySelector('.changed')?.animate([{ transform: 'rotateX(-90deg)' }, { transform: 'rotateX(0)' }], { duration: 260, delay: 90, fill: 'backwards', easing: 'ease-out' }); }
+    keys.querySelectorAll('.wl-k').forEach((b) => { b.disabled = done || there; b.classList.toggle('tip', tip === b.dataset.c); }); showHud(at.hud, [['Steps', path.length - 1], ['Fewest', ladder.steps]]); undo.disabled = done || path.length < 2; at.note.textContent = there ? '' : 'Choose a letter, then the one that replaces it. Every step must be a word.';
   }
-
-  function render() {
-    rungs.replaceChildren(
-      ...path.map((w, k) => rung(w, path[k - 1], w === ladder.end ? 'end' : '')),
-      ...(path[path.length - 1] === ladder.end ? [] : [h('div', { class: 'muted small' }, '⋮'), rung(ladder.end, null, 'end')]),
-    );
-    counter.textContent = `${path.length - 1} step${path.length === 2 ? '' : 's'} so far · best possible ${ladder.steps}`;
+  function put(c) {
+    if (done || paused || now() === ladder.end) return; const w = [...now()]; if (w[sel] === c) { refuse(rungs.children[path.length - 1].children[sel]); return; } w[sel] = c; const next = w.join('');
+    const no = !valid.has(next) ? `“${next.toUpperCase()}” isn’t in the word list.` : path.includes(next) ? 'You already used that word.' : ''; if (no) { say(no, 'bad'); sound('no'); refuse(rungs.children[path.length - 1]); return; }
+    path.push(next); tip = null; say(''); sound('stone', { note: path.length }); if (next !== ladder.end && oneLetterApart(next, ladder.end)) path.push(ladder.end); // the last step is obvious
+    const i = [...next].findIndex((x, k) => x !== ladder.end[k] && k !== sel); if (i >= 0) sel = i; draw(true); if (now() === ladder.end) finish(false);
   }
-
-  function say(text, cls = '') {
-    msg.textContent = text;
-    msg.className = `g-msg ${cls}`;
-  }
-
-  function submit(word) {
-    const current = path[path.length - 1];
-    if (word.length !== len) return say(`Use ${len} letters.`, 'bad');
-    if (!oneLetterApart(word, current)) return say('Change exactly one letter.', 'bad');
-    if (!valid.has(word)) return say(`“${word}” isn't in the word list.`, 'bad');
-    if (path.includes(word)) return say('You already used that word.', 'bad');
-    path.push(word);
-    input.value = '';
-    say('');
-    if (word !== ladder.end && oneLetterApart(word, ladder.end)) path.push(ladder.end); // last step is obvious
-    render();
-    if (path[path.length - 1] === ladder.end) finish(false);
-  }
-
-  function hint() {
-    const lockedFor = ctx.hints.lockedFor();
-    if (lockedFor > 0 || done || paused) return;
-    const p = shortestPath(fullGraph, path[path.length - 1], ladder.end);
-    if (!p || p.length < 2) return say('No path from here. Undo a step with Backspace.', 'bad');
-    hints += 1;
-    say(`Try: ${p[1].toUpperCase()}`, 'ok');
-  }
-
-  function giveUp() {
-    if (ctx.hints.lockedFor() > 0 || done) return;
-    path.length = 0;
-    path.push(...ladder.solution.slice(0, -1));
-    render();
-    finish(true);
-  }
-
-  function finish(gaveUp) {
-    done = true;
-    input.disabled = true;
-    clearInterval(tick);
-    hintBtn.disabled = true;
-    giveUpBtn.disabled = true;
-    const used = path.length - 1;
-    ctx.onFinish({
-      ...scoreRound({ steps: ladder.steps, used, hints, gaveUp, difficulty: ctx.difficulty }),
-      timeMs: Math.round(elapsed + (paused ? 0 : performance.now() - last)),
-      difficulty: ctx.difficulty,
-    });
-  }
-
-  input.addEventListener('keydown', (e) => {
-    if (paused || done) return;
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      submit(input.value.trim().toLowerCase());
-    } else if (e.key === 'Backspace' && input.value === '' && path.length > 1) {
-      e.preventDefault();
-      path.pop();
-      render();
-      say('Undid a step.');
-    }
-  });
-
-  // Thinking timer: hints and the solution stay locked for the first N seconds.
-  const updateLocks = () => {
-    const left = Math.ceil(ctx.hints.lockedFor() / 1000);
-    hintBtn.disabled = giveUpBtn.disabled = left > 0 || done;
-    hintBtn.textContent = left > 0 ? `Hint (${left}s)` : 'Hint';
-    giveUpBtn.textContent = left > 0 ? `Show solution (${left}s)` : 'Show solution';
-  };
-  tick = setInterval(updateLocks, 250);
-  updateLocks();
-  render();
-  input.focus();
-
-  return {
-    pause() { elapsed += performance.now() - last; paused = true; },
-    resume() { last = performance.now(); paused = false; input.focus(); },
-    destroy() { done = true; clearInterval(tick); },
-  };
+  function back() { if (done || path.length < 2) return; path.pop(); tip = null; say(''); sound('paper'); draw(); }
+  function hint() { if (ctx.hints.lockedFor() > 0 || done || paused) return; const p = shortestPath(full, now(), ladder.end); if (!p || p.length < 2) { say('No way on from here. Undo a step.', 'bad'); return; } hints++; sel = [...p[1]].findIndex((c, k) => c !== now()[k]); tip = p[1][sel]; say(`Try ${p[1].toUpperCase()}.`, 'ok'); draw(); }
+  function giveUp() { if (ctx.hints.lockedFor() > 0 || done) return; path.splice(0, path.length, ...ladder.solution); draw(); finish(true); }
+  function finish(gaveUp) { done = true; clearInterval(tick); time.pause(); locks(); draw(); say(gaveUp ? 'This is one way.' : `There, in ${path.length - 1} steps${path.length - 1 === ladder.steps ? ': as few as possible!' : `. ${ladder.steps} is the fewest.`}`, gaveUp ? '' : 'ok'); at.s?.celebrate(!gaveUp, { cells: gaveUp ? [] : [...rungs.querySelectorAll('.wl-t')] }); const used = gaveUp ? 0 : path.length - 1; end = setTimeout(() => ctx.onFinish({ ...scoreRound({ steps: ladder.steps, used, hints, gaveUp, difficulty: ctx.difficulty }), timeMs: time.ms(), difficulty: ctx.difficulty }), gaveUp ? 2600 : 1600); }
+  function locks() { const left = Math.ceil(ctx.hints.lockedFor() / 1000); for (const [b, t] of [[help, 'Hint'], [show, 'Show solution']]) { b.disabled = done || left > 0; word(b, left > 0 && !done ? `${t} (${left}s)` : t); } }
+  const onKey = (e) => { if (paused || done || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, dialog')) return; if (/^[a-z]$/i.test(e.key)) { e.preventDefault(); put(e.key.toLowerCase()); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); sel = (sel + (e.key === 'ArrowLeft' ? len - 1 : 1)) % len; draw(); } else if (e.key === 'Backspace') { e.preventDefault(); back(); } };
+  document.addEventListener('keydown', onKey); const tick = setInterval(locks, 250); locks(); draw();
+  return { pause() { paused = true; time.pause(); }, resume() { paused = false; if (!done) time.resume(); }, destroy() { done = true; clearInterval(tick); clearTimeout(end); document.removeEventListener('keydown', onKey); } };
 }
