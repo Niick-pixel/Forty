@@ -38,7 +38,7 @@ const card = (p, today, i) => h('section', { class: `lg-card project-card own-${
 
 export async function renderProjects(view) {
   let gone = false; let sig = ''; let d = null; const from = (k) => act(async () => { const id = await projectForm(null, d.goals, k); if (id) location.hash = `#/life/projects/${id}`; }); const make = from(null);
-  const box = shelf({ minW: 400, height: 380, gap: 14, label: 'Projects' }); const ICON = { room: 'palette', move: 'home', trip: 'globe', exam: 'learn', event: 'cake', make: 'shuffle', learn: 'spark' };
+  const box = shelf({ minW: 400, height: 250, gap: 14, label: 'Projects', whole: 'square' }); const ICON = { room: 'palette', move: 'home', trip: 'globe', exam: 'learn', event: 'cake', make: 'shuffle', learn: 'spark' };
   const fresh = () => h('section', { class: 'lg-card project-card project-new' }, h('h2', {}, d.projects.length ? 'New project' : 'What do you want to finish?'), h('p', { class: 'small muted' }, 'Start with the usual tasks, or empty.'), h('div', { class: 'project-kinds' }, ['room', 'trip', 'exam', 'move', 'event', 'make'].map((k) => h('button', { type: 'button', onclick: from(k) }, icon(ICON[k]), PROJECTS[k].name))), h('button', { class: 'btn primary', type: 'button', onclick: make }, 'Start a project'));
   const back = removedPill('projects');
   view.append(h('div', { class: 'life projects fills' }, pageHead('Projects', 'One place for everything about one thing.', toolbar(goalTabs('projects'), back), h('button', { class: 'btn primary', type: 'button', onclick: make }, icon('plus'), ' New project')), box.el));

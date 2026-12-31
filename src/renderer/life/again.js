@@ -34,7 +34,7 @@ export function listShelf(d, again) {
       run ? (left ? ring(done / Math.max(1, run.items.length), `${l.name}: ${done} of ${run.items.length}`) : h('button', { class: 'btn small primary', type: 'button', onclick: act(async () => { await life.finishAgain(run.id); undoToast('All done.', () => life.finishAgain(run.id, false)); }) }, 'Finish')) : h('button', { class: 'btn small', type: 'button', onclick: act(() => life.startAgain(l.id)) }, 'Start')), h('div', { class: `items ${run ? '' : 'idle'}`.trim(), 'data-scroll': l.id }, rows));
   };
   return [h('header', {}, h('h2', {}, 'Lists you use again'), h('span', { class: 'small muted grow' }, 'Written once, fresh every time.'), h('button', { class: 'btn small', type: 'button', onclick: make }, icon('plus'), 'New list')),
-    h('div', { class: 'shelf-row', 'data-scroll': 'lists' }, d.lists.map(one), free.length ? h('div', { class: 'list-ready', style: { '--span': Math.max(1, Math.min(free.length, 4 - d.lists.length)) } }, free.slice(0, 4).map(([name, ic, shop, items]) => h('button', { type: 'button', title: items.join(', '), onclick: act(async () => { await life.saveAgain({ name, icon: ic, shop, items }); }) }, icon(ic), h('span', {}, h('b', {}, name), h('span', { class: 'small muted' }, `${plural(items.length, 'thing')} ready`)), icon('plus')))) : null)];
+    h('div', { class: 'shelf-row', 'data-scroll': 'lists' }, d.lists.map(one), free.length ? h('div', { class: 'list-ready', style: { '--span': Math.max(1, Math.min(free.length, 4 - d.lists.length)) } }, free.slice(0, 4).map(([name, ic, shop, items]) => h('button', { type: 'button', title: items.join(', '), onclick: act(async () => { await life.saveAgain({ name, icon: ic, shop, items }); }) }, icon(ic), h('span', {}, h('b', {}, name), h('span', { class: 'small muted' }, `${plural(items.length, 'thing')} ready`)), icon('plus'), h('span', { class: 'ready-list', 'aria-hidden': 'true' }, items.map((t) => h('i', {}, t)))))) : null)];
 }
 
 export function renderAgain(view, params, tabs) {
@@ -42,7 +42,7 @@ export function renderAgain(view, params, tabs) {
   const side = h('section', { class: 'lg-card again-side', 'aria-label': 'Your lists' }); const main = h('section', { class: 'lg-card again-main', 'aria-label': 'The list' });
   const make = act(async () => { const id = await againForm(); if (id) { at = id; draw(true); } });
   view.append(h('div', { class: 'life fills again' }, pageHead('Lists you use again', 'Written once, fresh every time.', tabs, h('a', { class: 'btn small', href: '#/life/plan?view=todo' }, 'All to-dos'), pill('New list', make, { ic: 'plus' })), h('div', { class: 'again-grid' }, side, main)));
-  const ready = () => READY.filter(([n]) => !d.lists.some((l) => l.name === n)).map(([name, ic, shop, items]) => h('button', { class: 'chip', type: 'button', onclick: act(async () => { at = await life.saveAgain({ name, icon: ic, shop, items }); draw(true); }) }, icon(ic), name));
+  const ready = () => READY.filter(([n]) => !d.lists.some((l) => l.name === n)).map(([name, ic, shop, items]) => h('button', { class: 'chip', type: 'button', onclick: act(async () => { at = await life.saveAgain({ name, icon: ic, shop, items }); draw(true); }) }, icon(ic), h('b', {}, name), h('span', { class: 'ready-more' }, items.join(', '))));
 
   function paintMain(l) {
     if (!l) { fill(main, nothing('A packing list, the weekly shop, what to clean. Start from one of these, or write your own.', h('div', { class: 'row chips', style: { justifyContent: 'center' } }, ready()), 'list')); return; }

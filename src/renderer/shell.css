@@ -277,7 +277,7 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 .glass-demo { display: grid; gap: 14px; } .glass-demo > * { margin: 0; } .set-part > .glass-demo { margin: 14px 0; }
 .focus-main:has(form) { min-height: 0; } .focus-grid { grid-template-rows: auto 1fr; } .focus-chart:not(:has(svg)) { height: auto; min-height: 0; }
 /* words straight on the wallpaper: full ink, no effect. The wallpaper itself is calm there (ui/glass.css) */
-#view { --muted: var(--text); --link: color-mix(in srgb, var(--accent) 60%, var(--text)); }
+#view { --muted: var(--text); --link: color-mix(in srgb, var(--accent) 56%, var(--text)); }
 #view a:not([class]) { color: var(--link); }
 .notice.lg .btn { background: color-mix(in srgb, var(--accent) 16%, var(--solid)); color: var(--text); }
 

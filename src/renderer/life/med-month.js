@@ -2,6 +2,7 @@
 // shows. It never says what to do about a medicine.
 import { h, fill, plural, toast } from '../ui/dom.js';
 import { sheet, choices, iconButton, pill, checkCircle } from '../ui/kit.js';
+import { icon } from '../ui/icons.js';
 import { pageHead, toolbar } from '../ui/board.js';
 import { ring, nothing, segmented } from '../ui/kit.js';
 import { act, nice, undoToast } from './forms.js';
@@ -67,6 +68,7 @@ function sheetCard() {
   return { el, set: (q) => { questions = q; return load(); } };
 }
 
+const ASK = [['clock', 'How long do I take it?'], ['bell', 'What if I miss a dose?'], ['heart', 'Which side effects should I watch for?'], ['link', 'Does it go with what I take already?'], ['route', 'Can I drive with it?'], ['cake', 'With food, or without?'], ['target', 'How do I know that it works?'], ['calendar', 'When should I come back?']];
 /** Visits, questions for the next one, and the sheet. */
 export async function doctorView(view, tabs) {
   const left = h('div', { class: 'doctor-left' }); const paperCard = sheetCard(); const page = h('div', { class: 'life meds-page fills' }, top(tabs, 'Meds', 'What you want to say and ask, and a sheet to take along.'), h('div', { class: 'doctor-in' }, left, paperCard.el)); view.append(page); let gone = false; let sig = '';
@@ -75,10 +77,11 @@ export async function doctorView(view, tabs) {
     const visit = (v) => h('button', { class: 'item plain', type: 'button', onclick: () => visitForm(v) }, h('span', { class: 'name' }, v.title, h('span', { class: 'label', style: { display: 'block' } }, [v.place, v.notes].filter(Boolean).join('. '))), h('span', { class: 'label' }, [nice(v.date), v.time].filter(Boolean).join(', ')));
     const input = h('input', { type: 'text', maxlength: 400, class: 'grow', placeholder: 'What do you want to ask?', 'aria-label': 'What do you want to ask?' });
     const question = (q) => h('div', { class: 'item' }, checkCircle(`Asked: ${q.text}`, Boolean(q.done_at), (yes) => act(() => life.editQuestion(q.id, { done: yes }))()), h('div', { class: 'grow' }, h('div', {}, q.text), q.done_at ? h('textarea', { rows: 1, maxlength: 1000, placeholder: 'What was the answer?', 'aria-label': `The answer to: ${q.text}`, onchange: act((e) => life.editQuestion(q.id, { answer: e.target.value })) }, q.answer || '') : null), iconButton('close', `Remove: ${q.text}`, act(async () => { const r = await life.removeQuestion(q.id); undoToast('Removed.', () => life.restoreQuestion(r)); }), { class: 'icon-btn mini' }));
+    const ideas = ASK.filter(([, t]) => !d.questions.some((q) => q.text === t));
     fill(left, h('section', { class: 'lg-card next-visit' }, h('div', { class: 'row' }, h('div', { class: 'visit-day' }, h('b', { class: 'figure' }, first ? String(Number(first.date.slice(8))) : '?'), h('span', {}, first ? new Date(`${first.date}T12:00`).toLocaleDateString('en', { month: 'short' }) : 'when')), h('div', { class: 'grow' }, h('h2', { style: { margin: 0 } }, first ? first.title : 'Your next visit'), h('p', { class: 'muted', style: { margin: '2px 0 0' } }, first ? [away ? `in ${plural(away, 'day')}` : 'today', first.time, first.place].filter(Boolean).join(', ') : 'No visit planned. Your questions wait here until there is one.')), first ? pill('Change', () => visitForm(first)) : null, pill('A new visit', () => visitForm(), { ic: 'plus' })),
         h('h3', {}, 'What to ask'), h('form', { class: 'row', onsubmit: act(async (e) => { e.preventDefault(); if (!input.value.trim()) return; await life.askDoctor(input.value); page.querySelector('.doctor-in form input')?.focus(); }) }, input, h('button', { class: 'btn', type: 'submit' }, 'Add')),
-        d.questions.length ? null : h('div', { class: 'tags', style: { marginTop: '10px' } }, ['How long do I take it?', 'What if I miss a dose?', 'Which side effects should I watch for?', 'Does it go with what I take already?', 'Can I drive with it?'].map((t) => h('button', { class: 'chip', type: 'button', onclick: act(() => life.askDoctor(t)) }, t))),
         h('div', { class: 'items scroll-in' }, open.map(question), done.length ? [h('p', { class: 'label', style: { margin: '14px 0 4px' } }, 'Asked'), done.map(question)] : null)),
+      ideas.length ? h('section', { class: 'lg-card ask-ideas' }, h('h2', {}, 'Good questions to take along'), h('p', { class: 'small muted' }, 'Tap one and it goes on your list.'), h('div', { class: 'ask-tiles scroll-in' }, ideas.map(([ic, t]) => h('button', { type: 'button', onclick: act(() => life.askDoctor(t)) }, icon(ic), h('span', {}, t), icon('plus'))))) : null,
       later.length || past.length ? h('section', { class: 'lg-card other-visits' }, h('h2', {}, 'Other visits'), h('div', { class: 'items scroll-in' }, later.map(visit), past.length ? [h('p', { class: 'label', style: { margin: '10px 0 4px' } }, 'Before'), past.map(visit)] : null)) : null);
   }
   async function draw() { const d = await life.doctor(); if (gone) return; const now = JSON.stringify(d); if (now === sig) return; if (left.contains(document.activeElement) && document.activeElement.matches('textarea')) return; sig = now; paint(d); await paperCard.set(d.questions); }
